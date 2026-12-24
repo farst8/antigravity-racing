@@ -1,5 +1,7 @@
 import { CODE_LENGTH, SYMBOLS, cleanCode, isCode } from '../generator/courseCode';
 import type { Buttons } from '../input/inputManager';
+import { byTouch } from './touchMode';
+import { typeBox } from './typeBox';
 
 /** Qué códigos se escriben: cuántas letras tienen y cómo se limpia lo que se teclea o se pega. */
 export interface CodeShape { readonly length: number; readonly clean: (text: string) => string; readonly whole: (text: string) => boolean }
@@ -49,7 +51,16 @@ export class CodeEntry {
     this.refresh();
   }
 
+  /** Con el dedo hay que abrirlo en el mismo instante en que se toca algo: si no, no sale el teclado del teléfono. */
   open(): void {
+    if (byTouch()) {
+      const { shape: { clean, whole, length }, actions } = this;
+      typeBox({
+        title: `${length} letters and numbers`, value: '', code: true, clean: (text) => clean(text).slice(0, length), valid: whole, cancel: actions.cancel,
+        done: (code) => { this.letters = [...code]; this.finish(); },
+      });
+      return;
+    }
     this.at = 0;
     this.fresh = true;
     this.refresh();

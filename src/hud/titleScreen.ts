@@ -3,6 +3,7 @@ import { STEPS_PER_SECOND } from '../physics/constants';
 import type { Cover } from './cover';
 import { lettering } from './lettering';
 import { neonWord } from './neon';
+import { byTouch } from './touchMode';
 
 /**
  * Hasta dónde hay que oír la música, en segundos: es la primera frase de «Title», que calla justo antes de que entre
@@ -38,7 +39,6 @@ export class TitleScreen {
     this.name.className = 'name';
     this.prompt.innerHTML = `<svg viewBox="0 0 300 52" role="img" aria-label="Push Start">${neonWord('Push Start', '#ff2f5e', { x: 150, y: 9, width: 284, height: 34 })}</svg>`;
     this.nudge.className = 'nudge';
-    this.nudge.textContent = 'Press any key or click to begin';
     this.root.append(this.name, this.nudge, this.prompt);
     this.root.addEventListener('pointerdown', () => { this.clicked = true; });
     container.append(this.root);
@@ -49,6 +49,7 @@ export class TitleScreen {
     this.pressedAt = this.startedAt = -1;
     this.open = this.clicked = false;
     this.root.hidden = false;
+    this.nudge.textContent = byTouch() ? 'Tap the screen to begin' : 'Press any key or click to begin';
     this.nudge.hidden = this.prompt.hidden = true;
     this.name.replaceChildren(...(this.cover.hasArt ? [] : [lettering('Antigravity', 'fire')]));
     this.root.classList.toggle('framed', this.cover.hasArt);

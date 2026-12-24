@@ -1,9 +1,9 @@
 /* Editor de pistas: la planta ocupa casi todo, con el perfil debajo. Comparte letra y menú con las demás pantallas de pistas (courses.css, generator.css). */
 .courses.editor::before { display: none; }
 .courses.editor { background: linear-gradient(#070a18, #0b1022); }
-.editor .plan { position: absolute; left: 25.5vw; top: 0; width: 74.5vw; height: 77vh; cursor: grab; touch-action: none; }
+.editor .plan { position: absolute; left: 25.5vw; top: 0; width: 74.5vw; height: 77dvh; cursor: grab; touch-action: none; }
 .editor .plan:active { cursor: grabbing; }
-.editor .strip { position: absolute; left: 25.5vw; bottom: 5vh; width: 74.5vw; height: 17vh; background: #04050f90; touch-action: none; }
+.editor .strip { position: absolute; left: 25.5vw; bottom: 5dvh; width: 74.5vw; height: 17dvh; background: #04050f90; touch-action: none; }
 .editor .list { width: 23vw; left: 1.4em; top: 1.2em; bottom: 1.2em; gap: 0.3em; overflow: hidden; }
 .courses.editor h2 { margin: 0 0 0.45em; font-size: 2.1em; line-height: 1.05; font-weight: 800; letter-spacing: -0.02em; color: #fff; text-shadow: 0 0 0.5em var(--neon); }
 .editor .menu { margin: 0; gap: 0.28em; }
@@ -14,14 +14,14 @@
 .editor .row:first-child { background: color-mix(in srgb, var(--neon) 24%, #0b0f1e); }
 .editor .row .value { width: 9.6em; font-size: 0.95em; }
 .editor .row .arrow { width: 1.3em; height: 1.6em; font-size: 1.2em; }
-.editor .model { left: auto; right: 0.6em; top: 0.4em; width: 17vw; height: 19vh; pointer-events: none; opacity: 0.9; }
-.editor .state { position: absolute; right: 1.2em; top: 20vh; width: 17vw; padding: 0.4em 0.6em; box-sizing: border-box; background: linear-gradient(90deg, transparent, #070a18d0 30%); text-align: right; font-size: 1.05em; pointer-events: none; text-shadow: 0 0 0.4em #04050f, 0 0 0.4em #04050f; }
+.editor .model { left: auto; right: 0.6em; top: 0.4em; width: 17vw; height: 19dvh; pointer-events: none; opacity: 0.9; }
+.editor .state { position: absolute; right: 1.2em; top: 20dvh; width: 17vw; padding: 0.4em 0.6em; box-sizing: border-box; background: linear-gradient(90deg, transparent, #070a18d0 30%); text-align: right; font-size: 1.05em; pointer-events: none; text-shadow: 0 0 0.4em #04050f, 0 0 0.4em #04050f; }
 .editor .state p { margin: 0 0 0.35em; }
 .editor .state .length { font-size: 1.5em; font-weight: 800; }
 .editor .state .good { color: #7dffa0; }
 .editor .state .wait { color: #aab3ce; }
 .editor .state .bad { color: #ff9a86; font-weight: 700; text-wrap: balance; }
-.editor > .hint { position: absolute; left: 25.5vw; right: 1.2em; bottom: 0; height: 5vh; margin: 0; display: flex; align-items: center; justify-content: space-between; gap: 1.5em; font-size: 0.98em; white-space: nowrap; }
+.editor > .hint { position: absolute; left: 25.5vw; right: 1.2em; bottom: 0; height: 5dvh; margin: 0; display: flex; align-items: center; justify-content: space-between; gap: 1.5em; font-size: 0.98em; white-space: nowrap; }
 .editor > .hint kbd { margin-left: 0.5em; }
 /* Mis pistas: la lista puede ser larga. */
 .own .list > div { overflow-y: auto; scrollbar-width: thin; scrollbar-color: #3a4672 transparent; min-height: 0; }

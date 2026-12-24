@@ -100,7 +100,7 @@ canvas { display: block; }
 .sound[data-blocked="true"] { top: 10px; right: auto; left: 50%; transform: translateX(-50%); padding: 10px 18px; background: #ffc61a;
   color: #12151f; font-size: 17px; text-shadow: none; pointer-events: auto; cursor: pointer; white-space: nowrap; z-index: 2; }
 
-.screen { position: absolute; box-sizing: border-box; pointer-events: auto; background: #0b0f1ee6; overflow: auto; max-height: 100vh; }
+.screen { position: absolute; box-sizing: border-box; pointer-events: auto; background: #0b0f1ee6; overflow: auto; max-height: 100dvh; }
 .screen h1 { margin: 0; font-size: 34px; line-height: 1.1; font-weight: 800; }
 .screen p { margin: 0; }
 .screen a { color: #5df2ff; }
@@ -120,7 +120,7 @@ canvas { display: block; }
 .row.focused .arrow { color: #ffc61a; }
 .gauge { height: 10px; background: linear-gradient(#ffc61a, #ffc61a) left / calc(var(--level) * 100%) 100% no-repeat #2a3357; }
 
-.pause, .help, .volume, .options, .gp, .pack, .results { top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 28px 32px; max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); }
+.pause, .help, .volume, .options, .gp, .pack, .results { top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 28px 32px; max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); }
 .help { width: 640px; }
 .pause, .volume, .options, .gp { width: 520px; }
 .gp .row { min-height: 62px; }

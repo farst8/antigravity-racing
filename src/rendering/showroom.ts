@@ -61,6 +61,10 @@ const pad = () => buildCircuit({
   startAt: 0.5, heights: [[0, 0], [1, 0]], halfWidths: [[0, 300], [1, 300]], bends: [[0, 0], [1, 0]], maxBank: 0, boostPads: [], pits: [], open: [],
 });
 
+/** Lo que gira y lo que sube una nave por cada píxel que se arrastra. */
+const DRAG_TURN = 0.011;
+const DRAG_CLIMB = 0.005;
+
 /**
  * Hangar en el que se eligen las naves: una plataforma a oscuras con las naves encima. Tiene su propio lienzo y no
  * necesita que haya ninguna pista cargada.
@@ -197,6 +201,13 @@ void main() {
 
   /** Gira una nave a mano, como si se tirase del lado que se ve. Vale para un paso. @param x hacia la derecha @param y hacia abajo, de -1 a 1 */
   turn(player: number, x: number, y: number): void { Object.assign(this.poses[player].push, { x, y }); }
+
+  /** Lo mismo arrastrándola con el ratón o con el dedo: gira lo que se mueva. @param dx píxeles hacia la derecha; @param dy hacia abajo */
+  drag(player: number, dx: number, dy: number): void {
+    const pose = this.poses[player];
+    pose.angle += dx * DRAG_TURN;
+    pose.lastHeight = pose.height = clamp(pose.height + dy * DRAG_CLIMB, ...HEIGHTS);
+  }
 
   /** Fogonazo de motores: la nave ya está elegida. */
   ignite(player: number): void { this.ships[player].boostTimer = 34; }

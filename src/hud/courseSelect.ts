@@ -18,6 +18,7 @@ import './courses.css';
 import { courseHeading } from './crests';
 import { ORIGINALS } from './originalScreen';
 import { hex } from './shipCard';
+import { pointAt, reveal } from './touchMode';
 
 export interface CourseActions {
   readonly race: (course: CourseSpec) => void;
@@ -103,8 +104,7 @@ export class CourseSelect {
       entry.tabIndex = -1;
       entry.style.setProperty('--neon', hex(neon));
       entry.append(Object.assign(document.createElement('i'), { textContent: this.doors[i - this.courses.length]?.sign ?? String(i + 1) }), Object.assign(document.createElement('span'), { textContent: name }));
-      entry.addEventListener('pointermove', () => this.select(i));
-      entry.addEventListener('click', () => { this.select(i); this.accept(); });
+      pointAt(entry, { pointed: () => this.index === i, point: () => this.select(i), choose: () => this.accept() });
       list.append(entry);
       return entry;
     });
@@ -130,6 +130,7 @@ export class CourseSelect {
     this.original = originalIndexOf(last ?? '') ?? this.original;
     this.root.hidden = false;
     this.refresh();
+    reveal(this.entries[this.index]);
   }
 
   close(): void { this.root.hidden = true; }
@@ -150,6 +151,9 @@ export class CourseSelect {
     if (input.wasPressed('accept')) this.accept();
   }
 
+  /** Lo que se hace con lo señalado. */
+  get verbNow(): string { return this.door ? 'Open' : 'Race'; }
+
   private get door(): Door | null { return this.doors[this.index - this.courses.length] ?? null; }
   /** La señalada; con la entrada a otra pantalla, una de las de allí, si hay alguna. */
   private get course(): CourseSpec | null { return this.door ? this.door.course() : this.courses[this.index]; }
@@ -159,6 +163,7 @@ export class CourseSelect {
     this.index = i;
     this.actions.sound('move');
     this.refresh();
+    reveal(this.entries[i]);
   }
 
   private accept(): void {
@@ -202,7 +207,7 @@ export class CourseSelect {
       pair.append(Object.assign(document.createElement('dt'), { textContent: label }), Object.assign(document.createElement('dd'), { textContent: value }));
       return pair;
     }));
-    this.verb.textContent = door ? 'Open' : 'Race';
+    this.verb.textContent = this.verbNow;
     this.option.hidden = choice === null;
     if (choice) {
       const [label, , value] = this.option.children;

@@ -1,6 +1,10 @@
 import type { Buttons } from '../input/inputManager';
+import { byTouch } from './touchMode';
+import { typeBox } from './typeBox';
 
 export interface LineEntryActions {
+  /** Qué es lo que se escribe. */
+  readonly title: string;
   /** Deja solo lo que vale de lo que se escribe. */
   readonly clean: (text: string) => string;
   readonly done: (text: string) => void;
@@ -20,7 +24,13 @@ export class LineEntry {
   /** Lo escrito hasta ahora, con el cursor detrás. */
   get shown(): string { return `${this.text ?? ''}▏`; }
 
+  /** Con el dedo hay que abrirlo en el mismo instante en que se toca algo: si no, no sale el teclado del teléfono. */
   open(text: string): void {
+    if (byTouch()) {
+      const { actions: { title, clean, blank, done } } = this;
+      typeBox({ title, value: text, clean, valid: (line) => blank === true || line !== '', done, cancel: () => undefined });
+      return;
+    }
     this.text = text;
     this.actions.changed();
   }

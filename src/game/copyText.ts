@@ -14,3 +14,11 @@ export async function copyText(text: string): Promise<boolean> {
     return copied;
   }
 }
+
+/** ¿Tiene el equipo su propio menú de compartir, como los teléfonos? */
+export const canShare = (): boolean => typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches;
+
+/** Abre ese menú con un texto, para mandarlo por WhatsApp o por donde se quiera. Cerrarlo sin elegir nada no es un fallo. */
+export async function shareText(text: string): Promise<void> {
+  try { await navigator.share({ text }); } catch { /* cerrado sin elegir */ }
+}

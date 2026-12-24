@@ -8,7 +8,7 @@ import { SHIPS } from '../race/roster';
 /** Lo que elige cada jugador. Cada nave recuerda su ajuste de motor. */
 export interface Pilot { ship: number; livery: number; view: number; engines: number[] }
 /** Lo que se elige antes de correr. */
-export interface Settings { readonly pilots: readonly [Pilot, Pilot]; difficulty: number; ghost: number; split: number; reflections: number; pace: number; rumble: number; scenery: number; physics: number; volumes: Volumes }
+export interface Settings { readonly pilots: readonly [Pilot, Pilot]; difficulty: number; ghost: number; split: number; reflections: number; pace: number; rumble: number; throttle: number; graphics: number; fullscreen: number; scenery: number; physics: number; volumes: Volumes }
 
 /** Correr contra el fantasma de la pista, o a solas. */
 export const GHOSTS = ['On', 'Off'] as const;
@@ -22,6 +22,15 @@ export const PACES = ['60 FPS', 'Unlimited'] as const;
 /** Vibración de los mandos, y la fuerza de cada opción. */
 export const RUMBLES = ['Full', 'Soft', 'Off'] as const;
 export const RUMBLE_GAINS: readonly number[] = [1, 0.5, 0];
+
+/** En un teléfono: el gas se pone solo, o tiene su botón. */
+export const THROTTLES = ['Automatic', 'By hand'] as const;
+export const THROTTLE_NOTES = ['Brake to let go of it', 'A Gas button on the right'] as const;
+/** Cuánto se le pide a la tarjeta gráfica de un teléfono, en el orden de rendering/quality.ts. */
+export const GRAPHICS = ['Automatic', 'High', 'Medium', 'Low'] as const;
+export const GRAPHICS_NOTES = ['Keeps to 60 FPS on its own', 'Sharp, and it uses the most battery', 'Softer reflections', 'For older phones'] as const;
+/** Pantalla completa en cuanto se toca algo. */
+export const FULLSCREENS = ['On', 'Off'] as const;
 
 /** Aspecto de las pistas del cartucho: el del original, o con nuestro decorado de noche. */
 export const SCENERIES = ['Faithful', 'Our own'] as const;
@@ -54,6 +63,9 @@ export function loadSettings(liveries: number): Settings {
     reflections: index(saved.reflections, REFLECTIONS.length, 0),
     pace: index(saved.pace, PACES.length, 0),
     rumble: index(saved.rumble, RUMBLES.length, 0),
+    throttle: index(saved.throttle, THROTTLES.length, 0),
+    graphics: index(saved.graphics, GRAPHICS.length, 0),
+    fullscreen: index(saved.fullscreen, FULLSCREENS.length, 0),
     scenery: index(saved.scenery, SCENERIES.length, 0),
     physics: index(saved.physics, PHYSICS.length, 0),
     volumes: readVolumes(saved.volumes),

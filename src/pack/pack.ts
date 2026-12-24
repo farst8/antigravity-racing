@@ -149,6 +149,26 @@ export class Pack {
 /** El de este juego: solo hay uno, y lo consultan la música, los rótulos y la portada. */
 export const pack = new Pack();
 
+/**
+ * La ruta que tendría un archivo suelto si viniera en su carpeta. Hay navegadores de teléfono que solo dejan elegir archivos, y no dicen de dónde salen.
+ * @param voices nombres de las grabaciones que son voces: las demás son música
+ */
+export function homeOf(name: string, voices: readonly string[]): string {
+  const known = plain(name);
+  if (PICTURE.test(known)) return `Rotulos/${name}`;
+  if (!SOUND.test(known)) return name;
+  return `Audio/${voices.some((voice) => plain(`${voice}.mp3`) === known) ? 'Voice' : 'Music'}/${name}`;
+}
+
+/** Deja elegir archivos sueltos, de varios en varios. @param home su ruta en el pack. @returns falso, como `chooseFolder` */
+export function chooseFiles(home: (name: string) => string, chosen: (files: readonly PackFile[]) => void): boolean {
+  if (navigator.userActivation?.isActive === false) return false;
+  const input = Object.assign(document.createElement('input'), { type: 'file', multiple: true });
+  input.addEventListener('change', () => chosen([...input.files ?? []].map((file) => ({ path: home(file.name), file }))));
+  input.click();
+  return true;
+}
+
 /** Deja elegir una carpeta. @returns falso si el navegador no lo permite ahora mismo: solo lo hace con el ratón o el teclado */
 export function chooseFolder(chosen: (files: readonly PackFile[]) => void): boolean {
   if (navigator.userActivation?.isActive === false) return false;

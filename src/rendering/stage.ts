@@ -62,6 +62,14 @@ export class Stage {
     return this.stacked ? size.set(size.x, Math.floor(size.y / this.strips)) : size.set(Math.floor(size.x / this.strips), size.y);
   }
 
+  /** Muestras por píxel para suavizar bordes. */
+  set samples(count: number) {
+    if (count === this.target.samples) return;
+    this.target.samples = count;
+    // La imagen se vuelve a pedir a la tarjeta gráfica al dibujar en ella.
+    this.target.dispose();
+  }
+
   resize(): void {
     const { x, y } = this.strip;
     this.target.setSize(x, y);

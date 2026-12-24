@@ -1,10 +1,10 @@
 # Antigravity Racing
 
-A futuristic racing game that runs in your browser: 30 ships on the track at once, with loops, tubes and long jumps. Race alone, with a friend on a split screen, or against someone on another computer.
+A futuristic racing game that runs in your browser: 30 ships on the track at once, with loops, tubes and long jumps. Race alone, with a friend on a split screen, or against someone on another computer or phone.
 
 ### [▶ Play it now](https://farst8.github.io/antigravity-racing/)
 
-Nothing to install. It needs a computer with a graphics card, and a keyboard or a controller.
+Nothing to install. On a computer, play with a keyboard or a controller. On a phone, hold it sideways and play with your thumbs.
 
 ![Three ships light up on a boost pad at the foot of the Neon Eight loop](docs/img/loop.jpg)
 
@@ -21,7 +21,7 @@ Nothing to install. It needs a computer with a graphics card, and a keyboard or 
 - **Time Attack:** the course all to yourself, against the ghost of your best race.
 - **Death Race:** you against 29 rivals inside the Kill Box. It ends when nobody else is left.
 - **VS Battle:** two players on a split screen, with 28 rivals.
-- **Online Race:** make a room, send its six-letter code to a friend and race. The two computers talk to each other directly, with no game server.
+- **Online Race:** make a room, send its six-letter code to a friend and race. The two devices talk to each other directly, with no game server.
 - **Course Generator and Course Editor:** a new course every time, shared with an eight-letter code, or one built by you.
 
 | | |
@@ -50,6 +50,16 @@ There are 50 ships to choose from. Each has its own body, boost, grip and weight
 | Camera | <kbd>V</kbd> | Right stick press |
 | Pause | <kbd>P</kbd> | <kbd>Start</kbd> |
 
+### On a phone
+
+![A race at sunset on a phone, with the thumb stick on the left and the buttons on the right](docs/img/phone.jpg)
+
+Your left thumb steers, anywhere on its side of the screen. Push it well up to keep the nose down, or well down to glide. The buttons under your right thumb are the boost, the brake, the two side slides (tap one twice for a side attack) and the spin attack. The ship accelerates on its own; if you prefer a Gas button, change it in *Options*, *Accelerate*.
+
+The picture adjusts itself to keep 60 frames per second, or you can fix it in *Options*, *Graphics*. For a full screen on an iPhone, tap Share and then Add to Home Screen. A controller connected to the phone works too.
+
+### On the track
+
 The pink strips refill your energy and the yellow pads give you a free boost. If you run out of energy, the ship blows up; if you go over an edge with no wall, it falls.
 
 ## Build it yourself
@@ -69,7 +79,7 @@ To play online, both players need the same version: it is the six-character numb
 
 ## Your own music and pictures
 
-The game comes with its sound effects, but without music, voices or menu pictures. In *Options*, *Your own pack*, you can choose a folder of your own with them. They stay in your browser and are never uploaded. The game can also read the course layouts from a copy of your own Nintendo 64 cartridge of F-Zero X; nothing from it is included here.
+The game comes with its sound effects, but without music, voices or menu pictures. In *Options*, *Your own pack*, you can choose a folder of your own with them. On a phone whose browser cannot open folders, *Choose the files* takes them one by one or all at once. They stay in your browser and are never uploaded. The game can also read the course layouts from a copy of your own Nintendo 64 cartridge of F-Zero X; nothing from it is included here.
 
 ## Licence and credits
 

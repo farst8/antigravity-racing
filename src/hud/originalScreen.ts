@@ -124,6 +124,9 @@ export class OriginalScreen {
     if (this.menu === menu && menu.focus !== focus) this.look();
   }
 
+  /** Lo que se hace con lo señalado, si es una pista. */
+  get verbNow(): string { return this.page === 'list' && this.pointed(this.menu.focus) !== null ? 'Race' : ''; }
+
   private get spec(): CourseSpec | null { return this.page === 'empty' ? null : originalCourses()[this.index] ?? null; }
   private get cup(): number { return Math.floor(this.index / PER_CUP); }
   private get ghostSteps(): number { return this.spec ? marksOf(this.spec, RULES[this.settings.physics]).ghosts.best?.steps ?? 0 : 0; }
@@ -134,7 +137,7 @@ export class OriginalScreen {
   private turnTo(page: Page, row = this.index % PER_CUP): void {
     this.page = page;
     this.menu = new Menu(this.rowsOf(page), this.actions.sound);
-    this.menu.element.addEventListener('pointermove', () => this.look());
+    for (const type of ['pointermove', 'click']) this.menu.element.addEventListener(type, () => this.look());
     this.holder.replaceChildren(this.menu.element);
     if (page === 'list') this.menu.reset(row);
     this.refresh();
@@ -166,7 +169,7 @@ export class OriginalScreen {
         { label: 'Forget them', accept: () => this.forget(), note: () => 'Your records stay. Choose the file again to get them back' },
       ];
       default: return [
-        ...originalCourses().slice(this.cup * PER_CUP, (this.cup + 1) * PER_CUP).map((course): MenuRow => ({ label: course.name, accept: () => actions.race(course) })),
+        ...originalCourses().slice(this.cup * PER_CUP, (this.cup + 1) * PER_CUP).map((course): MenuRow => ({ label: course.name, preview: true, accept: () => actions.race(course) })),
         {
           label: 'Rivals', value: () => DIFFICULTIES[settings.difficulty].name, hidden: () => this.plan.mode === 'trial',
           change: (d) => {

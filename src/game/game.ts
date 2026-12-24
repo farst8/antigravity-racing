@@ -1,4 +1,5 @@
 import { GameAudio } from '../audio/gameAudio';
+import { VOICE_FILES } from '../audio/localAudio';
 import { Cover } from '../hud/cover';
 import { recordFacts } from '../hud/courseFacts';
 import { CourseSelect } from '../hud/courseSelect';
@@ -23,11 +24,16 @@ import { Signs } from '../hud/signs';
 import { Standing } from '../hud/standing';
 import { Status } from '../hud/status';
 import { TitleScreen } from '../hud/titleScreen';
+import { TouchBar } from '../hud/touchBar';
+import { markTouch } from '../hud/touchMode';
+import { TouchPad } from '../hud/touchPad';
+import '../hud/small.css';
 import { Hands } from '../input/hands';
 import { InputManager } from '../input/inputManager';
+import { isHandheld } from '../input/touch';
 import type { Match, Terms } from '../net/room';
 import type { PackFile } from '../pack/pack';
-import { chooseFolder, pack, readDropped } from '../pack/pack';
+import { chooseFiles, chooseFolder, homeOf, pack, readDropped } from '../pack/pack';
 import { STEPS_PER_SECOND } from '../physics/constants';
 import { computeStats } from '../physics/machine';
 import { RULES } from '../physics/rules';
@@ -46,6 +52,7 @@ import { addOwn, findOwn, ownIdOf, ownSpec, provenPace, sketchFrom } from './own
 import { KeepAwake } from './keepAwake';
 import type { Plan } from './modes';
 import { Online } from './online';
+import { PhoneScreen } from './phoneScreen';
 import type { Desk } from './session';
 import { RaceSession } from './session';
 import type { Settings } from './settings';
@@ -141,6 +148,12 @@ export class Game {
   private readonly screens: Screens;
   private readonly status: Status;
   private readonly awake = new KeepAwake();
+  /** Los mandos de la pantalla, en la carrera y en los menús. */
+  private readonly pad: TouchPad;
+  private readonly bar: TouchBar;
+  private readonly phone = new PhoneScreen(() => this.settings.fullscreen === 0 && !this.browsing);
+  /** El teléfono está de pie. */
+  private readonly upright = matchMedia('(orientation: portrait)');
   /** La pista cargada, si hay alguna. */
   private session: RaceSession | null = null;
   private plan: Plan = PLANS.race;
@@ -246,19 +259,25 @@ export class Game {
         this.applySettings();
         audio.preview(channel);
       },
+      fullscreen: { offered: () => this.phone.offered, installable: () => this.phone.installable },
+      copyLog: () => this.copyLog(),
       pack: {
         offered: pack.served,
         contents: () => pack.describe(originalCourses().length),
         news: () => pack.news,
-        choose: () => {
-          if (chooseFolder((files) => void this.takePack(files))) return;
-          pack.news = 'The browser only opens folders with the mouse or the keyboard';
+        choose: (what) => {
+          const take = (files: readonly PackFile[]): void => void this.takePack(files);
+          if (what === 'folder' ? chooseFolder(take) : chooseFiles((name) => homeOf(name, VOICE_FILES), take)) return;
+          pack.news = `The browser only opens ${what === 'folder' ? 'folders' : 'files'} with the mouse or the keyboard`;
           this.screens.refreshPack();
         },
         forget: () => void this.forgetPack(),
       },
       sound,
     });
+    this.pad = new TouchPad(container, input.touch);
+    this.bar = new TouchBar(container, input.touch, this.phone.turns);
+    markTouch(input.touch.active);
     this.status = new Status(container);
     const signs = new Signs();
     void signs.load();
@@ -268,7 +287,10 @@ export class Game {
     if (pack.served) this.listenForPacks();
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && !options.auto && !this.plan.online && this.stage === 'race' && !this.session?.over) this.setPaused(true);
+      if (isHandheld()) audio.rest(document.hidden);
     });
+    // Mantener el dedo en un sitio no abre el menú del navegador.
+    window.addEventListener('contextmenu', (event) => { if (input.touch.active && !(event.target instanceof HTMLInputElement)) event.preventDefault(); });
     setInterval(() => this.runHidden(), HIDDEN_BEAT);
     // Al cerrar el juego, el otro lo sabe en el acto.
     window.addEventListener('pagehide', () => this.online.back());
@@ -764,6 +786,36 @@ export class Game {
     this.accumulator = 0;
   }
 
+  /** Se está eligiendo un archivo o una carpeta: pedir la pantalla completa lo estropearía. */
+  private get browsing(): boolean { return this.screens.shown === 'pack' || this.stage === 'own' || this.stage === 'originals'; }
+
+  /** Enseña los mandos que toquen en una pantalla táctil, o ninguno. */
+  private showTouch(): void {
+    const { input: { touch }, stage, session, screens: { shown, nested }, settings } = this;
+    markTouch(touch.active);
+    const driving = stage === 'race' && shown === null && session !== null;
+    this.pad.update(touch.active && driving ? session.touchPad(settings.throttle === 1) : null);
+    if (!touch.active) {
+      this.bar.update(false, '');
+      return;
+    }
+    const inMenus = !['title', 'loading', 'race', 'standing', 'podium'].includes(stage);
+    this.bar.update(nested || (stage === 'race' ? shown === 'pause' : inMenus), nested || stage === 'race' ? '' : this.nextLabel);
+    if (driving && !this.paused && this.upright.matches && !session.over) this.setPaused(true);
+  }
+
+  /** Qué hace el botón de seguir en las pantallas que no llevan el suyo. */
+  private get nextLabel(): string {
+    switch (this.stage) {
+      case 'ships': return this.plan.players === 1 ? 'Choose' : '';
+      case 'courses': return this.courses.verbNow;
+      case 'originals': return this.originals.verbNow;
+      case 'standing': return 'Continue';
+      case 'podium': return 'Main menu';
+      default: return '';
+    }
+  }
+
   private save(): void { if (!this.options.auto) saveSettings(this.settings); }
 
   private applySettings(): void {
@@ -773,6 +825,7 @@ export class Game {
     input.rumbleGain = gain;
     input.directSteering = RULES[this.match?.physics ?? settings.physics].directSteering;
     audio.setVolumes(settings.volumes);
+    if (settings.fullscreen === 1) this.phone.leave();
     this.session?.applySettings();
     this.save();
   }
@@ -825,6 +878,7 @@ export class Game {
     else if (stage === 'online') this.lobby.draw(start / 1000);
     // En la portada y el menú sobra tiempo: se adelantan los retratos de las naves.
     else if (stage !== 'loading' && stage !== 'standing') this.hangar.drawPortrait();
+    this.showTouch();
     this.cover.draw(start);
     audio.update(racing ? session.ships : [], this.halted, racing, this.screens.shown === 'volume');
     status.update();
@@ -835,7 +889,7 @@ export class Game {
     this.work = performance.now() - start;
     if (elapsed < 250) {
       status.countFrame(elapsed);
-      if (racing) session.adaptResolution(elapsed);
+      if (racing && !this.halted) session.adaptResolution(elapsed, this.work);
     }
   }
 

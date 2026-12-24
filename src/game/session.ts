@@ -6,6 +6,7 @@ import type { Outcome } from '../hud/screens';
 import type { Signs } from '../hud/signs';
 import { ordinal } from '../hud/signs';
 import type { Status } from '../hud/status';
+import type { PadState } from '../hud/touchPad';
 import type { DriveInput } from '../input/driveInput';
 import { neutralInput } from '../input/driveInput';
 import type { Hands } from '../input/hands';
@@ -82,6 +83,8 @@ const HALVES = [['left', 'right'], ['top', 'bottom']] as const;
 /** La cabina ocupa toda la pantalla: a dos no se ofrece. */
 const SHARED_VIEWS = VIEW_NAMES.length - 1;
 
+/** Pasos de la cuenta atrás que se deja apagada la nave de quien lleva el gas automático. */
+const WAKE_AFTER = 70;
 /** Velocidad a la que se empieza una vuelta de prueba: hay sitio para acabar de coger la de la pista. */
 const TRY_OUT_KMH = 700;
 
@@ -175,7 +178,16 @@ export class RaceSession {
 
   /** Tarjeta gráfica y tamaño real de imagen, para el medidor. */
   get description(): string { return this.renderer.description; }
-  adaptResolution(elapsed: number): void { this.renderer.adaptResolution(elapsed); }
+  /** @param work lo que ha tardado el juego en preparar el fotograma, en ms */
+  adaptResolution(elapsed: number, work: number): void { this.renderer.adaptResolution(elapsed, work); }
+
+  /** Qué mandos tocan en la pantalla de un teléfono: ninguno en la presentación, y al acabar un toque cuenta como seguir. @param gas si el gas lleva botón */
+  touchPad(gas: boolean): PadState | null {
+    if (this.phase === 'intro' || this.settled) return null;
+    if (this.seats[0].over) return 'watch';
+    const { boostUnlocked, boostKind } = this.race.ships[0];
+    return { boost: boostKind === 'energy' ? 'on' : boostUnlocked ? 'ready' : 'locked', gas };
+  }
 
   private get active(): readonly Seat[] { return this.seats.slice(0, this.plan.players); }
 
@@ -256,7 +268,8 @@ export class RaceSession {
   }
 
   applySettings(): void {
-    const { sim, renderer, online, plan: { players }, desk: { settings: { pilots, reflections }, audio } } = this;
+    const { sim, renderer, online, plan: { players }, desk: { settings: { pilots, reflections, graphics }, audio } } = this;
+    renderer.graphics = graphics;
     renderer.fullReflections = reflections === 0;
     this.share();
     if (online) {
@@ -412,7 +425,9 @@ export class RaceSession {
   }
 
   private stepRace(): void {
-    const { race, renderer, renderer: { effects }, active, desk: { audio } } = this;
+    const { race, renderer, renderer: { effects }, active, desk: { audio, input, settings } } = this;
+    // Con el gas automático la nave se enciende a mitad de la cuenta, para que se la vea despertar.
+    input.touch.cruise = settings.throttle === 0 && (race.started || race.countdown < COUNTDOWN_STEPS - WAKE_AFTER);
     const drives = active.map((seat) => this.driveOf(seat)), before = active.map(({ id }) => ({ s: race.ships[id].s, energy: race.ships[id].energy }));
     if (this.plan.mode === 'trial' && race.started) this.recorder.note(race.clock, race.ships[0], race.racers[0].distance);
     // Esperando al otro equipo no pasa el tiempo: la imagen se queda como estaba.

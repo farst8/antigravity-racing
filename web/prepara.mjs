@@ -27,14 +27,14 @@ rmSync(site, { recursive: true, force: true });
 mkdirSync(join(site, 'play'), { recursive: true });
 cpSync(join(here, 'img'), join(site, 'img'), { recursive: true });
 cpSync(join(game, 'src/hud/letras/new-rocker.woff2'), join(site, 'img/new-rocker.woff2'));
-cpSync(join(here, 'icon.svg'), join(site, 'icon.svg'));
+for (const name of ['icon.svg', 'manifest.webmanifest']) cpSync(join(here, name), join(site, name));
 writeFileSync(join(site, 'index.html'), page('index.html'));
 cpSync(join(game, 'LICENSE'), join(site, 'LICENSE'));
 writeFileSync(join(site, 'README.md'), page('README.md'));
 // Sin esto, GitHub trataría la página como un blog de Jekyll.
 writeFileSync(join(site, '.nojekyll'), '');
 // El icono del juego es el mismo que el de la portada, y no sale en los buscadores por su cuenta.
-writeFileSync(join(site, 'play/index.html'), readFileSync(join(game, 'index.html'), 'utf8').replace('<title>', `<!-- Antigravity Racing, AGPL-3.0-only. Source code: ${source} -->\n    <link rel="icon" href="../icon.svg" type="image/svg+xml" />\n    <meta name="robots" content="noindex" />\n    <title>`));
+writeFileSync(join(site, 'play/index.html'), readFileSync(join(game, 'index.html'), 'utf8').replace('<title>', `<!-- Antigravity Racing, AGPL-3.0-only. Source code: ${source} -->\n    <link rel="icon" href="../icon.svg" type="image/svg+xml" />\n    <link rel="apple-touch-icon" href="../img/icon-180.png" />\n    <link rel="manifest" href="../manifest.webmanifest" />\n    <meta name="robots" content="noindex" />\n    <title>`));
 writeFileSync(join(site, 'licences.txt'), [
   'LICENCES AND CREDITS', '',
   '== Antigravity Racing ==', `Free software under the GNU Affero General Public License, version 3 (LICENSE). Source code: ${source}`, '',

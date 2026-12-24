@@ -1,7 +1,7 @@
 import { clamp } from '../math/vec3';
 import { pack } from '../pack/pack';
 import type { LoopTheme } from './loopPlayer';
-import { LoopPlayer, Persistence, begin, load, seek } from './loopPlayer';
+import { LoopPlayer, Persistence, begin, load, seek, setLoudness } from './loopPlayer';
 
 /**
  * Música y voces que el jugador tiene en su equipo, en la carpeta `Audio` de su pack (pack/pack).
@@ -31,6 +31,8 @@ const VOICES = {
   firstAgain: '18. Yeah! First place!',
 } as const;
 export type VoiceName = keyof typeof VOICES;
+/** Los nombres de sus archivos, sin el final. */
+export const VOICE_FILES: readonly string[] = Object.values(VOICES);
 
 /** Temas de carrera. */
 const RACES = {
@@ -145,6 +147,13 @@ export class LocalAudio {
     this.speaking = null;
   }
 
+  /** Calla lo que suene hasta la próxima llamada a `update`, sin perder por dónde iba. */
+  hush(): void {
+    this.loop?.pause();
+    if (this.cue) this.element(this.cue).pause();
+    this.speaking?.pause();
+  }
+
   /** Tema de carrera desde el principio. */
   playRace(): void { if (this.race) this.repeat(this.race); }
 
@@ -175,7 +184,7 @@ export class LocalAudio {
   /** Una llamada por fotograma. */
   update(paused: boolean, dt: number): void {
     if (this.speaking && (this.speaking.paused || this.speaking.ended)) this.speaking = null;
-    if (this.speaking) this.speaking.volume = this.muted ? 0 : clamp(VOICE_VOLUME * this.voiceGain, 0, 1);
+    if (this.speaking) setLoudness(this.speaking, this.muted ? 0 : clamp(VOICE_VOLUME * this.voiceGain, 0, 1));
     this.duck += ((this.speaking ? DUCKED : this.background ? BACKGROUND : 1) - this.duck) * Math.min(1, dt * 8);
     if (paused || !this.enabled) {
       this.loop?.pause();
@@ -194,7 +203,7 @@ export class LocalAudio {
       if (then) this.playScene(then);
       return;
     }
-    element.volume = volume;
+    setLoudness(element, volume);
     if (element.paused && !element.error) this.persistence.try(element);
   }
 

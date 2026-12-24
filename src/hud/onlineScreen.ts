@@ -1,4 +1,4 @@
-import { copyText } from '../game/copyText';
+import { canShare, copyText, shareText } from '../game/copyText';
 import type { CourseSpec } from '../game/courses';
 import { findCourse } from '../game/courses';
 import type { Online, OnlineStep } from '../game/online';
@@ -20,6 +20,8 @@ import { Menu } from './menu';
 import './online.css';
 import type { Paints } from './shipCard';
 import { hex } from './shipCard';
+import { byTouch } from './touchMode';
+import { typeBox } from './typeBox';
 
 export interface OnlineActions {
   /** Al menú principal. */
@@ -47,7 +49,7 @@ const TITLES: Record<OnlineStep, string> = {
 const STEPS: Record<OnlineStep, readonly string[]> = {
   start: [
     'One of you creates a room and sends its code to the other, on WhatsApp or however you like. The other one types it, and that is all.',
-    'There is no server: your two computers talk to each other directly. Because of that, each of you could find out the other one’s IP address.',
+    'There is no server: your two devices talk to each other directly. Because of that, each of you could find out the other one’s IP address.',
   ],
   host: ['Send it to your friend, who has to choose “Join with a code”. Leave this screen open until they arrive.'],
   seek: ['Your friend’s game has to be waiting on the screen that shows the code.'],
@@ -122,8 +124,8 @@ export class OnlineScreen {
     const { sound } = actions, guest = (): boolean => !this.online.room?.host, ready = (): boolean => this.online.room?.ready ?? false;
     const back = { label: 'Cancel', accept: () => this.leave() }, term = (key: 'difficulty' | 'physics'): number => this.online.room?.terms[key] ?? 0;
     this.entry = new CodeEntry({ done: (code) => online.join(code), cancel: () => this.refresh(), sound }, { length: ROOM_CODE_LENGTH, clean: cleanRoomCode, whole: isRoomCode });
-    this.name = new LineEntry({ clean: cleanName, done: (name) => online.rename(name), changed: () => this.refresh() });
-    this.address = new LineEntry({ clean: cleanAddress, done: (address) => online.setAddress(address), changed: () => this.refresh(), blank: true });
+    this.name = new LineEntry({ title: 'Your name', clean: cleanName, done: (name) => online.rename(name), changed: () => this.refresh() });
+    this.address = new LineEntry({ title: 'Private address', clean: cleanAddress, done: (address) => online.setAddress(address), changed: () => this.refresh(), blank: true });
     this.menus = {
       start: new Menu([
         { label: 'Create a room', accept: () => online.create(), note: () => 'You get a code to send' },
@@ -134,15 +136,17 @@ export class OnlineScreen {
         { label: 'Private address', accept: () => this.address.open(online.address), note: () => (this.address.editing ? this.address.shown : online.address || 'Only if you both use Tailscale or similar') },
         { label: 'Back', accept: () => this.leave() },
       ], sound),
-      host: new Menu([{ label: 'Copy the code', accept: () => this.copy(online.code) }, back], sound),
+      host: new Menu([{ label: 'Send the code', accept: () => void shareText(online.code), hidden: () => !canShare() }, { label: 'Copy the code', accept: () => this.copy(online.code) }, back], sound),
       seek: new Menu([back], sound),
       offer: new Menu([
+        { label: 'Send the invitation', accept: () => void shareText(online.letter), hidden: () => !online.letter || !canShare() },
         { label: 'Copy the invitation', accept: () => this.copy(online.letter), hidden: () => !online.letter },
         { label: 'Paste their answer', accept: () => void this.paste(), hidden: () => !online.letter },
         back,
       ], sound),
       answer: new Menu([
         { label: 'Paste the invitation', accept: () => void this.paste(), hidden: () => online.letter !== '' },
+        { label: 'Send the answer', accept: () => void shareText(online.letter), hidden: () => !online.letter || !canShare() },
         { label: 'Copy the answer', accept: () => this.copy(online.letter), hidden: () => !online.letter },
         back,
       ], sound),
@@ -215,7 +219,15 @@ export class OnlineScreen {
   private async paste(): Promise<void> {
     try {
       if (!this.online.paste(await navigator.clipboard.readText())) this.notice.textContent = 'There is nothing useful in what you copied';
-    } catch { this.notice.textContent = PASTE_HELP; }
+    } catch {
+      if (byTouch()) this.pasteByHand();
+      else this.notice.textContent = PASTE_HELP;
+    }
+  }
+
+  /** En un teléfono no hay Ctrl+V: se pega en una casilla. */
+  private pasteByHand(): void {
+    typeBox({ title: 'Paste it here', value: '', clean: (text) => text, valid: (text) => text !== '', cancel: () => undefined, done: (text) => { if (!this.online.paste(text)) this.notice.textContent = 'There is nothing useful in what you copied'; } });
   }
 
   /** Lleva a la pantalla cómo está todo. */

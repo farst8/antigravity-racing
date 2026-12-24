@@ -160,7 +160,8 @@ function atlas(): THREE.DataTexture {
     const cx = (kind % COLUMNS) * CELL, cy = Math.floor(kind / COLUMNS) * CELL;
     for (let j = 0; j < CELL; j++) {
       for (let i = 0; i < CELL; i++) {
-        const [shape, white, warmth = 0, slope = 1] = paint[kind](((i + 0.5) / CELL) * 2 - 1, ((j + 0.5) / CELL) * 2 - 1);
+        // Leído por su índice: al repartirlo en variables, el motor de Safari se equivoca en cuanto optimiza el bucle, y el juego no arranca.
+        const dot = paint[kind](((i + 0.5) / CELL) * 2 - 1, ((j + 0.5) / CELL) * 2 - 1), shape = dot[0], white = dot[1], warmth = dot[2] ?? 0, slope = dot[3] ?? 1;
         const o = ((cy + j) * width + cx + i) * 4;
         data[o] = Math.round(clamp(shape, 0, 1) * 255);
         data[o + 1] = Math.round(clamp(white, 0, 1) * 255);

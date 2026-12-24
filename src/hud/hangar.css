@@ -1,5 +1,5 @@
 /* Elección de nave. Todo se mide en em, que crece con la pantalla. */
-.hangar, .courses, .loading { position: fixed; inset: 0; overflow: hidden; color: #fff; font: 600 max(11px, min(1.5vh, 0.94vw))/1.3 system-ui, sans-serif; font-variant-numeric: tabular-nums; user-select: none; }
+.hangar, .courses, .loading { position: fixed; inset: 0; overflow: hidden; color: #fff; font: 600 max(11px, min(1.5dvh, 0.94vw))/1.3 system-ui, sans-serif; font-variant-numeric: tabular-nums; user-select: none; }
 .hangar { background: #04050f; }
 .hangar > canvas { position: absolute; inset: 0; }
 .hangar h2, .courses h2 { margin: 0; font-size: 1.5em; font-weight: 700; color: #c6cde0; }
@@ -77,20 +77,20 @@
 [data-players="2"] .stand + .stand { left: 50%; right: 0; border-left: 2px solid #01020a; }
 [data-players="2"] .stand .stage { left: 26%; top: 9%; width: 70%; height: 38%; }
 [data-players="2"] .stand .who { display: block; position: absolute; left: 1.4em; top: 0.8em; }
-[data-players="2"] .stand .card { left: 2.1em; top: 3.4em; bottom: 38vh; width: auto; right: 2em; grid-template-columns: 21em 1fr; }
+[data-players="2"] .stand .card { left: 2.1em; top: 3.4em; bottom: 38dvh; width: auto; right: 2em; grid-template-columns: 21em 1fr; }
 [data-players="2"] .stand h1 { font-size: 4.4em; }
 [data-players="2"] .stand .role { font-size: 1.35em; }
 [data-players="2"] .stand .about { display: none; }
 [data-players="2"] .stand dl { font-size: 1em; }
 [data-players="2"] .stand .hint { left: auto; right: 2em; top: 1.4em; bottom: auto; }
 [data-players="2"] .rack { left: 2em; right: 2em; top: auto; bottom: 1.8em; width: auto; }
-[data-players="2"] .bench { right: 1.6em; top: auto; bottom: 37vh; width: 25em; transform: none; padding: 0; background: none; }
+[data-players="2"] .bench { right: 1.6em; top: auto; bottom: 37dvh; width: 25em; transform: none; padding: 0; background: none; }
 [data-players="2"] .bench .menu { margin: 0; gap: 0.3em; }
 [data-players="2"] .bench .row { min-height: 2.8em; font-size: 1.1em; background: #0b0f1ee0; }
 [data-players="2"] .bench .row.focused { background: #1d2647; }
 [data-players="2"] .bench .row.ended { grid-template-columns: 1fr 1.8em 6em 5em 1.8em; padding-block: 0.5em; }
 [data-players="2"] .bench .chip { width: 3.6em; }
-[data-players="2"] .venue { left: 3em; right: 3em; top: auto; bottom: 1.4em; width: auto; height: 34vh; display: grid; grid-template: 1fr auto auto 1fr / 54% 1fr; gap: 0.6em 3em; }
+[data-players="2"] .venue { left: 3em; right: 3em; top: auto; bottom: 1.4em; width: auto; height: 34dvh; display: grid; grid-template: 1fr auto auto 1fr / 54% 1fr; gap: 0.6em 3em; }
 [data-players="2"] .venue::after { content: none; }
 [data-players="2"] .venue canvas { grid-area: 1 / 1 / 5 / 2; height: 100%; }
 [data-players="2"] .venue h3 { grid-area: 2 / 2; font-size: 3.6em; }
@@ -99,6 +99,6 @@
 [data-players="2"] .stand[data-step="ready"] .bench { visibility: hidden; }
 [data-players="2"] .stand[data-step="ready"] .hint { padding: 0.4em 1em; background: #ffc61a; color: #12151f; font-weight: 700; }
 .stand.empty :is(.card, .hint, .who) { visibility: hidden; }
-.stand .call { position: absolute; inset: 0 0 36vh; display: grid; place-content: center; justify-items: center; gap: 0.5em; background: #04050fd8; font-size: 1.7em; }
+.stand .call { position: absolute; inset: 0 0 36dvh; display: grid; place-content: center; justify-items: center; gap: 0.5em; background: #04050fd8; font-size: 1.7em; }
 .stand .call b { font-size: 2.2em; font-weight: 800; }
 .stand .call small { font-size: 0.75em; color: #c6cde0; }

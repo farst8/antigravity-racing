@@ -20,6 +20,7 @@ import { createClassicTrack } from './classic/road';
 import { createClassicScenery } from './classic/scenery';
 import { Effects } from './effects';
 import { Cockpit } from './cockpit';
+import { QualityKeeper } from './quality';
 import { captureCity } from './reflections';
 import { lakeMirrorMaterial, seaMirrorMaterial, wetRoadMaterial } from './wetRoad';
 import { Wrecks } from './wrecks';
@@ -35,11 +36,6 @@ import { createZonesView } from './zonesView';
 import { Stage } from './stage';
 import { StartScreen } from './startScreen';
 import { GhostView } from './ghostView';
-
-const MAX_PIXEL_RATIO = 1.5;
-const MIN_PIXEL_RATIO = 0.6;
-/** Por encima de este tiempo medio de fotograma se baja la resolución. */
-const SLOW_FRAME_MS = 28;
 
 /** Puntos de la vuelta que se dibujan al cargar, cuántos seguidos y tiempo máximo que se les dedica. */
 const PREVIEW_VIEWS = 48;
@@ -109,10 +105,10 @@ export class GameRenderer {
   private readonly up = new Vec3();
   private readonly still = new Vec3();
   private readonly frame = createFrame();
-  private pixelRatio = Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO);
+  private readonly keeper = new QualityKeeper();
+  /** El jugador quiere los reflejos completos. */
+  private wantsMirror = true;
   private readonly gpu: string;
-  private slowTime = 0;
-  private slowFrames = 0;
 
   /** Edificios de la ciudad contra los que una nave puede estrellarse. */
   get obstacles(): Scenery['solid'] { return this.scenery.solid; }
@@ -187,7 +183,13 @@ export class GameRenderer {
   }
 
   /** Falso: el asfalto solo devuelve el resplandor de la ciudad, y la tarjeta gráfica trabaja menos. */
-  set fullReflections(full: boolean) { this.stage.mirror.follow.value = full ? 1 : 0; }
+  set fullReflections(full: boolean) {
+    this.wantsMirror = full;
+    this.stage.mirror.follow.value = full && this.keeper.now.mirror ? 1 : 0;
+  }
+
+  /** Nivel gráfico elegido en un teléfono (game/settings.ts, GRAPHICS). */
+  set graphics(choice: number) { if (this.keeper.choose(choice)) this.resize(); }
 
   /** Lo que costó el último fotograma dibujado. */
   get load(): FrameLoad {
@@ -198,7 +200,8 @@ export class GameRenderer {
   /** Tarjeta gráfica y tamaño real de imagen, para el medidor. */
   get description(): string {
     const { width, height } = this.renderer.domElement;
-    return `${this.gpu}, ${width}×${height}`;
+    const { samples } = this.keeper.now;
+    return `${this.gpu}, ${width}×${height}${this.keeper.handheld ? `, ${samples} samples, ${this.stage.mirror.follow.value ? 'full' : 'soft'} reflections` : ''}`;
   }
 
   /** Tamaño de todas las naves respecto al de siempre. */
@@ -322,17 +325,8 @@ export class GameRenderer {
     this.wrecks.prepare();
   }
 
-  /** Baja la resolución si el equipo se queda por debajo de unos 35 FPS de forma sostenida. */
-  adaptResolution(frameMs: number): void {
-    this.slowTime += frameMs;
-    this.slowFrames++;
-    if (this.slowTime < 1500) return;
-    if (this.slowTime / this.slowFrames > SLOW_FRAME_MS && this.pixelRatio > MIN_PIXEL_RATIO) {
-      this.pixelRatio = Math.max(MIN_PIXEL_RATIO, this.pixelRatio * 0.85);
-      this.resize();
-    }
-    this.slowTime = this.slowFrames = 0;
-  }
+  /** Baja el detalle si el equipo no llega de forma sostenida. @param work lo que ha tardado el juego en preparar el fotograma, en ms */
+  adaptResolution(frameMs: number, work: number): void { if (this.keeper.note(frameMs, work)) this.resize(); }
 
   /** @param poses cámara de cada jugador, de izquierda a derecha o de arriba abajo; @param t fracción entre el paso anterior (0) y el actual (1) */
   draw(race: RaceView, poses: readonly CameraPose[], t: number): void {
@@ -378,9 +372,11 @@ export class GameRenderer {
   }
 
   private readonly resize = (): void => {
-    this.renderer.setPixelRatio(this.pixelRatio);
+    this.renderer.setPixelRatio(this.keeper.ratio(window.devicePixelRatio));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.stage.samples = this.keeper.now.samples;
     this.stage.resize();
+    this.fullReflections = this.wantsMirror;
   };
 
   /**

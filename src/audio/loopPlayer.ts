@@ -31,6 +31,13 @@ export const seek = (element: HTMLAudioElement, time: number): void => {
   element.currentTime = time;
 };
 
+/** Un iPhone no deja que una página cambie el volumen de un archivo: ahí, al menos, a cero se calla. */
+export const setLoudness = (element: HTMLAudioElement, volume: number): void => {
+  element.volume = volume;
+  const deaf = Math.abs(element.volume - volume) > 0.01, muted = deaf && volume < 0.02;
+  if (element.muted !== muted) element.muted = muted;
+};
+
 /** Insiste con calma en que suene un archivo: el navegador no lo deja hasta la primera tecla o clic. */
 export class Persistence {
   private next = 0;
@@ -86,26 +93,26 @@ export class LoopPlayer {
     const remaining = loopEnd - playing.currentTime;
     if (remaining < FETCH && this.copies.length < 2) this.copies.push(load(this.url));
     if (remaining > LEAD) {
-      playing.volume = volume;
+      setLoudness(playing, volume);
       return;
     }
     const next = this.copies[1 - this.current];
     if (!this.handingOver) {
       this.handingOver = true;
       seek(next, playing.currentTime - period);
-      next.volume = 0;
+      setLoudness(next, 0);
       begin(next);
     }
     const drift = playing.currentTime - period - next.currentTime;
     if (remaining > CROSSFADE) {
-      playing.volume = volume;
+      setLoudness(playing, volume);
       next.playbackRate = next.paused || next.seeking ? 1 : clamp(1 + drift * 2, 0.8, 1.25);
       return;
     }
     next.playbackRate = 1;
     const k = clamp(remaining / CROSSFADE, 0, 1);
-    playing.volume = volume * k;
-    next.volume = volume * (1 - k);
+    setLoudness(playing, volume * k);
+    setLoudness(next, volume * (1 - k));
     if (k === 0 || playing.ended) {
       playing.pause();
       this.current = 1 - this.current;

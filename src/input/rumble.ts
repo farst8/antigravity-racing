@@ -16,6 +16,12 @@ const START = 0.05;
 const PULSE_HOLD = 0.45;
 const STEP_MS = 1000 / 60;
 
+/** Un golpe más flojo que esto no se nota en un teléfono; y lo que dura el zumbido del más flojo y del más fuerte, en ms. */
+const KNOCK = 0.28;
+const KNOCK_MS = [14, 90] as const;
+
+/** Si este navegador sabe hacer vibrar el propio teléfono. Los iPhone no dejan. */
+export const canBuzz = (): boolean => typeof navigator !== 'undefined' && 'vibrate' in navigator;
 /** Si este navegador sabe hacer vibrar un mando. Firefox, por ahora, no. */
 export const canRumble = (): boolean => typeof Gamepad !== 'undefined' && 'vibrationActuator' in Gamepad.prototype;
 
@@ -32,14 +38,17 @@ export class Rumble {
   private readonly base: Shake = { strong: 0, weak: 0 };
   private readonly sent: Shake = { strong: 0, weak: 0 };
   private wait = 0;
+  /** El golpe más fuerte de este paso. */
+  private knock = 0;
 
-  /** @param pads mandos que vibran */
-  constructor(private readonly pads: () => readonly Gamepad[]) {}
+  /** @param pads mandos que vibran; @param handheld se está jugando con el teléfono en la mano: vibra él, y solo con los golpes */
+  constructor(private readonly pads: () => readonly Gamepad[], private readonly handheld: () => boolean = () => false) {}
 
   /** Golpe suelto. */
   hit(strong: number, weak: number, milliseconds: number): void {
     const steps = Math.max(1, Math.round(milliseconds / STEP_MS));
     this.pulses.push({ strong: clamp(strong, 0, 1), weak: clamp(weak, 0, 1), left: steps, steps });
+    this.knock = Math.max(this.knock, clamp(strong, 0, 1), clamp(weak, 0, 1) * 0.7);
   }
 
   /** Zumbido de este paso; hay que repetirlo mientras dure. */
@@ -51,7 +60,7 @@ export class Rumble {
   /** Calla en el acto. */
   still(): void {
     this.pulses.length = 0;
-    this.base.strong = this.base.weak = 0;
+    this.base.strong = this.base.weak = this.knock = 0;
     this.stop();
   }
 
@@ -60,6 +69,8 @@ export class Rumble {
     const { base, sent, pulses } = this;
     let { strong, weak } = base;
     base.strong = base.weak = 0;
+    this.buzz(this.knock * gain);
+    this.knock = 0;
     for (let i = pulses.length - 1; i >= 0; i--) {
       const pulse = pulses[i], fade = Math.min(1, pulse.left / pulse.steps / (1 - PULSE_HOLD));
       strong = join(strong, pulse.strong * fade);
@@ -81,6 +92,13 @@ export class Rumble {
       void pad.vibrationActuator?.playEffect?.('dual-rumble', { startDelay: 0, duration: HOLD_MS, strongMagnitude: strong, weakMagnitude: weak })
         .catch(() => undefined);
     }
+  }
+
+  /** El motor de un teléfono solo sabe estar encendido o apagado: la fuerza del golpe se da con lo que dura. */
+  private buzz(force: number): void {
+    if (force < KNOCK || !this.handheld() || !canBuzz()) return;
+    const [least, most] = KNOCK_MS;
+    navigator.vibrate(Math.round(least + (most - least) * force ** 2));
   }
 
   private stop(): void {

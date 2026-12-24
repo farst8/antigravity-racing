@@ -83,7 +83,7 @@ export class EditorScreen {
   private failed = false;
 
   constructor(container: HTMLElement, private readonly actions: EditorActions) {
-    this.entry = new LineEntry({ clean: cleanName, done: (name) => this.set('', (sketch) => { sketch.name = name; }), changed: () => { if (!this.root.hidden) this.refresh(); } });
+    this.entry = new LineEntry({ title: 'Name of the course', clean: cleanName, done: (name) => this.set('', (sketch) => { sketch.name = name; }), changed: () => { if (!this.root.hidden) this.refresh(); } });
     this.root.className = 'courses editor';
     this.root.hidden = true;
     this.model.className = 'model';
@@ -266,13 +266,16 @@ export class EditorScreen {
     this.refresh();
   }
 
-  // Ratón.
+  // Ratón y dedos.
 
   private listen(): void {
     const { plan, strip } = this, at = (event: MouseEvent, canvas: HTMLCanvasElement): readonly [number, number] => { const { left, top } = canvas.getBoundingClientRect(); return [event.clientX - left, event.clientY - top]; };
+    /** Los dedos que hay sobre el plano: con dos se acerca, se aleja y se corre. */
+    const fingers = new Map<number, readonly [number, number]>();
+    const spread = (): { readonly x: number; readonly y: number; readonly gap: number } => { const [[ax, ay], [bx, by]] = [...fingers.values()]; return { x: (ax + bx) / 2, y: (ay + by) / 2, gap: Math.max(12, Math.hypot(ax - bx, ay - by)) }; };
     const grab = (event: PointerEvent, from: 'plan' | 'strip'): void => {
       if (this.entry.editing) this.entry.close();
-      const canvas = from === 'plan' ? plan.canvas : strip.canvas, { bench, tool } = this, point = at(event, canvas), index = event.button === 0 ? (from === 'plan' ? plan.gripAt(bench, tool, point) : strip.gripAt(bench, tool, point)) : -1;
+      const canvas = from === 'plan' ? plan.canvas : strip.canvas, { bench, tool } = this, point = at(event, canvas), index = event.button === 0 ? (from === 'plan' ? plan.gripAt(bench, tool, point, event.pointerType === 'touch') : strip.gripAt(bench, tool, point, event.pointerType === 'touch')) : -1;
       canvas.setPointerCapture(event.pointerId);
       bench.settle();
       if (index >= 0) {
@@ -285,7 +288,22 @@ export class EditorScreen {
         this.show();
       }
     };
-    plan.canvas.addEventListener('pointerdown', (event) => grab(event, 'plan'));
+    plan.canvas.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'touch') fingers.set(event.pointerId, at(event, plan.canvas));
+      if (fingers.size < 2) { grab(event, 'plan'); return; }
+      plan.canvas.setPointerCapture(event.pointerId);
+      this.drag = null;
+    });
+    plan.canvas.addEventListener('pointermove', (event) => {
+      if (!fingers.has(event.pointerId)) return;
+      const pinching = fingers.size === 2, before = pinching ? spread() : null;
+      fingers.set(event.pointerId, at(event, plan.canvas));
+      if (!before) return;
+      const now = spread();
+      plan.pan(now.x - before.x, now.y - before.y);
+      plan.zoom(now.gap / before.gap, [now.x, now.y]);
+    });
+    for (const type of ['pointerup', 'pointercancel'] as const) plan.canvas.addEventListener(type, (event) => fingers.delete(event.pointerId));
     strip.canvas.addEventListener('pointerdown', (event) => grab(event, 'strip'));
     for (const canvas of [plan.canvas, strip.canvas]) {
       canvas.addEventListener('pointermove', (event) => this.pull(at(event, canvas)));

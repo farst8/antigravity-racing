@@ -1,10 +1,10 @@
 /* Elección de pista y pantalla de carga. Comparten la letra con la de naves (hangar.css). El fondo es el cielo de cada pista. */
 .courses, .loading { background: radial-gradient(ellipse 60% 34% at 60% 56%, color-mix(in srgb, var(--neon) 22%, transparent), transparent), linear-gradient(#04050f, color-mix(in srgb, var(--sky) 80%, #04050f) 56%, #04050f 56.2%); }
 /* Mesa de la maqueta: una cuadrícula en fuga. */
-.courses::before, .loading::before { content: ''; position: absolute; left: -60%; right: -60%; top: 56%; height: 130%; transform: perspective(60vh) rotateX(58deg); transform-origin: top;
-  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--neon) 38%, transparent) 0 2px, transparent 2px 7vh), repeating-linear-gradient(color-mix(in srgb, var(--neon) 38%, transparent) 0 2px, transparent 2px 7vh);
+.courses::before, .loading::before { content: ''; position: absolute; left: -60%; right: -60%; top: 56%; height: 130%; transform: perspective(60dvh) rotateX(58deg); transform-origin: top;
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--neon) 38%, transparent) 0 2px, transparent 2px 7dvh), repeating-linear-gradient(color-mix(in srgb, var(--neon) 38%, transparent) 0 2px, transparent 2px 7dvh);
   mask-image: linear-gradient(transparent, #000 12%, #0006 50%, transparent 85%); opacity: 0.4; }
-.courses .model { position: absolute; left: 27vw; top: 2vh; width: 72vw; height: 72vh; }
+.courses .model { position: absolute; left: 27vw; top: 2dvh; width: 72vw; height: 72dvh; }
 .courses .list { position: absolute; left: 2.4em; top: 1.5em; bottom: 2em; width: 24vw; display: flex; flex-direction: column; gap: 0.4em; }
 .courses h2 { margin-bottom: 1em; }
 .entry { display: flex; align-items: center; gap: 0.9em; padding: 0.55em 0.9em; border: 0; background: transparent; color: #aab3ce; font: inherit; font-size: 1.7em; font-weight: 700; text-align: left; cursor: pointer; white-space: nowrap; }
@@ -24,13 +24,13 @@
 .sheet .hint { grid-column: 1 / 3; margin-top: 0.9em !important; font-size: 1.05em; }
 
 .loading { display: grid; place-content: center; justify-items: center; gap: 1.6em; }
-.loading .model { width: 56vw; height: 52vh; }
+.loading .model { width: 56vw; height: 52dvh; }
 .loading h1 { margin: 0; font-size: 5em; line-height: 1; font-weight: 800; letter-spacing: -0.03em; }
 .loading .note { min-height: 1.4em; margin: 0; font-size: 1.6em; color: #ffd98a; }
 .loading .bar { width: 34vw; height: 0.55em; background: #ffffff1f; overflow: hidden; }
 .loading .bar i { display: block; height: 100%; background: var(--neon); transform-origin: left; transition: transform 0.4s; }
 /* Barrido sobre la maqueta: lo mueve la tarjeta gráfica, así que no se para aunque el juego esté construyendo la pista. */
-.loading .scan { position: absolute; inset: 12vh auto 34vh 50%; width: 9vw; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--neon) 30%, transparent), transparent); mix-blend-mode: screen; animation: scan 1.5s ease-in-out infinite alternate; will-change: transform; }
+.loading .scan { position: absolute; inset: 12dvh auto 34dvh 50%; width: 9vw; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--neon) 30%, transparent), transparent); mix-blend-mode: screen; animation: scan 1.5s ease-in-out infinite alternate; will-change: transform; }
 @keyframes scan { from { transform: translateX(-32vw); } to { transform: translateX(23vw); } }
 
 /* Rótulo «Select course», del jugador o dibujado. */

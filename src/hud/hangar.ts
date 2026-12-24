@@ -12,6 +12,7 @@ import './hangar.css';
 import { Menu } from './menu';
 import type { Paints } from './shipCard';
 import { ShipCard, hex } from './shipCard';
+import { byTouch, isSmall, pointAt, reveal } from './touchMode';
 
 export interface HangarActions {
   /** Todos han elegido nave. */
@@ -54,6 +55,8 @@ interface Stand {
 
 /** Columnas de la rejilla, para uno y para dos jugadores, según las naves que haya. */
 const COLUMNS = { few: [5, 11], many: [6, 13] } as const;
+/** En un teléfono, para uno: menos y mayores, que se tocan con el dedo, y la rejilla se desplaza. */
+const SMALL_COLUMNS = 4;
 const MANY = 30;
 /** Alto de una nave respecto al lado menor de su hueco. */
 const FILL = 1.08;
@@ -102,8 +105,8 @@ export class Hangar {
       cell.style.setProperty('--tint', hex(paints.of({ ship, livery: 0 }).accent));
       cell.append(Object.assign(document.createElement('span'), { textContent: name }));
       // El ratón solo elige cuando juega uno: a dos no se sabría de quién es.
-      cell.addEventListener('pointermove', () => { if (this.players === 1 && this.stands[0].step === 'grid') this.pick(0, ship); });
-      cell.addEventListener('click', () => { if (this.players === 1 && this.stands[0].step === 'grid') this.advance(0); });
+      const choosing = (): boolean => this.players === 1 && this.stands[0].step === 'grid';
+      pointAt(cell, { pointed: () => this.stands[0].pilot.ship === ship, point: () => { if (choosing()) this.pick(0, ship); }, choose: () => { if (choosing()) this.advance(0); } });
       this.rack.append(cell);
       return cell;
     });
@@ -137,8 +140,25 @@ export class Hangar {
       { label: 'Ready', accept: () => this.advance(i), hidden: () => this.players === 1 },
     ], actions.sound, () => this.advance(i));
     bench.append(tune.element);
+    this.spin(stage, i);
     root.append(stage, who, card.element, bench, hint, call);
     return { pilot, root, card, tune, call, hint, stage, step: 'grid' };
+  }
+
+  /** La nave que se enseña en grande también se gira arrastrándola. */
+  private spin(stage: HTMLElement, player: number): void {
+    let x = 0, y = 0;
+    stage.addEventListener('pointerdown', (event) => {
+      stage.setPointerCapture(event.pointerId);
+      x = event.clientX;
+      y = event.clientY;
+    });
+    stage.addEventListener('pointermove', (event) => {
+      if (!stage.hasPointerCapture(event.pointerId)) return;
+      this.showroom.drag(player, event.clientX - x, event.clientY - y);
+      x = event.clientX;
+      y = event.clientY;
+    });
   }
 
   /** Pantalla de elegir nave. @param players cuántos eligen */
@@ -186,7 +206,7 @@ export class Hangar {
 
   /** Paso con el que empieza cada jugador en la pantalla que está puesta. */
   private get first(): Step { return this.purpose === 'choose' ? 'grid' : 'tune'; }
-  private get columns(): number { return (SHIPS.length > MANY ? COLUMNS.many : COLUMNS.few)[this.players - 1]; }
+  private get columns(): number { return this.players === 1 && isSmall() ? SMALL_COLUMNS : (SHIPS.length > MANY ? COLUMNS.many : COLUMNS.few)[this.players - 1]; }
   private get playing(): readonly Stand[] { return this.stands.slice(0, this.players); }
 
   /** Un paso: cada uno mueve lo suyo, y a dos, quien aún no tiene sitio lo coge pulsando un botón. */
@@ -256,6 +276,7 @@ export class Hangar {
     pilot.livery = 0; // Cada nave se estrena con su pintura de fábrica.
     this.actions.sound('move');
     this.refresh(player, true);
+    reveal(this.cells[ship]);
   }
 
   private repaint(player: number, direction: number): void {
@@ -316,7 +337,7 @@ export class Hangar {
       call.hidden = seated;
       root.classList.toggle('empty', !seated);
       if (seated) return;
-      const plea = `<b>Player ${i + 1}</b><span>Press <kbd>A</kbd> on your controller</span><small>${unknown > 0 ? 'The browser does not recognise one of the controllers' : 'or Enter, to play with the keyboard'}</small>`;
+      const plea = byTouch() ? `<b>Player ${i + 1}</b><span>Connect a controller to this device</span><small>Each player needs one</small>` : `<b>Player ${i + 1}</b><span>Press <kbd>A</kbd> on your controller</span><small>${unknown > 0 ? 'The browser does not recognise one of the controllers' : 'or Enter, to play with the keyboard'}</small>`;
       if (call.dataset.plea !== plea) call.innerHTML = call.dataset.plea = plea;
     });
     if (moved) this.point();

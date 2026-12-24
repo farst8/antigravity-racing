@@ -1,5 +1,6 @@
 import type { FrameLog } from '../game/frameLog';
 import './hud.css';
+import { byTouch } from './touchMode';
 
 const FIELDS = ['fps', 'notice', 'sound', 'meter'] as const;
 type Field = (typeof FIELDS)[number];
@@ -31,7 +32,7 @@ export class Status {
   }
 
   setSound(blocked: boolean, muted: boolean, failure: string): void {
-    this.text('sound', failure ? `Sound effects failed: ${failure}` : muted ? 'Sound muted' : blocked ? 'No sound: click here or press a key' : '');
+    this.text('sound', failure ? `Sound effects failed: ${failure}` : muted ? 'Sound muted' : blocked ? (byTouch() ? 'No sound: tap here' : 'No sound: click here or press a key') : '');
     this.fields.sound.dataset.blocked = String(failure !== '' || (blocked && !muted));
   }
 

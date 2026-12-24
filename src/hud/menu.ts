@@ -1,4 +1,5 @@
 import type { Buttons } from '../input/inputManager';
+import { clamp } from '../math/vec3';
 
 /** Fila de un menú: una opción que cambia a izquierda y derecha, o un botón. */
 export interface MenuRow {
@@ -15,6 +16,8 @@ export interface MenuRow {
   readonly chip?: () => string;
   readonly change?: (direction: number) => void;
   readonly accept?: () => void;
+  /** Al señalarla se ve algo de ella en la pantalla: con el dedo, el primer toque solo la señala. */
+  readonly preview?: boolean;
   /** La opción no pinta nada ahora mismo: la fila no se ve y se salta. */
   readonly hidden?: () => boolean;
 }
@@ -29,7 +32,7 @@ export class Menu {
   constructor(rows: readonly MenuRow[], private readonly onSound: (sound: 'move' | 'accept') => void, private readonly primary?: () => void) {
     this.element.className = 'menu';
     this.rows = rows.map((row, i) => {
-      const element = document.createElement(row.change ? 'div' : 'button');
+      const element: HTMLElement = document.createElement(row.change ? 'div' : 'button');
       element.className = `row ${row.change ? 'option' : 'action'}`;
       const label = Object.assign(document.createElement('span'), { className: 'label', textContent: row.label });
       element.append(label);
@@ -38,6 +41,7 @@ export class Menu {
       if (row.change) {
         value = Object.assign(document.createElement('span'), { className: row.level ? 'value gauge' : 'value' });
         element.append(this.arrow('‹', `${row.label}: previous`, i, -1), value, this.arrow('›', `${row.label}: next`, i, 1));
+        this.slide(value, row, i);
         if (row.level && row.value) {
           amount = Object.assign(document.createElement('span'), { className: 'amount' });
           element.append(amount);
@@ -51,9 +55,16 @@ export class Menu {
           value.before(chip);
         }
       } else {
-        element.addEventListener('click', () => { this.select(i); this.activate(); });
+        // El dedo también «pasa» por las filas al desplazar la lista: solo señala el ratón. Con él, lo que tiene algo que enseñar se señala tocándolo.
+        let finger = false;
+        element.addEventListener('pointerdown', ({ pointerType }) => { finger = pointerType === 'touch'; });
+        element.addEventListener('click', () => {
+          const known = this.index === i;
+          this.select(i);
+          if (known || !finger || !row.preview) this.activate();
+        });
       }
-      element.addEventListener('pointermove', () => this.select(i));
+      element.addEventListener('pointermove', ({ pointerType }) => { if (pointerType !== 'touch') this.select(i); });
       this.element.append(element);
       return { row, element, value, amount, chip, note };
     });
@@ -131,6 +142,26 @@ export class Menu {
     if (!action) return;
     this.onSound('accept');
     action();
+  }
+
+  /** Lo que hay entre las dos flechas también vale: una barra se lleva a donde se toque, y un texto pasa al siguiente. */
+  private slide(value: HTMLElement, row: MenuRow, i: number): void {
+    const { level } = row;
+    if (!level) {
+      value.addEventListener('click', () => { this.select(i); this.adjust(i, 1); });
+      return;
+    }
+    const drag = ({ clientX }: PointerEvent): void => {
+      const { left, width } = value.getBoundingClientRect(), wanted = Math.round(clamp((clientX - left) / width, 0, 1) * 10);
+      this.select(i);
+      for (let k = 0; k < 10; k++) {
+        const now = Math.round(level() * 10);
+        if (now === wanted) break;
+        this.adjust(i, Math.sign(wanted - now));
+      }
+    };
+    value.addEventListener('pointerdown', (event) => { value.setPointerCapture(event.pointerId); drag(event); });
+    value.addEventListener('pointermove', (event) => { if (value.hasPointerCapture(event.pointerId)) drag(event); });
   }
 
   private arrow(text: string, name: string, i: number, direction: number): HTMLElement {

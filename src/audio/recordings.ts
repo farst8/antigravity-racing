@@ -68,7 +68,12 @@ function bytesOf(dataUri: string): ArrayBuffer {
 /** Descomprime las grabaciones fuera del hilo principal, antes incluso de tener permiso para sonar. */
 export async function loadRecordings(): Promise<ReadonlyMap<RecordingName, AudioBuffer>> {
   const decoder = new OfflineAudioContext(2, 1, 48000);
+  // Safari no sabe leer Ogg hasta la versión 18.4: allí la que falle se queda muda, y suena lo que el juego sintetiza.
+  const hush = (error: unknown): AudioBuffer => {
+    console.warn('A recording could not be read:', error);
+    return new AudioBuffer({ length: 48000, sampleRate: 48000 });
+  };
   const entries = await Promise.all(RECORDING_NAMES.map(async (name) =>
-    [name, await decoder.decodeAudioData(bytesOf(FILES[name]))] as const));
+    [name, await decoder.decodeAudioData(bytesOf(FILES[name])).catch(hush)] as const));
   return new Map(entries);
 }

@@ -1,0 +1,74 @@
+/* Lo que se toca con los dedos: los mandos de la carrera, los botones de los menús, la casilla de escribir y el aviso de tumbar el teléfono. */
+html { touch-action: none; overscroll-behavior: none; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+.touch body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* Lo que se desplaza con el dedo, solo arriba y abajo. */
+:is(.screen, .rack, .list, .own .list > div) { touch-action: pan-y; }
+.stage { touch-action: none; }
+
+/* El tamaño de un botón es el de la yema del pulgar, quepa lo que quepa en la pantalla. */
+.touchpad { position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; color: #fff; font: 800 12px/1 system-ui, sans-serif;
+  --u: clamp(52px, 17.5dvh, 78px); --gap: 9px; --side: max(14px, env(safe-area-inset-right)); --foot: max(12px, env(safe-area-inset-bottom)); }
+.touchpad > * { pointer-events: none; }
+.touchpad.watch > * { display: none; }
+.knob { --column: 0; --row: 0; position: absolute; box-sizing: border-box; right: calc(var(--side) + var(--column) * (var(--u) + var(--gap))); bottom: calc(var(--foot) + var(--row) * (var(--u) + var(--gap))); width: var(--u); height: var(--u);
+  display: grid; place-content: center; justify-items: center; border: 2px solid #ffffff5c; border-radius: 50%; background: #0b0f1e5c; text-shadow: 0 1px 3px #000c; }
+.knob b { height: 0.72em; font-size: calc(var(--u) * 0.5); line-height: 0.5; font-weight: 700; }
+.knob span { font-size: max(11px, calc(var(--u) * 0.2)); }
+.knob.down { border-color: #fff; background: #ffffff59; }
+.knob[data-key="accelerate"] { display: none; }
+.knob[data-key="strafeRight"] { --column: 0; } .knob[data-key="strafeLeft"] { --column: 1; } .knob[data-key="brake"] { --column: 2; }
+.knob[data-key="boost"] { --column: 0; --row: 1; } .knob[data-key="spin"] { --column: 1; --row: 1; }
+/* Con el gas a mano, su botón se queda con la esquina, que es donde descansa el pulgar. */
+.touchpad.gas .knob[data-key="accelerate"] { display: grid; border-color: #ffc61a; background: #ffc61a3d; }
+.touchpad.gas .knob[data-key="accelerate"].down { background: #ffc61aa6; }
+.touchpad.gas .knob[data-key="strafeRight"] { --column: 1; } .touchpad.gas .knob[data-key="strafeLeft"] { --column: 2; } .touchpad.gas .knob[data-key="brake"] { --column: 2; --row: 1; }
+/* El turbo, con el verde de cuando se gasta energía. */
+.knob[data-key="boost"][data-state="locked"] { opacity: 0.42; }
+.knob[data-key="boost"][data-state="ready"] { border-color: #00ff41; background: #00ff4130; }
+.knob[data-key="boost"]:is([data-state="on"], [data-state="ready"].down) { border-color: #d5ffdf; background: #00ff418c; box-shadow: 0 0 18px #00ff4180; }
+.knob[data-key="brake"].down { border-color: #ff9a8a; background: #ff4d3d85; }
+
+.thumb { position: absolute; left: max(12vw, calc(env(safe-area-inset-left) + 24px)); bottom: calc(var(--foot) + 14px); box-sizing: border-box; width: calc(var(--u) * 1.9); height: calc(var(--u) * 1.9); display: grid; place-content: center;
+  border: 2px solid #ffffff40; border-radius: 50%; background: radial-gradient(#0b0f1e00 40%, #0b0f1e52); }
+.thumb i { width: calc(var(--u) * 0.84); height: calc(var(--u) * 0.84); border-radius: 50%; background: #ffffff42; box-shadow: inset 0 0 0 2px #ffffff6b; }
+.thumb.held { left: 0; top: 0; bottom: auto; border-color: #ffffff80; }
+.thumb.held i { background: #ffffff80; }
+.halt { position: absolute; right: var(--side); top: max(8px, env(safe-area-inset-top)); width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(90deg, transparent 13px, #fff 13px 18px, transparent 18px 22px, #fff 22px 27px, transparent 27px) center / 100% 15px no-repeat, #0b0f1e80; box-shadow: inset 0 0 0 2px #ffffff5c; }
+
+/* En los menús, volver y seguir. */
+:is(.touchback, .touchgo) { position: fixed; z-index: 4; box-sizing: border-box; border: 0; font: 700 16px/1 system-ui, sans-serif; cursor: pointer; }
+.touchback { right: max(12px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); height: 40px; padding: 0 16px 0 10px; background: #0b0f1ee6; box-shadow: inset 0 0 0 2px #3a4672; color: #fff; }
+.touchback::before { content: '‹'; margin-right: 7px; font-size: 25px; line-height: 0.6; vertical-align: -2px; color: #ffc61a; }
+.touchgo { right: max(16px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); min-width: 148px; height: 46px; padding: 0 24px; background: #ffc61a; color: #12151f; font-size: 18px; }
+:is(.touchback, .touchgo):active { filter: brightness(1.35); }
+/* La general y el podio llegan hasta abajo: su botón va donde el de volver, que ahí no hace falta. */
+#game:has(:is(.standing, .podium):not([hidden])) .touchgo { top: max(8px, env(safe-area-inset-top)); bottom: auto; height: 40px; font-size: 16px; }
+/* Lo que lleva a la carrera se ve sin tener que señalarlo. */
+.touch .bench .action:not(.focused) { background: #ffc61a; color: #12151f; }
+/* Los botones de un mando no dicen nada a quien juega con los dedos. */
+.touch .hint:has(kbd) { display: none; }
+.touch .fps { display: none; }
+.touch #game:has(.touchpad:not([hidden])) .fps { display: block; }
+.help .fingers, .touch .help .keys { display: none; }
+.touch .help table.fingers { display: table; } .touch .help p.fingers { display: block; margin-top: 10px; color: #c6cde0; font-weight: 500; }
+
+/* Casilla de escribir. La letra no baja de 16 px: con menos, un iPhone acerca la página entera. */
+.typebox { position: fixed; inset: 0; z-index: 6; background: #04050fe0; font: 600 16px/1.2 system-ui, sans-serif; color: #fff; }
+.typebox form { display: grid; grid-template-columns: 1fr auto auto; gap: 8px 10px; padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 14px max(16px, env(safe-area-inset-left)); background: #0b0f1e; }
+.typebox label { grid-column: 1 / 4; }
+.typebox input { min-width: 0; height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #3a4672; border-radius: 0; background: #04050f; color: #fff; font: 700 20px/1 system-ui, sans-serif; -webkit-user-select: text; user-select: text; }
+.typebox input:focus { outline: none; border-color: #ffc61a; }
+.typebox button { height: 44px; padding: 0 18px; border: 0; background: #1d2647; color: #fff; font: inherit; font-weight: 700; }
+.typebox button[type="submit"] { background: #ffc61a; color: #12151f; }
+.typebox button:disabled { opacity: 0.4; }
+
+/* De pie no cabe nada: se pide que lo tumben. */
+.turn { display: none; }
+@media (orientation: portrait) {
+  .touch .turn { position: fixed; inset: 0; z-index: 5; display: grid; place-content: center; justify-items: center; gap: 22px; background: #04050ff2; color: #fff; font: 700 21px/1.3 system-ui, sans-serif; text-align: center; }
+  .touch:has(.typebox) .turn { display: none; }
+}
+.turn svg { width: 128px; height: 128px; color: #ffc61a; }
+.turn g { transform-origin: 60px 60px; animation: tip 2.4s ease-in-out infinite; }
+.turn p { margin: 0; }
+@keyframes tip { 0%, 18% { transform: rotate(0); } 55%, 88% { transform: rotate(-90deg); } 100% { transform: rotate(0); } }

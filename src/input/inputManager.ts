@@ -2,6 +2,7 @@ import { clamp } from '../math/vec3';
 import type { DriveInput } from './driveInput';
 import { neutralInput } from './driveInput';
 import { Rumble } from './rumble';
+import { TouchInput } from './touch';
 
 /** Teclas por `code`: funcionan igual en cualquier distribución de teclado. */
 const KEYS = {
@@ -121,6 +122,8 @@ export class Controller implements Buttons {
   private readonly pressed = new Set<Action>();
   private readonly heldSteps = new Map<Action, number>();
   private keySteer = 0;
+  /** Se iba con el gas puesto solo en el paso anterior. */
+  private cruising = false;
   /** Gira como la palanca del original, sin suavizar el centro. */
   directSteering = false;
   /** Mando que se tocó por última vez: si hay varios para una sola persona, vibra ese y no los que están en la mesa. */
@@ -128,10 +131,10 @@ export class Controller implements Buttons {
   readonly rumble = new Rumble(() => {
     const pads = this.pads(), last = pads.filter((pad) => pad.index === this.inHand);
     return last.length > 0 ? last : pads.slice(0, 1);
-  });
+  }, () => this.touch?.active ?? false);
 
-  /** @param name con el que se recuerda; @param pads mandos de juego que escucha en cada paso */
-  constructor(readonly name: string, private readonly keyboard: Keyboard | null, private readonly pads: () => readonly Gamepad[]) {}
+  /** @param name con el que se recuerda; @param pads mandos de juego que escucha en cada paso; @param touch los mandos de la pantalla, si también valen */
+  constructor(readonly name: string, private readonly keyboard: Keyboard | null, private readonly pads: () => readonly Gamepad[], private readonly touch: TouchInput | null = null) {}
 
   /** Falso si era un mando y se ha desenchufado o se ha quedado sin pilas. */
   get connected(): boolean { return this.keyboard !== null || this.pads().length > 0; }
@@ -144,14 +147,14 @@ export class Controller implements Buttons {
 
   /** @returns si se está usando */
   poll(): boolean {
-    const pads = this.pads(), { keyboard, held, pressed } = this;
+    const pads = this.pads(), { keyboard, touch, held, pressed } = this;
     this.inHand = pads.find(isTouched)?.index ?? this.inHand;
     const [x, y] = [0, 1].map((axis) => furthest(pads, axis));
     const stick = menuMove(x, y);
     pressed.clear();
     for (const action of ACTIONS) {
-      const tapped = keyboard?.isTapped(action) ?? false;
-      const down = tapped || action === stick || (keyboard?.isDown(action) ?? false)
+      const tapped = (keyboard?.isTapped(action) ?? false) || (touch?.isTapped(action) ?? false);
+      const down = tapped || action === stick || (keyboard?.isDown(action) ?? false) || (touch?.isDown(action) ?? false)
         || (PAD_ACTIONS[action]?.some((b) => pads.some((pad) => pad.buttons[b]?.pressed)) ?? false);
       if (down && (!held.has(action) || tapped)) pressed.add(action);
       if (down) held.add(action);
@@ -169,11 +172,14 @@ export class Controller implements Buttons {
     this.keySteer += clamp(target - this.keySteer, -rate, rate);
 
     const stickX = applyDeadZone(x), stickY = applyDeadZone(y), d = this.drive;
-    d.steer = clamp(this.keySteer + (this.directSteering ? direct(x) : stickX), -1, 1);
-    d.pitch = clamp(Number(held.has('noseUp')) - Number(held.has('noseDown')) + stickY * STICK_GAIN, -1, 1);
-    d.accelerate = held.has('accelerate');
-    d.acceleratePressed = pressed.has('accelerate');
+    d.steer = clamp(this.keySteer + (this.directSteering ? direct(x) : stickX) + (touch?.steer ?? 0), -1, 1);
+    d.pitch = clamp(Number(held.has('noseUp')) - Number(held.has('noseDown')) + stickY * STICK_GAIN + (touch?.pitch ?? 0), -1, 1);
     d.brake = held.has('brake') || furthest(pads, 3) > 0.5;
+    // El gas que se pone solo se quita al frenar, y al volver cuenta como pulsarlo de nuevo: así también se recupera el agarre con un toque.
+    const cruising = touch !== null && touch.active && touch.cruise && !d.brake;
+    d.accelerate = held.has('accelerate') || cruising;
+    d.acceleratePressed = pressed.has('accelerate') || (cruising && !this.cruising);
+    this.cruising = cruising;
     d.boostPressed = pressed.has('boost');
     d.strafeLeft = held.has('strafeLeft');
     d.strafeRight = held.has('strafeRight');
@@ -182,7 +188,7 @@ export class Controller implements Buttons {
     d.spinPressed = pressed.has('spin');
     this.look.x = applyDeadZone(furthest(pads, 2));
     this.look.y = applyDeadZone(furthest(pads, 3));
-    return held.size > 0 || stickX !== 0 || stickY !== 0 || this.look.x !== 0 || this.look.y !== 0;
+    return held.size > 0 || (touch?.used ?? false) || stickX !== 0 || stickY !== 0 || this.look.x !== 0 || this.look.y !== 0;
   }
 }
 
@@ -206,6 +212,8 @@ const MAX_PADS = 4;
 export class InputManager {
   /** Todo lo que haya, como si fuera un solo mando. */
   readonly all: Controller;
+  /** Los mandos dibujados en la pantalla. */
+  readonly touch = new TouchInput();
   /** El teclado y cada mando, por separado. */
   readonly devices: readonly Controller[];
   /** Hora de la última vez que alguien tocó el teclado, un mando o el ratón. */
@@ -218,12 +226,14 @@ export class InputManager {
 
   constructor(target: Window) {
     this.keyboard = new Keyboard(target);
-    this.all = new Controller('todos', this.keyboard, () => this.pads);
+    this.all = new Controller('todos', this.keyboard, () => this.pads, this.touch);
     this.devices = [
       new Controller('teclado', this.keyboard, () => []),
       ...Array.from({ length: MAX_PADS }, (_, i) => new Controller(`mando-${i}`, null, () => this.pads.filter((pad) => pad.index === i))),
     ];
     for (const type of ['keydown', 'pointerdown', 'pointermove', 'wheel']) target.addEventListener(type, () => { this.lastUse = performance.now(); }, { passive: true });
+    // Se juega con lo último que se haya tocado: con el dedo salen los mandos de la pantalla, y con el ratón o con un mando de verdad se quitan.
+    target.addEventListener('pointerdown', (event) => { this.touch.active = event.pointerType === 'touch' || (this.touch.active && event.pointerType !== 'mouse'); }, { passive: true, capture: true });
   }
 
   /** Con las físicas del original, la palanca gira como allí. */
@@ -240,9 +250,14 @@ export class InputManager {
     const plugged = (navigator.getGamepads?.() ?? []).filter((pad): pad is Gamepad => pad?.connected === true);
     this.pads = plugged.filter((pad) => pad.mapping === 'standard');
     this.strangers = plugged.length - this.pads.length;
+    if (this.touch.active && this.pads.some(isTouched)) {
+      this.touch.active = false;
+      this.touch.letGo();
+    }
     if (this.all.poll()) this.lastUse = performance.now();
     for (const device of this.devices) device.poll();
     for (const hand of [this.all, ...this.devices]) hand.rumble.step(this.rumbleGain);
     this.keyboard.forgetTaps();
+    this.touch.forgetTaps();
   }
 }

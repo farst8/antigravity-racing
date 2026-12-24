@@ -65,7 +65,16 @@ export class GameAudio {
   start(): void {
     this.context ??= new AudioContext({ latencyHint: 'interactive' });
     this.build();
-    if (this.context.state === 'suspended') void this.context.resume().catch(() => undefined);
+    // Un iPhone la deja «interrumpida» tras una llamada, que tampoco es sonar.
+    if (this.context.state !== 'running' && this.context.state !== 'closed') void this.context.resume().catch(() => undefined);
+  }
+
+  /** El juego se ha quedado detrás de otra cosa, en un teléfono: allí no se espera que siga sonando. */
+  rest(hidden: boolean): void {
+    if (hidden) {
+      this.local.hush();
+      void this.context?.suspend().catch(() => undefined);
+    } else if (this.context) this.start();
   }
 
   toggleMute(): boolean {

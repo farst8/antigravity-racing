@@ -16,6 +16,8 @@ const FONT = 'system-ui, sans-serif';
 
 /** Alcance del ratón alrededor de un punto que se puede coger, en píxeles de la página. */
 const REACH = 16;
+/** Lo mismo con el dedo, que apunta peor. */
+export const FINGER_REACH = 28;
 const MARGIN = 56;
 /** Metros por píxel, del revés: lo que se puede acercar y alejar. */
 const NEAREST = 0.6, FARTHEST = 0.006;
@@ -88,8 +90,8 @@ export class PlanView {
   }
 
   /** Lo que se puede coger en un punto de la página, o -1. */
-  gripAt(bench: Workbench, tool: Tool, [px, py]: Pixel): number {
-    let best = -1, least = REACH;
+  gripAt(bench: Workbench, tool: Tool, [px, py]: Pixel, finger = false): number {
+    let best = -1, least = finger ? FINGER_REACH : REACH;
     const count = tool === 'course' ? 1 : bench.list(tool).length;
     for (let i = 0; i < count; i++) {
       const { x, z } = this.gripOf(bench, tool, i), [gx, gy] = this.toPage(x, z), away = Math.hypot(gx - px, gy - py);

@@ -15,6 +15,7 @@ import { Menu } from './menu';
 import { hex } from './shipCard';
 import { shipIcons } from './shipIcon';
 import { ordinal } from './signs';
+import { pointAt } from './touchMode';
 
 export interface CupSelectActions {
   /** A por ella: la copa, con sus pistas ya sorteadas si van al azar. */
@@ -94,8 +95,7 @@ export class CupSelect {
       paintCrest(canvas, kind);
       button.append(canvas);
       button.classList.toggle('locked', needsCartridge(kind));
-      button.addEventListener('pointermove', () => this.select(kind));
-      button.addEventListener('click', () => { this.select(kind); this.actions.sound('accept'); this.start(); });
+      pointAt(button, { pointed: () => this.kind === kind, point: () => this.select(kind), choose: () => { this.actions.sound('accept'); this.start(); } });
       return button;
     });
     this.row.replaceChildren(...this.crests);

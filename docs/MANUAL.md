@@ -20,6 +20,20 @@ clic) no vale hasta que ha sonado la primera frase, unos cuatro segundos. En el 
 B o Esc vuelve atrás. El orden es siempre el mismo: menú, nave, pista y carrera. Ninguna de esas pantallas carga un circuito: se construye al
 elegirlo, y si se repite en el mismo ya está listo.
 
+**En el teléfono o la tableta:** se juega en el navegador, con el teléfono tumbado (de pie sale un aviso, y en Android basta con tocar la pantalla para que se ponga sola a lo ancho).
+- **Mandos:** el pulgar izquierdo dirige desde cualquier punto de su mitad, y muy arriba o muy abajo mueve el morro. A la derecha están Boost, Spin, Brake y los dos Slide; dos toques
+  seguidos a un Slide dan el golpe lateral, y un pulgar entre dos botones aprieta los dos. Arriba, la pausa.
+- **Gas:** va solo, también para encender la nave en la salida; frenar lo suelta. En Options, Accelerate, *By hand* pone un botón Gas.
+- **Imagen:** con Graphics en *Automatic* empieza según el teléfono y baja la resolución, el suavizado o los reflejos si no llega a 60 imágenes por segundo; si bajar no
+  sirve (porque el teléfono está ahorrando batería), devuelve lo quitado. *High*, *Medium* y *Low* la dejan fija. En un ordenador esta fila no sale y nada cambia.
+- **Menús:** el primer toque señala una nave, una pista o una copa, y el segundo, o el botón de abajo a la derecha, sigue. Con el dedo se gira la nave, y en el editor dos dedos acercan y corren el plano.
+- **Vibración:** vibra el teléfono con los golpes. Los iPhone no dejan que lo haga una web.
+- **Pantalla completa:** en Android, sola al primer toque (Options, Full screen). En un iPhone hay que añadirlo a la pantalla de inicio: Compartir, Añadir a pantalla de inicio. En los iPhone el
+  volumen de la música tampoco se puede cambiar desde una web: solo quitarla.
+- **Tu pack:** copia la carpeta al teléfono y elígela en Options, Your own pack. Si el navegador no abre carpetas (Samsung Internet, por ejemplo), *Choose the files* coge los archivos sueltos y los coloca
+  por su nombre.
+- **Código:** `src/input/touch.ts` (lo que se toca), `src/hud/touchPad.ts` y `touchBar.ts` (lo que se ve), `src/hud/small.css` (pantallas bajas) y `src/rendering/quality.ts` (nivel gráfico).
+
 **Idioma:** todo lo que se ve en el juego está en inglés, también los nombres de las naves y de las pistas (en las tablas de abajo va entre
 paréntesis el que tenían antes). Las marcas y los ajustes guardados son los de siempre.
 

@@ -1,0 +1,141 @@
+/* Pantallas bajas, de teléfono tumbado. Todo lo demás está pensado para un monitor: aquí se coloca otra vez, con menos cosas y más grandes. Va la última. */
+@media (max-height: 540px) {
+  :is(.hangar, .courses, .loading, .standing, .podium) { --left: max(1.6em, env(safe-area-inset-left)); --right: max(1.6em, env(safe-area-inset-right)); font-size: clamp(8.4px, 2.5dvh, 11px); }
+  :is(.list, .rack, .screen) { scrollbar-width: none; }
+
+  /* Portada y menú principal. */
+  .title .nudge { font-size: 18px; }
+  .modes { padding: 1.4dvh 0 1.6dvh; }
+  .modes .about { padding: 2px 26px; font-size: max(12px, 3.3dvh); }
+  .board svg { height: 35dvh; }
+
+  /* Lo que se abre encima: pausa, opciones, volumen… Las filas, a dos columnas. */
+  .pause, .help, .volume, .options, .gp, .pack { box-sizing: border-box; width: min(780px, 100vw); max-width: none; max-height: 100dvh; padding: 10px max(18px, env(safe-area-inset-right)) 12px max(18px, env(safe-area-inset-left)); }
+  .screen h1 { font-size: 24px; line-height: 40px; }
+  .screen .menu { margin: 4px 0 0; } .volume .hint { display: none; }
+  .screen .row { min-height: 44px; padding: 0 10px; font-size: 16px; }
+  .pause .row, .help .row, .pack .row, .gp .row { min-height: 44px; }
+  .row .value { width: 116px; }
+  .screen .arrow { width: 40px; height: 44px; }
+  :is(.pause, .options) .menu { grid-template-columns: 1fr 1fr; gap: 3px 12px; }
+  .pack { font-size: 13px; line-height: 1.35; } .pack p, .pack ul { margin-top: 5px; }
+  .help table { font-size: 13px; line-height: 1.25; } .help td, .help th { white-space: normal; }
+  .results { width: 100vw; max-width: none; max-height: 100dvh; bottom: 0; padding: 8px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left)); }
+  .results h1 { font-size: 30px; line-height: 1.1; }
+  .results dl { gap: 2px 22px; margin-top: 2px; font-size: 12px; line-height: 1.25; } .results dd { font-size: 15px; }
+  .results ol { margin-top: 6px; gap: 0 22px; font-size: 12px; line-height: 1.22; }
+  .results .menu { margin-top: 8px; } .results .row { padding: 0 8px; font-size: 15px; }
+
+  /* Marcadores de la carrera: arriba los datos y, abajo, solo la velocidad y la energía, entre los dos pulgares. */
+  .hud.seat[data-side="whole"] {
+    .place { left: env(safe-area-inset-left); padding: 6px 40px 24px 14px; }
+    .position b { font-size: 46px; letter-spacing: -2px; } .position span { font-size: 17px; }
+    .lap { margin-top: 1px; font-size: 14px; } .lap b { font-size: 18px; }
+    .near { display: none; }
+    .times { right: env(safe-area-inset-right); padding: 8px 14px 24px 40px; font-size: 12px; line-height: 1.25; } .times b { min-width: 72px; font-size: 15px; }
+    .kills { top: 78px; left: calc(env(safe-area-inset-left) + 14px); right: auto; justify-content: flex-start; max-width: 200px; gap: 6px; font-size: 12px; } .kills span { line-height: 19px; }
+    .stars { justify-content: flex-start; min-width: 0; max-width: 170px; } .stars svg { width: 18px; height: 18px; }
+    .kills .spares { text-align: left; font-size: 14px; }
+    .map { left: auto; right: calc(env(safe-area-inset-right) + 12px); top: 82px; bottom: auto; } .map canvas { display: block; width: auto !important; height: auto; max-width: 104px; max-height: 24dvh; }
+    /* La velocidad va a un lado: en el centro taparía la nave. */
+    .drive { left: 50%; right: auto; bottom: max(6px, env(safe-area-inset-bottom)); width: 30vw; min-width: 240px; transform: translateX(-50%); display: grid; grid-template-columns: 1fr auto auto; align-items: baseline; column-gap: 12px; }
+    .speed { grid-area: 1 / 1; text-align: left; white-space: nowrap; } .speed b { font-size: 32px; letter-spacing: -1px; } .speed span { margin-left: 4px; font-size: 12px; }
+    .grip { grid-area: 1 / 2; height: auto; font-size: 13px; } .boost { grid-area: 1 / 3; height: auto; margin: 0; font-size: 13px; white-space: nowrap; }
+    .energy { grid-column: 1 / 4; height: 9px; margin-top: 1px; } .turbo { grid-column: 1 / 4; height: 4px; margin-top: 2px; }
+    .threats i { bottom: 62px; }
+    .watching { bottom: 5%; font-size: 15px; }
+  }
+  .targets { margin-top: 4px; }
+  .notice { font-size: 19px; }
+  .meter { top: 6px; right: 26vw; font-size: 10px; line-height: 1.3; }
+  .fps { right: auto; left: 50%; top: 2px; transform: translateX(-50%); font-size: 11px; }
+  .sound { top: 50px; left: 50%; right: auto; transform: translateX(-50%); font-size: 12px; }
+  .sound[data-blocked="true"] { top: 6px; padding: 8px 14px; font-size: 15px; }
+
+  /* Elegir nave. */
+  .hangar h2 { left: calc(var(--left) / 1.5); top: 0.8em; font-size: 1.5em; }
+  .stand .stage { left: 3%; top: 25%; width: 45%; height: 47%; }
+  [data-players="1"] {
+    .stand .card { left: var(--left); top: 3.1em; bottom: 1.2em; width: 47vw; grid-template: auto auto 1fr auto / 1fr; }
+    .stand h1 { grid-column: 1; font-size: 3.5em; } .stand .role { grid-column: 1; margin-top: 0.1em !important; font-size: 1.35em; }
+    .stand .about { display: none; }
+    .stand dl { grid-area: 4 / 1; grid-template-columns: 1fr 1fr; gap: 0.35em 2em; font-size: 1.12em; } .stand dl div { grid-template-columns: 5.8em 1fr 4.6em; gap: 0.5em; }
+    .rack { right: var(--right); top: 52px; bottom: 62px; width: 46vw; overflow-y: auto; grid-auto-rows: 6.7vw; gap: 0.6em; }
+    .cell { aspect-ratio: auto; } .cell span { font-size: 1.08em; }
+    .venue { right: var(--right); top: 0.4em; bottom: max(16.6em, 162px); width: 45vw; gap: 0.2em; } .venue::after { height: 5em; }
+    .venue h3 { font-size: 2.2em; } .venue dl { gap: 0.2em 1.6em; font-size: 1.05em; }
+    .bench { right: var(--right); bottom: 0.8em; width: 46vw; padding: 0.6em; }
+    .bench .menu { gap: 0.25em; } .bench .row { min-height: 40px; padding: 0 0.7em; font-size: 1.4em; }
+    .bench .row.ended { grid-template-columns: 1fr 34px 5.6em 5.6em 34px; padding-block: 0.35em; }
+    .bench .arrow { width: 34px; height: 36px; }
+  }
+  /* El carril del motor es fino: se toca también por encima y por debajo. */
+  .bench .gauge::before { content: ''; position: absolute; inset: -16px 0; }
+
+  /* Listas de pistas. */
+  .courses .list { left: var(--left); top: 0.6em; bottom: 0; width: 31vw; padding-bottom: 0.8em; box-sizing: border-box; overflow-y: auto; gap: 0.3em; }
+  .courses .list > * { flex: none; }
+  .courses .list .heading { margin: 0 0 0.4em; } .courses .list .heading canvas { width: 88%; }
+  .entry { min-height: 38px; padding: 0 0.6em; font-size: 1.6em; }
+  .courses .model { left: 33vw; top: 0; width: 66vw; height: 66dvh; }
+  .sheet { left: 35vw; right: var(--right); padding: 0 0 1em; gap: 0.2em 1.6em; }
+  .sheet h1 { font-size: 2.9em; } .sheet > p:not(.hint) { font-size: 1.3em; }
+  .sheet dl { min-height: 4.6em; align-items: center; gap: 0.2em 1.6em; margin-top: 0.3em !important; font-size: 1.12em; }
+  .sheet > .option { grid-area: 1 / 2 / 3 / 3; align-self: end; padding: 0 0.3em; font-size: 1.3em; } .sheet > .option span { margin: 0 0.4em; } .sheet > .option .arrow { width: 36px; height: 40px; }
+  .sheet :is(dt, dd) { white-space: nowrap; }
+
+  .generator .list { width: 39vw; } .generator .model { left: 41vw; width: 58vw; height: 60dvh; } .generator .sheet { left: 42.5vw; }
+  .courses.generator h2 { margin: 0.1em 0 0.35em; font-size: 2.3em; }
+  .generator .row, .generator .wishes .row, .generator .row:first-child { min-height: 38px; } .generator .row { font-size: 1.4em; }
+  .generator .row .arrow { width: 36px; height: 38px; } .generator .row small { white-space: normal; }
+  .generator .code { grid-area: 5 / 1 / 6 / 3; font-size: 2.5em; } .generator.choosing .sheet > p { display: none; }
+  .original .list > .heading { display: none; } .courses.original.listing h2 { font-size: 1.8em; }
+  .original .crests { gap: 0.8em; margin: 0.1em 0 0.6em 0.4em; } .original .crests button { height: 6.4em; }
+  .own .list > div { overflow: visible; }
+  .touch .original .sheet dl { max-width: calc(100% - 160px); min-height: 52px; }
+
+  /* Copas. */
+  .cups .heading { top: 0.5em; } .cups .heading canvas { height: 3.6em; } .cups .heading:not(.drawn) canvas { height: 4.4em; margin-top: -0.3em; }
+  .cups .crests { top: 4.9em; } .cups .crests button { height: min(11.4em, 13vw); }
+  .cups .six { left: var(--left); right: var(--right); top: 17.4em; bottom: max(11em, 106px); gap: 0.6em; }
+  .cups .course { padding: 0.3em 0.5em 0.35em; } .cups .course b { font-size: 1.12em; } .cups .course span { font-size: 0.95em; line-height: 1.1; } .cups .unknown::after { font-size: 3.4em; }
+  .cups .sheet { left: var(--left); grid-template-columns: minmax(0, 1fr) 31em; padding-bottom: 0.7em; } .cups .sheet h1 { font-size: 2.2em; } .cups .sheet .about p { margin-top: 0.1em; font-size: 1.15em; } .cups .sheet dl { min-height: 0; margin-top: 0.2em !important; font-size: 1em; }
+  :is(.cup, .cups) .row { min-height: 40px; font-size: 1.35em; } :is(.cup, .cups) .row .arrow { width: 38px; height: 40px; }
+  .cup .list { width: 38vw; } .cup .list header { gap: 1em; margin-bottom: 0.3em; } .cup .list .crest { height: 6em; } .courses.cup h2 { font-size: 2.3em; }
+  .cup .entry { min-height: 34px; font-size: 1.45em; }
+  .cup .sheet { left: 41vw; grid-template-columns: minmax(0, 1fr) 21em; } .cup .sheet dl { min-height: 0; } .cup .model { left: 40vw; width: 59vw; height: 60dvh; }
+
+  /* La general y el podio. */
+  .standing header { left: var(--left); right: var(--right); top: 0.5em; height: 4em; gap: 1em; } .standing h1 { font-size: 2.5em; } .standing header p { font-size: 1.35em; }
+  .standing ol { inset: 5.2em var(--right) 0.8em var(--left); --gap: 0.8em; }
+  .standing li { grid-template-columns: 1.8em 3em 1fr 2.6em 3.2em 2.6em; gap: 0.35em; padding: 0 0.5em 0 0.2em; } .standing :is(.rank, .points) { font-size: 1.5em; } .standing .name { font-size: 1.35em; } .standing .face { height: 4em; }
+  .podium header { top: 0.8em; } .podium h1 { font-size: 2.7em; } .podium .summary { font-size: 1.15em; } .podium .trophy { height: 5.4em; margin-bottom: 0.1em; }
+  .step .plate, .step1 .plate { height: 9em; padding: 0 var(--right) 0 1em; column-gap: 0.6em; } .plate .rank { font-size: 5.4em; } .step1 .rank { font-size: 6.6em; } .plate .face { width: 6em; height: 6.6em; } .step1 .face { width: 7.4em; height: 8em; }
+  .plate h3 { font-size: 1.8em; } .step1 h3 { font-size: 2.3em; } .plate .points, .step1 .points { font-size: 1.3em; }
+
+  /* Jugar a distancia. */
+  .online .list { width: 36vw; } .courses.online h2 { font-size: 2.5em; } .online .row { min-height: 42px; }
+  .online .meeting { left: 41vw; right: var(--right); top: 5.8em; bottom: 0; align-content: start; gap: 0.8em; overflow-y: auto; touch-action: pan-y; } .online .meeting h1 { font-size: 2.4em; } .online .room-code { font-size: 6.4em; }
+  .online .steps { gap: 0.4em; font-size: 1.42em; line-height: 1.32; } .online .letter { font-size: 1.1em; line-height: 1.3; } .online .news { font-size: 1.4em; }
+  .online .pilots { left: 40vw; right: var(--right); top: 5.2em; gap: 0.8em; } .online .pilot { height: 11.6em; padding: 0.7em 0.9em; } .online .pilot h3 { font-size: 1.8em; } .online .pilot .ship { max-width: 60%; font-size: 1.05em; } .online .pilot .picture { width: 19em; bottom: -1.4em; } .online .pilot .state { font-size: 1.2em; }
+  .online .link { left: 40vw; top: 17.4em; margin-left: 0; font-size: 1.1em; }
+  .online .terms { left: 41vw; right: var(--right); bottom: 0.8em; } .online .terms h1 { font-size: 2.6em; } .online .terms dl { gap: 0.2em 1.6em; margin-top: 0.3em; }
+  .online .model { left: 40vw; top: 44dvh; height: 38dvh; }
+  .online .version { padding-top: 0.6em; white-space: normal; }
+
+  /* Editor. */
+  .editor .list { left: var(--left); width: 34vw; top: 0.6em; bottom: 0; } .courses.editor h2 { font-size: 1.9em; }
+  .editor .row { min-height: 38px; font-size: 1.3em; } .editor .row .value { width: 7em; } .editor .row .arrow { width: 34px; height: 38px; }
+  .editor .plan { left: 38vw; width: 62vw; height: 76dvh; } .editor .strip { left: 38vw; width: 62vw; bottom: 0; height: 23dvh; }
+  .editor .model { display: none; } .editor .state { right: var(--right); top: 54px; width: 22vw; font-size: 1.15em; } .editor > .hint { display: none; }
+}
+/* Con los mandos en la pantalla, la esquina es del botón de pausa, y el turbo lo cuenta su botón. */
+@media (max-height: 540px) { .touch .hud.seat[data-side="whole"] .boost { display: none; } .touch .hud.seat[data-side="whole"] .times { right: calc(env(safe-area-inset-right) + 50px); } }
+.touch .online .pilots { right: 11em; }
+@media (max-height: 540px) { .touch .online .pilots { right: max(1.6em, env(safe-area-inset-right)); } }
+/* Pantallas casi cuadradas, como un iPad: lo que va en fila a la derecha no cabe. */
+@media (min-height: 541px) and (max-aspect-ratio: 3/2) {
+  .generator .code { grid-area: 5 / 1 / 6 / 3; margin-top: 0.3em; }
+}
+/* En pantallas altas, el botón de seguir va debajo de los ajustes de la ficha. */
+@media (min-height: 541px) { .touch .courses:not(.cup, .cups) .sheet { padding-bottom: 68px; } }

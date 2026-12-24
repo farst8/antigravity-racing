@@ -5,15 +5,17 @@ import type { Championship, TimedArrival } from '../game/championship';
 import type { Plan } from '../game/modes';
 import { fastest, formatGap, formatMark, formatTime } from '../game/records';
 import type { Settings } from '../game/settings';
-import { PACES, PHYSICS, PHYSICS_NOTES, REFLECTIONS, RUMBLES, SCENERIES, SCENERY_NOTES, SPLITS } from '../game/settings';
+import { FULLSCREENS, GRAPHICS, GRAPHICS_NOTES, PACES, PHYSICS, PHYSICS_NOTES, REFLECTIONS, RUMBLES, SCENERIES, SCENERY_NOTES, SPLITS, THROTTLES, THROTTLE_NOTES } from '../game/settings';
 import type { Buttons } from '../input/inputManager';
-import { canRumble } from '../input/rumble';
+import { canBuzz, canRumble } from '../input/rumble';
+import { isHandheld } from '../input/touch';
 import type { RaceView } from '../race/race';
 import type { Racer } from '../race/racer';
 import type { MenuRow } from './menu';
 import { Menu } from './menu';
 import { PLAYER_COLORS } from './minimap';
 import { ordinal } from './signs';
+import { byTouch } from './touchMode';
 
 export type ScreenName = 'pause' | 'help' | 'results' | 'volume' | 'options' | 'gp' | 'pack';
 /** Lo que ofrece GP Race: seguir la copa a medias, una nueva para uno o para dos, o una carrera suelta. */
@@ -44,6 +46,10 @@ export interface ScreenActions {
   readonly changed: () => void;
   /** Se ha movido un mando de volumen. */
   readonly tuned: (channel: Channel) => void;
+  /** La pantalla completa de un teléfono: si este navegador la da y, si no, si vale la pena añadir el juego a la pantalla de inicio. */
+  readonly fullscreen: { readonly offered: () => boolean; readonly installable: () => boolean };
+  /** Copia el registro de tirones. */
+  readonly copyLog: () => void;
   /** El pack del jugador, que solo hay que elegir si el juego viene de una web. */
   readonly pack: PackActions;
   readonly sound: (sound: 'move' | 'accept') => void;
@@ -56,9 +62,26 @@ export interface PackActions {
   readonly contents: () => string;
   /** Cómo va lo último que se ha pedido. */
   readonly news: () => string;
-  readonly choose: () => void;
+  /** Una carpeta entera o, donde el navegador no deja, archivos sueltos. */
+  readonly choose: (what: 'folder' | 'files') => void;
   readonly forget: () => void;
 }
+
+/** Dónde está el código del juego: la licencia obliga a decirlo (LICENSE, apartado 13). */
+const SOURCE = 'https://github.com/farst8/antigravity-racing';
+
+/** Los mandos de la pantalla. */
+const TOUCH_CONTROLS: ReadonlyArray<readonly [string, string]> = [
+  ['Steer', 'Slide your left thumb sideways, anywhere on the left'],
+  ['Nose down (fly less), nose up (glide)', 'The same thumb, well up or well down'],
+  ['Accelerate', 'On its own. Options has a Gas button if you prefer it'],
+  ['Brake', 'Brake'],
+  ['Side slide', '« and »'],
+  ['Side attack', '« or » twice'],
+  ['Spin attack', 'Spin'],
+  ['Boost (from lap 2)', 'Boost'],
+  ['Pause, and change camera', 'The button in the corner'],
+];
 
 const CONTROLS: ReadonlyArray<readonly [string, string, string]> = [
   ['Accelerate', '↑, Space or X', 'A'],
@@ -77,7 +100,10 @@ const CONTROLS: ReadonlyArray<readonly [string, string, string]> = [
   ['Stutter meter, and copy its log', 'T and L', ''],
 ];
 
-const controlsTable = (): string => `<table><tr><th></th><th>Keyboard</th><th>Controller</th></tr>${
+const touchTable = (): string => `<table class="fingers"><tr><th></th><th>Touch screen</th></tr>${TOUCH_CONTROLS.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join('')}</tr>`).join('')}</table>
+  <p class="fingers">You can also play with a controller: connect it to the phone and press any of its buttons.</p>`;
+
+const controlsTable = (): string => `<table class="keys"><tr><th></th><th>Keyboard</th><th>Controller</th></tr>${
   CONTROLS.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join('')}</tr>`).join('')}</table>`;
 
 /** Qué tiene que haber en la carpeta. */
@@ -88,7 +114,7 @@ const PACK_HELP = `<h1>Your own pack</h1>
     <li><b>Rotulos</b>, with your pictures for the menu, the cups and the signs</li>
     <li>the file of your cartridge, for its 24 courses</li>
   </ul>
-  <p>Any of them will do. They are copied into this browser and stay on this computer, even if the browser calls it an upload.</p>`;
+  <p>Any of them will do. They are copied into this browser and stay on this device, even if the browser calls it an upload.</p>`;
 
 const RESULT_ROWS = 10;
 /** Estrellas y número, para la clasificación. */
@@ -161,7 +187,7 @@ export class Screens {
     const [pilot] = settings.pilots;
     this.root.className = 'screens';
     container.append(this.root);
-    const cycle = (key: 'split' | 'reflections' | 'pace' | 'rumble' | 'scenery' | 'physics', count: number) => (d: number): void => {
+    const cycle = (key: 'split' | 'reflections' | 'pace' | 'rumble' | 'scenery' | 'physics' | 'throttle' | 'graphics' | 'fullscreen', count: number) => (d: number): void => {
       settings[key] = (settings[key] + d + count) % count;
       actions.changed();
     };
@@ -176,8 +202,12 @@ export class Screens {
     const split = (hidden?: () => boolean): MenuRow => ({ label: 'Two-player split', value: () => SPLITS[settings.split], change: cycle('split', SPLITS.length), hidden });
     const rumble: MenuRow = {
       label: 'Vibration', value: () => RUMBLES[settings.rumble], change: cycle('rumble', RUMBLES.length),
-      note: () => (canRumble() ? '' : 'This browser cannot make a controller vibrate'),
+      note: () => ((byTouch() ? canBuzz() : canRumble()) ? '' : byTouch() ? 'This phone does not let a web page vibrate' : 'This browser cannot make a controller vibrate'),
     };
+    // Lo de los teléfonos solo se ofrece en ellos; y lo que decide el nivel gráfico no se ofrece aparte.
+    const desk = isHandheld, table = (): boolean => !isHandheld();
+    const throttle: MenuRow = { label: 'Accelerate', value: () => THROTTLES[settings.throttle], change: cycle('throttle', THROTTLES.length), note: () => THROTTLE_NOTES[settings.throttle], hidden: table };
+    const graphics: MenuRow = { label: 'Graphics', value: () => GRAPHICS[settings.graphics], change: cycle('graphics', GRAPHICS.length), note: () => GRAPHICS_NOTES[settings.graphics], hidden: table };
     // Empezar otra vez una carrera de una copa gasta una nave, también si es para ajustarla (menus.c, Menus_DrawGpRacePause).
     const spare = (): string => (this.cup ? `Uses a spare ship. You have ${this.cup.spares}` : '');
     const inCup = (): boolean => this.cup !== null, remote = (): boolean => this.online, fixed = (): boolean => this.hunt || inCup() || remote();
@@ -187,8 +217,10 @@ export class Screens {
         { label: 'Continue', accept: actions.resume, note: () => (this.online ? 'The race does not stop' : '') },
         view,
         split(() => !this.shared),
-        { label: 'Reflections', value: () => REFLECTIONS[settings.reflections], change: cycle('reflections', REFLECTIONS.length) },
-        { label: 'Frame rate', value: () => PACES[settings.pace], change: cycle('pace', PACES.length) },
+        throttle,
+        graphics,
+        { label: 'Reflections', value: () => REFLECTIONS[settings.reflections], change: cycle('reflections', REFLECTIONS.length), hidden: desk },
+        { label: 'Frame rate', value: () => PACES[settings.pace], change: cycle('pace', PACES.length), hidden: desk },
         rumble,
         { label: 'Volume', accept: () => this.open('volume') },
         { label: 'Controls', accept: () => this.open('help') },
@@ -198,6 +230,7 @@ export class Screens {
         { label: 'Change course', accept: actions.courses, hidden: () => this.testing || fixed() },
         { label: 'Change ship', accept: actions.ships, hidden: () => this.testing || inCup() || remote() },
         { label: 'Back to the room', accept: actions.room, hidden: () => !remote(), note: () => 'The autopilot takes your ship' },
+        { label: 'Copy the performance log', accept: actions.copyLog, hidden: table },
         { label: 'Main menu', accept: actions.leave, hidden: remote, note: () => (this.cup ? 'Your cup is saved: carry on from this race' : '') },
       ], actions.sound),
       gp: new Menu([
@@ -210,18 +243,26 @@ export class Screens {
       options: new Menu([
         { label: 'Volume', accept: () => this.open('volume') },
         view,
-        split(),
-        { label: 'Reflections', value: () => REFLECTIONS[settings.reflections], change: cycle('reflections', REFLECTIONS.length) },
-        { label: 'Frame rate', value: () => PACES[settings.pace], change: cycle('pace', PACES.length) },
+        split(desk),
+        throttle,
+        graphics,
+        {
+          label: 'Full screen', value: () => (actions.fullscreen.offered() ? FULLSCREENS[settings.fullscreen] : 'No'), change: cycle('fullscreen', FULLSCREENS.length), hidden: table,
+          note: () => (actions.fullscreen.installable() ? 'Share, then Add to Home Screen' : ''),
+        },
+        { label: 'Reflections', value: () => REFLECTIONS[settings.reflections], change: cycle('reflections', REFLECTIONS.length), hidden: desk },
+        { label: 'Frame rate', value: () => PACES[settings.pace], change: cycle('pace', PACES.length), hidden: desk },
         rumble,
         { label: 'Physics', value: () => PHYSICS[settings.physics], change: cycle('physics', PHYSICS.length), note: () => PHYSICS_NOTES[settings.physics] },
         { label: 'Original courses look', value: () => SCENERIES[settings.scenery], change: cycle('scenery', SCENERIES.length), note: () => SCENERY_NOTES[settings.scenery] },
         { label: 'Your own pack', accept: () => { this.open('pack'); this.refreshPack(); }, hidden: () => !actions.pack.offered, note: () => actions.pack.contents() || 'Music, voices, pictures and original courses of yours' },
         { label: 'Controls', accept: () => this.open('help') },
+        { label: 'Source code', accept: () => { window.open(SOURCE, '_blank', 'noopener'); }, note: () => `Free software, AGPL-3.0. Version ${__BUILD__}` },
         { label: 'Back', accept: () => this.back() },
       ], actions.sound, () => this.back()),
       pack: new Menu([
-        { label: 'Choose the folder', accept: actions.pack.choose, note: () => 'Or drop it on this page' },
+        { label: 'Choose the folder', accept: () => actions.pack.choose('folder'), note: () => (byTouch() ? '' : 'Or drop it on this page') },
+        { label: 'Choose the files', accept: () => actions.pack.choose('files'), hidden: () => !byTouch(), note: () => 'All at once, if this browser cannot open folders' },
         { label: 'Remove it from this browser', accept: actions.pack.forget, hidden: () => actions.pack.contents() === '', note: () => 'Your folder is not touched' },
         { label: 'Back', accept: () => this.back() },
       ], actions.sound),
@@ -260,7 +301,7 @@ export class Screens {
     };
     this.panels = {
       pause: this.panel('pause', '<h1>Pause</h1>', ''),
-      help: this.panel('help', '<h1>Controls</h1>' + controlsTable(), ''),
+      help: this.panel('help', '<h1>Controls</h1>' + touchTable() + controlsTable(), ''),
       options: this.panel('options', '<h1>Options</h1>', ''),
       gp: this.panel('gp', '<h1>GP Race</h1>', ''),
       pack: this.panel('pack', PACK_HELP, '<p data-id="state"></p>'),

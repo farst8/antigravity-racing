@@ -1,7 +1,7 @@
 import type { Workbench } from '../editor/workbench';
 import { fitCanvas } from './courseArt';
 import type { Tool } from './planView';
-import { HELD, WRONG } from './planView';
+import { FINGER_REACH, HELD, WRONG } from './planView';
 
 /** Lo que se ve en la tira de abajo: las alturas de la vuelta o, con esa herramienta, sus anchuras. */
 export type Reading = 'heights' | 'widths';
@@ -33,9 +33,9 @@ export class HeightStrip {
   }
   private valueOf(bench: Workbench, reading: Reading, index: number): number { return reading === 'heights' ? bench.sketch.heights[index].y : bench.sketch.widths[index].half; }
 
-  gripAt(bench: Workbench, tool: Tool, [px, py]: Pixel): number {
+  gripAt(bench: Workbench, tool: Tool, [px, py]: Pixel, finger = false): number {
     if (tool !== 'heights' && tool !== 'widths') return -1;
-    let best = -1, least = REACH;
+    let best = -1, least = finger ? FINGER_REACH : REACH;
     bench.list(tool).forEach((_, i) => {
       const away = Math.hypot(this.across(bench.placeOf(tool, i), bench.compiled.route.total) - px, this.up(this.valueOf(bench, tool, i)) - py);
       if (away < least) { best = i; least = away; }
