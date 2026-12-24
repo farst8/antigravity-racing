@@ -16,6 +16,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#210d0c">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="img/new-rocker.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face { font-family: 'New Rocker'; src: url('img/new-rocker.woff2') format('woff2'); font-display: swap; }
@@ -66,6 +68,8 @@ table { width: 100%; margin-top: 22px; border-collapse: collapse; }
 th, td { padding: 9px 14px 9px 0; border-bottom: 1px solid #ffffff24; text-align: left; vertical-align: top; }
 thead th { font-size: 15px; font-weight: 600; color: var(--soft); }
 tbody th { font-weight: 600; }
+h3.touch { margin-top: 34px; }
+h3.touch ~ p { margin-top: 10px; color: var(--soft); }
 .pack p, .pack ul { margin-top: 16px; }
 .pack ul { padding-left: 20px; }
 .pack li + li { margin-top: 6px; }
@@ -80,6 +84,7 @@ footer p + p { margin-top: 8px; }
 @media (max-width: 860px) {
   .steps, .pair, dl { grid-template-columns: minmax(0, 1fr); }
   .hero { min-height: 92svh; background-position: 50% 100%; }
+  .hero::before { background: linear-gradient(#170608e6, #170608bf 56%, #17060800 80%); }
 }
 @media (max-width: 620px) { .modes { grid-template-columns: minmax(0, 1fr); } th, td { padding-right: 8px; font-size: 15px; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
@@ -90,7 +95,7 @@ footer p + p { margin-top: 8px; }
   <h1>Antigravity Racing</h1>
   <p>Thirty ships on the track at once, with loops, tubes and long jumps. It runs in your browser, with nothing to install.</p>
   <div class="go"><a class="play" href="play/">Play</a><a href="#friend">Race a friend online</a><a href="#controls">Controls</a></div>
-  <small>For a computer, with a keyboard or a controller.</small>
+  <small>On a computer, with a keyboard or a controller. On a phone, with your thumbs.</small>
 </div></header>
 <div class="rail"></div>
 
@@ -102,7 +107,7 @@ footer p + p { margin-top: 8px; }
     <li><h3>Send the code</h3><p>Pass it on by message together with the address of this page, and leave the screen with the code open.</p></li>
     <li><h3>Start together</h3><p>Your friend chooses Join with a code and types it. When you both press Ready to race, you are off, with 28 rivals.</p></li>
   </ol>
-  <p class="note">There is no server in between: your two computers talk to each other directly. Because of that, each of you could find out the other one’s IP address, so play with people you know.</p>
+  <p class="note">There is no server in between: your two devices talk to each other directly. Because of that, each of you could find out the other one’s IP address, so play with people you know.</p>
 </div></section>
 
 <section class="band"><div class="inner">
@@ -134,6 +139,9 @@ footer p + p { margin-top: 8px; }
         <tr><th>Pause</th><td><kbd>P</kbd></td><td><kbd>Start</kbd></td></tr>
       </tbody>
     </table>
+    <h3 class="touch">On a phone</h3>
+    <p>Hold it sideways. Your left thumb steers, anywhere on that side: up keeps the nose down, down lets you glide. The buttons under your right thumb do the rest, and the ship accelerates on its own unless you turn that off in Options.</p>
+    <p>For a full screen on an iPhone, tap Share and then Add to Home Screen.</p>
   </div>
   <div class="pack" id="pack">
     <h2>Your own pack</h2>
@@ -143,7 +151,7 @@ footer p + p { margin-top: 8px; }
       <li><b>Rotulos</b>, with pictures for the menu, the cups and the signs</li>
       <li>the file of your own cartridge, for its courses</li>
     </ul>
-    <p>Your browser may call it an upload, but nothing leaves your computer: the game keeps a copy in this browser and you only choose it once.</p>
+    <p>Your browser may call it an upload, but nothing leaves your device: the game keeps a copy in this browser and you only choose it once. On a phone, copy the folder to it first. If its browser cannot open folders, Choose the files does the same.</p>
   </div>
 </div></section>
 
@@ -151,9 +159,9 @@ footer p + p { margin-top: 8px; }
   <h2>If something does not work</h2>
   <dl>
     <div><dt>The code does not find your friend</dt><dd>Some networks block the public relays that codes use. Choose Invite with a text instead: you send a line of text, your friend sends another one back, and that connects you.</dd></div>
-    <div><dt>You find each other but cannot connect</dt><dd>Roughly one pair in four has a network that refuses direct connections. Install Tailscale on both computers, write the address it gives you in Private address, and invite with a text. It has to be Chrome or Brave on both sides.</dd></div>
+    <div><dt>You find each other but cannot connect</dt><dd>Roughly one pair in four has a network that refuses direct connections. Install Tailscale on both devices, write the address it gives you in Private address, and invite with a text. It has to be Chrome or Brave on both sides.</dd></div>
     <div><dt>You do not have the same version</dt><dd>One of you still has the page from before an update. Reload it on both sides.</dd></div>
-    <div><dt>It runs slowly</dt><dd>On laptops with two graphics cards, set the browser to use the powerful one. Press <kbd>T</kbd> during a race to see which one is drawing.</dd></div>
+    <div><dt>It runs slowly</dt><dd>On a phone, choose Low in Options, Graphics. On laptops with two graphics cards, set the browser to use the powerful one. Press <kbd>T</kbd> during a race to see which one is drawing.</dd></div>
   </dl>
 </div></section>
 </main>
