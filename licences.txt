@@ -1,5 +1,8 @@
 LICENCES AND CREDITS
 
+== Antigravity Racing ==
+Free software under the GNU Affero General Public License, version 3 (LICENSE). Source code: https://github.com/farst8/antigravity-racing
+
 == three.js (https://threejs.org) ==
 The MIT License
 
