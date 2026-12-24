@@ -1,0 +1,113 @@
+/* Campeonato: antes de cada carrera, clasificación general y podio. La letra y los botones son los de los menús (hangar.css). */
+.standing, .podium { position: fixed; inset: 0; overflow: hidden; color: #fff; font: 600 max(11px, min(1.5vh, 0.94vw))/1.3 system-ui, sans-serif; font-variant-numeric: tabular-nums; user-select: none; }
+:is(.standing, .podium) :is(h1, h3, p, ol) { margin: 0; padding: 0; }
+:is(.standing, .podium) kbd { display: inline-grid; place-items: center; box-sizing: border-box; min-width: 1.6em; height: 1.6em; margin-right: 0.3em; border-radius: 1em; background: #2f9e44; font: inherit; font-weight: 800; }
+:is(.standing, .podium) .hint { color: #c6cde0; font-weight: 500; }
+.portrait { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* Antes de la carrera: comparte la hoja de la elección de pista (courses.css). */
+.cup .list { width: 29vw; }
+.cup .list header { display: flex; align-items: center; gap: 1.6em; margin-bottom: 1em; }
+.cup .list .crest { height: 13em; }
+.courses.cup h2 { margin: 0; font-size: 3.4em; line-height: 1.05; font-weight: 800; letter-spacing: -0.02em; color: #fff; }
+.cup ol { display: grid; gap: 0.45em; margin: 0; padding: 0; list-style: none; }
+.cup .entry { cursor: default; font-size: 1.55em; }
+.cup .entry span { flex: 1; }
+.cup .entry.run { color: #dfe4f2; }
+.cup .entry b { min-width: 2.6em; text-align: right; color: #c6cde0; }
+.cup .entry b + b { color: #ff7ad9; }
+.cup .entry b:has(+ b) { color: #5df2ff; }
+.cup .entry .medal1 { color: #ffc61a; } .cup .entry .medal2 { color: #eaf0ff; } .cup .entry .medal3 { color: #ffa568; }
+.cup .sheet { left: 34vw; grid-template: 1fr auto auto auto / minmax(0, 1fr) 27em; }
+.cup .sheet .menu { grid-area: 1 / 2 / 4 / 3; margin: 0; font-size: 1em; gap: 0.35em; }
+.cup .sheet dl { flex-wrap: wrap; gap: 0.7em 2.4em; }
+.ship-icon { width: 1.05em; height: 1.2em; margin-right: 0.22em; vertical-align: -0.2em; color: #7dffb2; }
+
+/* Clasificación general: treinta filas en columnas de diez; cada una viaja a su puesto. */
+.standing { background: radial-gradient(ellipse 80% 60% at 50% 0, #24306a, transparent), linear-gradient(#0a0d22, #04050f); }
+.standing header { position: absolute; left: 3em; right: 3em; top: 1.1em; height: 5.6em; display: flex; align-items: center; gap: 1.6em; }
+.standing .crest { height: 100%; }
+.standing h1 { font-size: 4em; line-height: 1; font-weight: 800; letter-spacing: -0.03em; }
+.standing header p { font-size: 1.6em; color: #dfe4f2; }
+.standing header .hint { margin-left: auto; font-size: 1.2em; }
+.standing ol { position: absolute; inset: 7.4em 3em 1.8em; list-style: none; --gap: 1.2em; }
+.standing li { position: absolute; left: 0; top: 0; box-sizing: border-box; width: calc((100% - (var(--columns) - 1) * var(--gap)) / var(--columns)); height: 9.5%; padding: 0 0.9em 0 0.3em; display: grid; grid-template-columns: 2.4em 3.9em 1fr 3em 4.4em 3.2em; align-items: center; gap: 0.5em; background: #141a36cc;
+  transform: translate(calc(var(--column) * (100% + var(--gap))), calc(var(--row) * 105.26%)); }
+.settled li { transition: transform 0.8s cubic-bezier(0.5, 0, 0.2, 1); }
+.standing .rank { font-size: 1.75em; font-weight: 800; text-align: right; color: #aab3ce; }
+.standing .face { height: 5.6em; margin: -0.2em 0; }
+.standing .name { font-size: 1.5em; font-weight: 700; white-space: nowrap; }
+.standing .points { font-size: 1.75em; font-weight: 800; text-align: right; }
+.standing .gained { font-size: 1.15em; color: #ffd98a; text-align: right; transition: opacity 0.4s; }
+.standing .move { font-size: 1.1em; text-align: right; opacity: 0; transition: opacity 0.4s 0.7s; }
+.settled .move { opacity: 1; }
+.standing .move.up { color: #7dffb2; } .standing .move.up::before { content: '▲ '; font-size: 0.75em; }
+.standing .move.down { color: #ff8a7a; } .standing .move.down::before { content: '▼ '; font-size: 0.75em; }
+.standing li.you { z-index: 1; background: #ffc61a; color: #12151f; }
+.standing li.you :is(.rank, .gained, .move) { color: #12151f; }
+.standing li.p1 { background: #5df2ff; } .standing li.p2 { background: #ff7ad9; }
+
+/* Podio: tres paneles, el del ganador más ancho, con las naves en un solo lienzo por detrás. */
+.podium { background: #04050f; }
+.podium > canvas { position: absolute; inset: 0; }
+.podium .confetti { width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+.podium header { position: absolute; left: 0; right: 0; top: 2em; z-index: 3; display: grid; justify-items: center; text-align: center; text-shadow: 0 0 0.6em #04050f, 0 0 0.25em #04050f; }
+.podium h1 { font-size: 4.6em; line-height: 1.05; font-weight: 800; letter-spacing: -0.03em; }
+.podium .summary { margin-top: 0.4em; font-size: 1.35em; font-weight: 600; color: #dfe4f2; }
+.podium .trophy { height: 9.5em; margin-bottom: 0.4em; animation: hoist 0.7s cubic-bezier(0.3, 1.6, 0.5, 1) 2.4s backwards; }
+@keyframes hoist { from { transform: scale(0) rotate(-20deg); } }
+.podium > .hint { position: absolute; right: 2em; top: 1.6em; z-index: 3; font-size: 1.2em; }
+.podium .step { position: absolute; top: 0; bottom: 0; box-sizing: border-box; background: linear-gradient(#04050fc4, transparent 40%); }
+.step2 { left: 0; width: 31%; } .step1 { left: 31%; width: 38%; border-inline: 2px solid #01020a; } .step3 { left: 69%; width: 31%; }
+.step::before { content: ''; position: absolute; inset: 0; background: #04050f; transition: opacity 0.5s; }
+.step.in::before { opacity: 0; }
+.step .stage { position: absolute; left: 4%; right: 4%; top: 46%; height: 26%; }
+.step1 .stage { top: 33%; height: 38%; }
+.step .plate { position: absolute; left: 0; right: 0; bottom: 0; height: 23vh; display: grid; grid-template-columns: auto auto 1fr; grid-template-rows: 1fr 1fr; align-items: center; column-gap: 1em; padding: 0 2em; opacity: 0; transform: translateY(30%); transition: opacity 0.4s, transform 0.5s cubic-bezier(0.2, 1.3, 0.4, 1);
+  background: linear-gradient(transparent, color-mix(in srgb, var(--tint) 24%, #04050f) 40%); }
+.step1 .plate { height: 27vh; }
+.step.in .plate { opacity: 1; transform: none; }
+.plate .rank { grid-row: 1 / 3; font-size: 9em; line-height: 1; font-weight: 800; letter-spacing: -0.06em; color: #eaf0ff; }
+.step1 .rank { font-size: 12em; color: #ffc61a; } .step3 .rank { color: #ffa568; }
+.plate .face { grid-row: 1 / 3; width: 9.4em; height: 10.4em; }
+.step1 .face { width: 12.6em; height: 13.8em; }
+.plate h3 { align-self: end; font-size: 2.5em; line-height: 1.1; font-weight: 800; white-space: nowrap; }
+.step1 h3 { font-size: 3.4em; }
+.plate .points { align-self: start; font-size: 1.5em; color: #dfe4f2; }
+.step1 .points { font-size: 1.9em; }
+.step.you h3 { color: #ffc61a; }
+
+/* Elección de copa: rótulo, escudos, sus seis pistas y, abajo, los datos y los botones. */
+.courses.cups { background: linear-gradient(#04050f, color-mix(in srgb, var(--sky) 70%, #04050f) 62%, #04050f); }
+.courses.cups::before { display: none; }
+.cups .heading { position: absolute; left: 0; right: 0; top: 1.2em; }
+.cups .heading canvas { height: 6.6em; margin: 0 auto; }
+.cups .heading:not(.drawn) canvas { height: 8em; margin-top: -0.6em; }
+.cups .crests { position: absolute; left: 0; right: 0; top: 10.4em; gap: min(1.5em, 1.3vw); }
+.cups .crests button { position: relative; height: min(16.6em, 15vw); }
+.cups .crests .locked:not(.lit) canvas { filter: brightness(0.3) saturate(0.25); }
+.cups .crests .locked.lit canvas { filter: saturate(0.35) brightness(0.8); }
+.cups .six { position: absolute; left: 3em; right: 3em; top: 30.4em; bottom: 15.6em; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 1.2em; list-style: none; }
+.cups .course { position: relative; min-width: 0; display: flex; flex-direction: column; padding: 0.6em 0.8em 0.7em; background: linear-gradient(color-mix(in srgb, var(--neon) 5%, #0a0e1ee0), color-mix(in srgb, var(--neon) 20%, #0a0e1ee0)); }
+.cups .course canvas { flex: 1; min-height: 0; width: 100%; }
+.cups .course i { position: absolute; left: 0.55em; top: 0.3em; font-style: normal; font-size: 1.5em; font-weight: 800; color: var(--neon); }
+.cups .course b { font-size: 1.35em; line-height: 1.15; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cups .course span { min-height: 1.3em; font-size: 1.05em; font-weight: 500; color: #c6cde0; }
+/* Las que salen al azar no se saben hasta que se corren. */
+.cups .unknown canvas { visibility: hidden; }
+.cups .unknown::after { content: '?'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 6em; font-weight: 800; color: #9aa6c899; }
+.cups .sheet { left: 3em; grid-template: auto auto / minmax(0, 1fr) 29em; padding: 0 0 1.4em; gap: 0.7em 3em; }
+.cups .sheet h1 { font-size: 3.4em; }
+.cups .sheet .about p { margin-top: 0.25em; font-size: 1.4em; font-weight: 500; color: #dfe4f2; }
+.cups .sheet dl { margin-top: 0.7em !important; }
+.cups .sheet .menu { margin: 0; gap: 0.35em; }
+.cups .sheet .hint { margin: 0 !important; }
+:is(.cup, .cups) .row { min-height: 2.7em; padding: 0 0.9em; font-size: 1.3em; background: #0b0f1ed8; text-shadow: none; }
+:is(.cup, .cups) .row.focused { background: #1d2647; }
+:is(.cup, .cups) .row.action { justify-content: center; }
+:is(.cup, .cups) .row.action .label { flex: none; font-size: 1.25em; text-align: center; }
+:is(.cup, .cups) .row.action .label small { font-size: 0.6em; }
+:is(.cup, .cups) .row.action.focused { background: #ffc61a; }
+:is(.cup, .cups) .row.action:first-child:not(.focused) { box-shadow: inset 0 0 0 0.12em #ffc61a; color: #ffc61a; }
+:is(.cup, .cups) .row .arrow { width: 1.5em; height: 1.8em; font-size: 1.35em; }
+:is(.cup, .cups) .row .value { width: 6.5em; }

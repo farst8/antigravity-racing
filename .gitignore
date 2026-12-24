@@ -1,0 +1,16 @@
+node_modules/
+
+# Lo que se genera: el juego en un solo archivo y la página lista para publicar (rama gh-pages).
+/index.html
+/web/sitio/
+/web/sitio.tgz
+
+# Lo de cada jugador, que nunca va en el repositorio.
+Audio/
+Rotulos/
+*.z64
+*.n64
+*.v64
+pistas-originales.js
+nvidia-diagnostico.txt
+_anterior/

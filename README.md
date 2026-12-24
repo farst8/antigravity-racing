@@ -1,7 +1,87 @@
 # Antigravity Racing
 
-A futuristic racing game for the browser: 30 ships on the track, loops, tubes and jumps. Alone, on a split screen or against a friend online.
+A futuristic racing game that runs in your browser: 30 ships on the track at once, with loops, tubes and long jumps. Race alone, with a friend on a split screen, or against someone on another computer.
 
-**Play it:** https://farst8.github.io/antigravity-racing/
+### [▶ Play it now](https://farst8.github.io/antigravity-racing/)
 
-This repository holds only the published page. `index.html` is the front page, `play/` is the game, in a single file, and `licences.txt` lists the libraries, the typeface and the sounds.
+Nothing to install. It needs a computer with a graphics card, and a keyboard or a controller.
+
+![Three ships light up on a boost pad at the foot of the Neon Eight loop](docs/img/loop.jpg)
+
+| | |
+| --- | --- |
+| ![A tight pack of ships side by side on a wide purple track](docs/img/pack.jpg) | ![A blue ship in the air above the landing strip of a spaceport](docs/img/jump.jpg) |
+| **Neon Eight.** Thirty ships, and all of them can hit you | **Catapult Bay.** The ramp throws you 360 metres up |
+| ![A grey ship crosses a frozen track under the northern lights](docs/img/ice.jpg) | ![Three ships dive into a red canyon at sunset](docs/img/canyon.jpg) |
+| **Titan's Hand.** Ice, mud and hairpins with no walls | **Scarlet Canyon.** A roller coaster at sunset |
+
+## What you can do
+
+- **GP Race:** six-race cups with points, spare ships and a podium, for one or two players.
+- **Time Attack:** the course all to yourself, against the ghost of your best race.
+- **Death Race:** you against 29 rivals inside the Kill Box. It ends when nobody else is left.
+- **VS Battle:** two players on a split screen, with 28 rivals.
+- **Online Race:** make a room, send its six-letter code to a friend and race. The two computers talk to each other directly, with no game server.
+- **Course Generator and Course Editor:** a new course every time, shared with an eight-letter code, or one built by you.
+
+| | |
+| --- | --- |
+| ![Two players inside a tunnel of lit hexagons, side by side](docs/img/split-screen.jpg) | ![The track climbs a wall under a red sky, with 29 rivals left](docs/img/death-race.jpg) |
+| **VS Battle** | **Death Race** |
+| ![The Course Generator, with a new course and its code](docs/img/generator.jpg) | ![The Course Editor, with a course seen from above](docs/img/editor.jpg) |
+| **Course Generator** | **Course Editor** |
+
+There are 50 ships to choose from. Each has its own body, boost, grip and weight, and you set the engine before every race.
+
+![The ship picker: the Bison, a freighter with one huge engine, and the other 49](docs/img/ships.jpg)
+
+## Controls
+
+| | Keyboard | Controller |
+| --- | --- | --- |
+| Accelerate | <kbd>↑</kbd> or <kbd>Space</kbd> | <kbd>A</kbd> |
+| Steer | <kbd>←</kbd> <kbd>→</kbd> | Left stick |
+| Brake | <kbd>↓</kbd> | <kbd>X</kbd> |
+| Boost, from lap 2 (it costs energy) | <kbd>Shift</kbd> | <kbd>B</kbd> |
+| Side slide | <kbd>Q</kbd> and <kbd>E</kbd> | <kbd>LB</kbd> and <kbd>RB</kbd> |
+| Side attack | <kbd>Q</kbd> or <kbd>E</kbd> twice | <kbd>LB</kbd> or <kbd>RB</kbd> twice |
+| Spin attack | <kbd>G</kbd> | <kbd>Y</kbd> |
+| Nose down, nose up | <kbd>W</kbd>, <kbd>S</kbd> | Stick up, down |
+| Camera | <kbd>V</kbd> | Right stick press |
+| Pause | <kbd>P</kbd> | <kbd>Start</kbd> |
+
+The pink strips refill your energy and the yellow pads give you a free boost. If you run out of energy, the ship blows up; if you go over an edge with no wall, it falls.
+
+## Build it yourself
+
+You need [Node.js](https://nodejs.org) 20.19 or later.
+
+```sh
+npm install
+npm run dev     # development server
+npm test        # physics, courses, whole races, sound and online play
+npm run build   # writes index.html: the whole game in one file, opens with a double click
+```
+
+It is written in TypeScript with [three.js](https://threejs.org) and [Vite](https://vite.dev). Physics, track, input, camera, rendering and on-screen display live in separate folders under `src`. The code comments and the [full manual](docs/MANUAL.md) are in Spanish.
+
+To play online, both players need the same version: it is the six-character number at the bottom left of the menu.
+
+## Your own music and pictures
+
+The game comes with its sound effects, but without music, voices or menu pictures. In *Options*, *Your own pack*, you can choose a folder of your own with them. They stay in your browser and are never uploaded. The game can also read the course layouts from a copy of your own Nintendo 64 cartridge of F-Zero X; nothing from it is included here.
+
+## Licence and credits
+
+Copyright (C) 2026 farst8. Free software under the [GNU Affero General Public License, version 3](LICENSE): you can use it, change it and share it, and if you publish a changed version, also on a web page, you have to offer its source code under the same licence.
+
+Some parts come from other people and keep their own licences, all of them compatible:
+
+| What | Licence |
+| --- | --- |
+| [three.js](https://threejs.org) | MIT |
+| [Trystero](https://github.com/dmotz/trystero) and [noble-secp256k1](https://github.com/paulmillr/noble-secp256k1), for the room codes | MIT, [text](src/net/LICENCIAS.txt) |
+| New Rocker typeface, by Pablo Impallari, Brenda Gallo and Rodrigo Fuenzalida | SIL OFL 1.1, [text](src/hud/letras/LICENCIA-New-Rocker.txt) |
+| Sound recordings, from Endless Sky, SFX Kit and Sonic Pi | Public domain and CC0, [full list](src/audio/grabaciones/CREDITOS.md) |
+
+This is a fan tribute to F-Zero X, made from scratch: its ships, courses, drawings and code are its own. The handling was tuned using the [fzerox decompilation](https://github.com/inspectredc/fzerox) (CC0) as a technical reference. It is not affiliated with or endorsed by Nintendo, and F-Zero is their trademark.

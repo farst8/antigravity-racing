@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Antigravity Racing</title>
+  </head>
+  <body>
+    <div id="game"></div>
+    <p id="boot" style="position:fixed;inset:0;margin:0;display:grid;place-content:center;text-align:center;padding:24px;background:#12151f;color:#fff;font:600 20px/1.5 system-ui,sans-serif">Loading…</p>
+    <script>
+      // Si el arranque falla, se explica en pantalla en vez de dejar la pestaña vacía.
+      (function () {
+        function fail(detail) {
+          var boot = document.getElementById('boot');
+          if (!boot) return;
+          boot.textContent = /webgl/i.test(detail)
+            ? 'Your browser has graphics acceleration (WebGL) turned off. Turn it on in its settings, restart it and open the game again.'
+            : 'The game could not start. Open the index.html file in the main folder of the game. Details: ' + detail;
+        }
+        window.addEventListener('error', function (e) { if (!e.target.dataset || !('optional' in e.target.dataset)) fail(e.message || 'the code did not load'); }, true);
+        window.addEventListener('unhandledrejection', function (e) { fail(String(e.reason)); });
+      })();
+    </script>
+    <script type="module" src="/main.ts"></script>
+  </body>
+</html>

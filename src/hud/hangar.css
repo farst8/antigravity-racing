@@ -1,0 +1,104 @@
+/* Elección de nave. Todo se mide en em, que crece con la pantalla. */
+.hangar, .courses, .loading { position: fixed; inset: 0; overflow: hidden; color: #fff; font: 600 max(11px, min(1.5vh, 0.94vw))/1.3 system-ui, sans-serif; font-variant-numeric: tabular-nums; user-select: none; }
+.hangar { background: #04050f; }
+.hangar > canvas { position: absolute; inset: 0; }
+.hangar h2, .courses h2 { margin: 0; font-size: 1.5em; font-weight: 700; color: #c6cde0; }
+.hangar h2 { position: absolute; z-index: 1; left: 2.4em; top: 1.5em; }
+:is(.hangar, .courses) :is(h1, h3, p, dl, dt, dd) { margin: 0; }
+:is(.hangar, .courses) .hint { color: #c6cde0; font-weight: 500; white-space: nowrap; }
+:is(.hangar, .courses) kbd { display: inline-grid; place-items: center; box-sizing: border-box; min-width: 1.6em; height: 1.6em; margin: 0 0.3em 0 1.2em; border-radius: 1em; background: #2f9e44; color: #fff; font: inherit; font-weight: 800; }
+:is(.hangar, .courses) kbd:first-child { margin-left: 0; }
+:is(.hangar, .courses) kbd.b { background: #c4302b; }
+:is(.hangar, .courses) kbd.key { padding: 0 0.6em; border-radius: 0.35em; background: #3a4363; }
+:is(.hangar, .courses) kbd.key + kbd.key:not(.gap) { margin-left: 0; }
+
+/* Penumbra en las esquinas con letra: la nave y las columnas de luz no compiten con ella. */
+.stand { position: absolute; inset: 0; background: radial-gradient(ellipse 46em 22em at 0 0, #04050fd9, transparent), radial-gradient(ellipse 66em 34em at 0 100%, #04050fe6, transparent); }
+.stand .stage { position: absolute; left: 3%; top: 17%; width: 50%; height: 52%; }
+.stand .who { display: none; font-size: 1.5em; color: #5df2ff; }
+.stand + .stand .who { color: #ff7ad9; }
+.stand .card { position: absolute; left: 3.6em; top: 5.2em; bottom: 5.4em; width: 50vw; display: grid; grid-template: auto auto 1fr auto / 24em 1fr; column-gap: 3em; }
+.stand h1 { grid-column: 1 / 3; font-size: 6em; line-height: 0.95; font-weight: 800; letter-spacing: -0.03em; color: var(--paint); filter: brightness(1.3); text-shadow: 0 0.04em 0.3em #04050f; }
+.stand .role { grid-column: 1 / 3; margin-top: 0.3em !important; font-size: 1.6em; }
+.stand .about { grid-area: 4 / 2; align-self: end; max-width: 30ch; font-size: 1.25em; font-weight: 500; color: #dfe4f2; text-shadow: 0 0 0.6em #04050f; }
+.stand dl { grid-area: 4 / 1; align-self: end; display: grid; gap: 0.5em; font-size: 1.15em; }
+.stand dl div { display: grid; grid-template-columns: 6.6em 1fr 5em; gap: 0.8em; align-items: center; }
+.stand dt { color: #c6cde0; white-space: nowrap; }
+.stand dd + dd { white-space: nowrap; }
+.stand dl i { display: block; height: 0.5em; background: linear-gradient(var(--trim), var(--trim)) left / calc(var(--level) * 100%) 100% no-repeat #2a3357; transition: background-size 0.16s; }
+.stand .hint { position: absolute; left: 3.4em; bottom: 1.8em; font-size: 1.05em; }
+.stand .hint kbd.key { margin-left: 1.2em; }
+
+/* Rejilla con todas las naves. */
+.rack { --columns: 5; position: absolute; right: 2.6em; top: 6.4em; bottom: 5em; width: 41vw; display: grid; grid-template-columns: repeat(var(--columns), 1fr); align-content: start; gap: 0.5em; }
+.cell { position: relative; aspect-ratio: 1.6; padding: 0; border: 0; overflow: hidden; cursor: pointer; color: #c6cde0; font: inherit;
+  background: radial-gradient(ellipse 80% 60% at 50% 78%, color-mix(in srgb, var(--tint) 26%, transparent), transparent), #10142acc; }
+.cell canvas { display: block; width: 100%; height: 100%; opacity: 0.82; }
+.cell span { position: absolute; left: 0.5em; bottom: 0.2em; font-size: 0.9em; text-shadow: 0 0 0.4em #04050f, 0 1px 2px #04050f; }
+.cell:is(.p1, .p2) { z-index: 1; color: #fff; background: radial-gradient(ellipse 90% 70% at 50% 78%, color-mix(in srgb, var(--tint) 62%, transparent), transparent), #1d2647; }
+.cell:is(.p1, .p2) canvas { opacity: 1; transform: scale(1.12); }
+.cell::before, .cell::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.cell.p1::before { box-shadow: inset 0 0 0 0.22em #ffc61a; }
+.hangar[data-players="2"] .cell.p1::before { box-shadow: inset 0 0 0 0.22em #5df2ff; }
+.hangar[data-players="2"] .cell.p2::after { box-shadow: inset 0 0 0 0.22em #ff7ad9; }
+.hangar[data-players="2"] .cell.p1.p2::after { inset: 0.32em; }
+
+/* Antes de cada carrera, en el sitio de la rejilla: arriba la pista y debajo el banco de ajuste. */
+.hangar[data-purpose="setup"] .rack, .hangar[data-purpose="choose"] :is(.bench, .venue) { display: none; }
+.venue { position: absolute; isolation: isolate; right: 3em; top: 2.4em; bottom: 23em; width: 40vw; display: flex; flex-direction: column; gap: 0.6em; pointer-events: none; text-shadow: 0 0 0.6em #04050f, 0 0 0.3em #04050f;
+  background: radial-gradient(ellipse 60% 50% at 50% 42%, color-mix(in srgb, var(--neon) 16%, transparent), transparent); }
+.venue canvas { flex: 1; min-height: 0; width: 100%; }
+.venue::after { content: ''; position: absolute; inset: auto -1em -1em; height: 9em; z-index: -1; background: linear-gradient(transparent, #0b0f1ee0 55%); }
+.venue h3 { font-size: 3.2em; line-height: 1; font-weight: 800; letter-spacing: -0.02em; }
+.venue dl { display: flex; flex-wrap: wrap; gap: 0.3em 2.2em; font-size: 1.15em; }
+.venue dt { color: #c6cde0; font-weight: 500; }
+.venue dd { font-size: 1.25em; white-space: nowrap; }
+.bench { position: absolute; right: 3em; bottom: 2.6em; width: 40vw; padding: 1em; box-sizing: border-box; background: #0b0f1ee0; }
+.bench .menu { gap: 0.4em; margin: 0; }
+.bench .row { min-height: 3.6em; padding: 0 1.2em; font-size: 1.35em; }
+.bench .row.ended { display: grid; grid-template-columns: 1fr 2.4em 9em 9em 2.4em; padding-block: 0.7em; }
+.bench .ended .gauge { grid-column: 3 / 5; width: auto; }
+.bench .ended .arrow:last-of-type { grid-column: 5; }
+.bench .row small { grid-row: 2; grid-column: 3; font-size: 0.72em; font-weight: 500; color: #c6cde0; }
+.bench .row small + small { grid-column: 4; text-align: right; }
+.bench .value:not(.gauge) { width: 6em; }
+.bench .chip { width: 6.4em; height: 1.9em; }
+/* El mando del motor es un cursor sobre un carril, no una barra que se llena. */
+.bench .gauge { position: relative; height: 0.5em; background: linear-gradient(90deg, #3fd07a, #ffc61a 55%, #ff5a3c); }
+.bench .gauge::after { content: ''; position: absolute; left: calc(var(--level) * 100%); top: 50%; width: 0.7em; height: 1.7em; background: #fff; transform: translate(-50%, -50%); transition: left 0.1s; }
+.bench .arrow { width: 1.6em; height: 1.8em; font-size: 1.4em; }
+.bench .action { justify-content: center; }
+.bench .action .label { flex: none; }
+.bench .action:not(.focused) { box-shadow: inset 0 0 0 0.14em #ffc61a; color: #ffc61a; }
+
+/* A dos: cada uno arriba, en su mitad, y la rejilla abajo para los dos. */
+.hangar[data-players="2"] h2 { display: none; }
+[data-players="2"] .stand { right: 50%; }
+[data-players="2"] .stand + .stand { left: 50%; right: 0; border-left: 2px solid #01020a; }
+[data-players="2"] .stand .stage { left: 26%; top: 9%; width: 70%; height: 38%; }
+[data-players="2"] .stand .who { display: block; position: absolute; left: 1.4em; top: 0.8em; }
+[data-players="2"] .stand .card { left: 2.1em; top: 3.4em; bottom: 38vh; width: auto; right: 2em; grid-template-columns: 21em 1fr; }
+[data-players="2"] .stand h1 { font-size: 4.4em; }
+[data-players="2"] .stand .role { font-size: 1.35em; }
+[data-players="2"] .stand .about { display: none; }
+[data-players="2"] .stand dl { font-size: 1em; }
+[data-players="2"] .stand .hint { left: auto; right: 2em; top: 1.4em; bottom: auto; }
+[data-players="2"] .rack { left: 2em; right: 2em; top: auto; bottom: 1.8em; width: auto; }
+[data-players="2"] .bench { right: 1.6em; top: auto; bottom: 37vh; width: 25em; transform: none; padding: 0; background: none; }
+[data-players="2"] .bench .menu { margin: 0; gap: 0.3em; }
+[data-players="2"] .bench .row { min-height: 2.8em; font-size: 1.1em; background: #0b0f1ee0; }
+[data-players="2"] .bench .row.focused { background: #1d2647; }
+[data-players="2"] .bench .row.ended { grid-template-columns: 1fr 1.8em 6em 5em 1.8em; padding-block: 0.5em; }
+[data-players="2"] .bench .chip { width: 3.6em; }
+[data-players="2"] .venue { left: 3em; right: 3em; top: auto; bottom: 1.4em; width: auto; height: 34vh; display: grid; grid-template: 1fr auto auto 1fr / 54% 1fr; gap: 0.6em 3em; }
+[data-players="2"] .venue::after { content: none; }
+[data-players="2"] .venue canvas { grid-area: 1 / 1 / 5 / 2; height: 100%; }
+[data-players="2"] .venue h3 { grid-area: 2 / 2; font-size: 3.6em; }
+[data-players="2"] .venue dl { grid-area: 3 / 2; }
+[data-players="2"] .bench .action.focused { background: #ffc61a; }
+[data-players="2"] .stand[data-step="ready"] .bench { visibility: hidden; }
+[data-players="2"] .stand[data-step="ready"] .hint { padding: 0.4em 1em; background: #ffc61a; color: #12151f; font-weight: 700; }
+.stand.empty :is(.card, .hint, .who) { visibility: hidden; }
+.stand .call { position: absolute; inset: 0 0 36vh; display: grid; place-content: center; justify-items: center; gap: 0.5em; background: #04050fd8; font-size: 1.7em; }
+.stand .call b { font-size: 2.2em; font-weight: 800; }
+.stand .call small { font-size: 0.75em; color: #c6cde0; }

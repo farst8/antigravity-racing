@@ -1,0 +1,34 @@
+/* Quedar para correr a distancia, y la sala. Comparte la letra y los menús con la elección de pista (courses.css) y las copas (cup.css). */
+.online .list { width: 27em; }
+.courses.online h2 { margin: 0 0 0.35em; font-size: 4.2em; line-height: 1; font-weight: 800; letter-spacing: -0.03em; color: #fff; }
+.online .menu { display: grid; gap: 0.35em; margin: 0; }
+.online .menu[hidden], .online [hidden] { display: none; }
+.online .row { min-height: 3.1em; }
+.online .row.option .value { width: 5.6em; }
+.online .version { margin-top: auto; font-size: 1.05em; white-space: nowrap; font-weight: 500; color: #aab3ce; }
+
+.online .meeting { position: absolute; left: 34em; right: 4em; top: 15vh; display: grid; justify-items: start; gap: 1.6em; }
+.online .meeting h1 { font-size: 3.4em; line-height: 1; font-weight: 800; letter-spacing: -0.03em; }
+.online .room-code { font-size: 11em; line-height: 1; font-weight: 800; letter-spacing: 0.08em; color: #fff; text-shadow: 0 0 0.35em var(--neon), 0 0 0.08em var(--neon); user-select: text; }
+.online .code { grid-area: auto; font-size: 6em; }
+.online .steps { display: grid; gap: 0.7em; max-width: 34em; margin: 0; padding: 0; font-size: 1.75em; font-weight: 500; line-height: 1.4; color: #dfe4f2; list-style: none; }
+.online .steps.numbered { padding-left: 1.4em; list-style: decimal; }
+.online .steps li::marker { font-weight: 800; color: var(--neon); }
+.online .letter { box-sizing: border-box; max-width: 46em; padding: 1em 1.2em; background: #0b0f1ee6; box-shadow: inset 0.25em 0 0 var(--neon); font: 500 1.4em/1.5 ui-monospace, monospace; overflow-wrap: anywhere; user-select: all; }
+.online .news { min-height: 1.3em; font-size: 1.6em; font-weight: 700; color: #ffd98a; }
+
+.online .model { left: 30em; width: auto; right: 0; top: 38vh; height: 46vh; }
+.online .pilots { position: absolute; left: 32em; right: 3em; top: 2.4em; display: grid; grid-template-columns: 1fr 1fr; gap: 1.6em; }
+.online .pilot { position: relative; box-sizing: border-box; min-width: 0; height: 19em; padding: 1.2em 1.5em; background: linear-gradient(100deg, #0b0f1ef0 30%, color-mix(in srgb, var(--paint, #6d779b) 26%, #0b0f1e)); box-shadow: inset 0 0.25em 0 color-mix(in srgb, var(--paint, #6d779b) 80%, #fff); overflow: hidden; }
+.online .pilot .picture { position: absolute; right: -2em; bottom: -2.6em; width: 32em; }
+.online .pilot canvas { display: block; width: 100%; height: auto; }
+.online .pilot h3 { position: relative; font-size: 2.6em; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; text-shadow: 0 0 0.3em #04050f; }
+.online .pilot .ship { position: relative; margin-top: 0.2em; font-size: 1.2em; font-weight: 500; color: #dfe4f2; text-shadow: 0 0 0.4em #04050f; }
+.online .pilot .state { position: absolute; left: 1.05em; bottom: 0.9em; padding: 0.3em 0.75em; font-size: 1.45em; font-weight: 800; background: #1d2647; color: #dfe4f2; }
+.online .pilot.ready .state { background: #2f9e44; color: #fff; }
+.online .link { position: absolute; left: 25.6em; top: 17.6em; font-size: 1.25em; font-weight: 500; color: #c6cde0; }
+.online .terms { position: absolute; left: 32em; right: 3em; bottom: 2em; text-shadow: 0 0 0.5em #04050f; }
+.online .terms h1 { font-size: 4em; line-height: 1; font-weight: 800; letter-spacing: -0.03em; }
+.online .terms dl { display: flex; flex-wrap: wrap; gap: 0.7em 2.6em; margin-top: 0.9em; font-size: 1.2em; }
+.online .terms dt { color: #c6cde0; font-weight: 500; }
+.online .terms dd { font-size: 1.35em; }

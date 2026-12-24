@@ -1,0 +1,31 @@
+{
+  "name": "antigravity-racing",
+  "private": true,
+  "version": "0.1.0",
+  "description": "A futuristic racing game for the browser, with 30 ships on the track",
+  "license": "AGPL-3.0-only",
+  "homepage": "https://farst8.github.io/antigravity-racing/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/farst8/antigravity-racing.git"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "vite --open",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --open",
+    "test": "vitest run --root ."
+  },
+  "dependencies": {
+    "three": "^0.188.0",
+    "trystero": "0.27.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0",
+    "happy-dom": "^21.0.4",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}
