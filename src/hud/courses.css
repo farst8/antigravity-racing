@@ -7,6 +7,13 @@
 .courses .model { position: absolute; left: 27vw; top: 2dvh; width: 72vw; height: 72dvh; }
 .courses .list { position: absolute; left: 2.4em; top: 1.5em; bottom: 2em; width: 24vw; display: flex; flex-direction: column; gap: 0.4em; }
 .courses h2 { margin-bottom: 1em; }
+/* Las filas encogen hasta que caben todas; si aún sobran, las pistas se desplazan y las tres entradas de abajo se quedan. */
+.courses .tracks, .courses .doors { display: flex; flex-direction: column; gap: 0.3em; }
+.courses .tracks { --above: 0em; --below: 0em; flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--neon) 60%, #3a4672) transparent;
+  mask-image: linear-gradient(transparent, #000 var(--above), #000 calc(100% - var(--below)), transparent); }
+.courses .tracks.above { --above: 2.4em; } .courses .tracks.below { --below: 2.4em; }
+.courses .doors { flex: 0 1 auto; min-height: 9.8em; padding-top: 0.4em; border-top: 1px solid #ffffff24; }
+:is(.tracks, .doors) .entry { box-sizing: border-box; flex: 0 1 2.35em; min-height: 1.8em; padding-block: 0; }
 .entry { display: flex; align-items: center; gap: 0.9em; padding: 0.55em 0.9em; border: 0; background: transparent; color: #aab3ce; font: inherit; font-size: 1.7em; font-weight: 700; text-align: left; cursor: pointer; white-space: nowrap; }
 .entry i { width: 1.1em; font-style: normal; font-size: 0.75em; color: #6d779b; }
 .entry.lit { background: linear-gradient(90deg, color-mix(in srgb, var(--neon) 55%, #0b0f1e), color-mix(in srgb, var(--neon) 14%, transparent)); color: #fff; }

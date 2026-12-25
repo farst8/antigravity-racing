@@ -76,6 +76,7 @@
   .courses .list { left: var(--left); top: 0.6em; bottom: 0; width: 31vw; padding-bottom: 0.8em; box-sizing: border-box; overflow-y: auto; gap: 0.3em; }
   .courses .list > * { flex: none; }
   .courses .list .heading { margin: 0 0 0.4em; } .courses .list .heading canvas { width: 88%; }
+  .courses :is(.tracks, .doors) { overflow: visible; mask-image: none; } .courses :is(.tracks, .doors) .entry { flex: none; min-height: 38px; }
   .entry { min-height: 38px; padding: 0 0.6em; font-size: 1.6em; }
   .courses .model { left: 33vw; top: 0; width: 66vw; height: 66dvh; }
   .sheet { left: 35vw; right: var(--right); padding: 0 0 1em; gap: 0.2em 1.6em; }

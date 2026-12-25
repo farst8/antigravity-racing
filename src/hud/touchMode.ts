@@ -8,13 +8,15 @@ export const byTouch = (): boolean => document.documentElement.classList.contain
 const LOW = globalThis.matchMedia?.('(max-height: 540px)');
 export const isSmall = (): boolean => LOW?.matches ?? false;
 
-/** Deja a la vista un elemento de una lista que se desplaza. Solo mueve su lista: nunca la pantalla entera. */
-export function reveal(element: HTMLElement): void {
-  const list = element.parentElement;
+/**
+ * Deja a la vista un elemento de una lista que se desplaza. Solo mueve su lista: nunca la pantalla entera.
+ * @param spare píxeles que se dejan ver también por delante y por detrás; @param list la que se desplaza, si no es la que lo contiene
+ */
+export function reveal(element: HTMLElement, spare = 0, list = element.parentElement): void {
   if (!list || !/auto|scroll/.test(getComputedStyle(list).overflowY)) return;
   const own = element.getBoundingClientRect(), box = list.getBoundingClientRect();
-  if (own.top < box.top) list.scrollTop -= box.top - own.top;
-  else if (own.bottom > box.bottom) list.scrollTop += own.bottom - box.bottom;
+  if (own.top - spare < box.top) list.scrollTop -= box.top - own.top + spare;
+  else if (own.bottom + spare > box.bottom) list.scrollTop += own.bottom + spare - box.bottom;
 }
 
 /** Qué hacer al señalar algo y al elegirlo. */

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Vec3, clamp } from '../math/vec3';
 import type { MachineStats } from '../physics/machine';
 import { Vehicle } from '../physics/vehicle';
+import { planOf } from '../shipyard/fleet';
 import { buildCircuit } from '../track/circuitBuilder';
 import { createFrame } from '../track/track';
 import { Effects } from './effects';
@@ -69,6 +70,8 @@ export interface Shot {
   readonly aim?: readonly [up: number, along: number];
 }
 const THUMB = { width: 288, height: 180, fov: 17 } as const;
+/** Las del astillero suelen acabar en un morro largo y fino, que las alejaría de más: se retratan algo más cerca. */
+const YARD_CLOSER = 0.9;
 const PILLARS = 26;
 const WHITE = new THREE.Color(1, 1, 1);
 
@@ -329,7 +332,7 @@ void main() {
     model.position.set(pos.x, pos.y, pos.z);
     model.rotation.y = yaw;
     model.visible = true;
-    const { boundingSphere } = model.geometry, reach = boundingSphere ? clamp(boundingSphere.radius / 38, 0.8, 1.35) : 1;
+    const { boundingSphere } = model.geometry, reach = (boundingSphere ? clamp(boundingSphere.radius / 38, 0.8, 1.35) : 1) * (planOf(ship) ? YARD_CLOSER : 1);
     camera.aspect = width / height;
     camera.fov = (fov * reach) / zoom;
     camera.position.set(pos.x, pos.y + 105, pos.z + 212);

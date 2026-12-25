@@ -13,7 +13,7 @@ import type { Theme } from './palette';
 
 /** Punto de la línea central de la pista, en planta, con su altura. */
 /** Punto del trazado; `extra` es lo que la pista se ensancha ahí por encima de lo normal. */
-export type LinePoint = readonly [x: number, z: number, y: number, extra: number];
+export type LinePoint = readonly [x: number, z: number, y: number, extra: number, dip: number];
 
 const CLEARANCE = 600;
 /** Los edificios junto a la pista son más bajos, para no tapar la siguiente curva. */

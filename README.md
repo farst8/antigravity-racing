@@ -21,7 +21,7 @@ Nothing to install. On a computer, play with a keyboard or a controller. On a ph
 - **Time Attack:** the course all to yourself, against the ghost of your best race.
 - **Death Race:** you against 29 rivals inside the Kill Box. It ends when nobody else is left.
 - **VS Battle:** two players on a split screen, with 28 rivals.
-- **Online Race:** make a room, send its six-letter code to a friend and race. The two devices talk to each other directly, with no game server.
+- **Online Race:** make a room, send its six-letter code to a friend and race. The two devices talk to each other directly, with no game server; if your networks refuse that, a small bridge (the `bridge/` folder, a free Cloudflare Worker) passes the race along.
 - **Course Generator and Course Editor:** a new course every time, shared with a short code, or one built by you. Ask for leap bands to cut corners through the air, for more or fewer boosts, easy or hard to chain, and for as many energy zones as you like.
 - **Ship Builder:** your own ship, part by part, to race in any mode.
 

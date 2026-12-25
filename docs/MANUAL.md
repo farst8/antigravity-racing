@@ -106,7 +106,7 @@ de los récords cuenta únicamente la mejor vuelta.
 
 **El puente (carpeta `bridge/`):** es un programa pequeño para Cloudflare Workers que pasa los mensajes de un jugador al otro cuando sus redes no se dejan llamar. Cabe en el plan
 gratuito: al llegar al límite del día (unas ocho horas de carrera) deja de atender hasta el siguiente, no cobra. No guarda nada ni sabe nada de la carrera, y si la conexión
-directa sale en siete segundos no se usa. Para instalarlo, con una cuenta de Cloudflare: `cd bridge && npm install && npx wrangler login && npx wrangler deploy`. La dirección que da, con
+directa sale en siete segundos no se usa. El de esta página ya está puesto (`antigravity-bridge.farst8.workers.dev`). Para instalar otro, con una cuenta de Cloudflare: `cd bridge && npm install && npx wrangler login && npx wrangler deploy`. La dirección que da, con
 `wss://` delante en vez de `https://`, va en `BRIDGE`, en `src/net/bridge.ts`; para probar otra sin tocar nada, `?puente=wss://…` en la dirección del juego. Si publicas el juego en
 otra página, ponla en `PAGES`, en `bridge/wrangler.jsonc`: el puente solo atiende a la que diga ahí y a las copias abiertas desde el disco.
 

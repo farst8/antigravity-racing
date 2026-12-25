@@ -5,7 +5,7 @@ import { Line, RACE_PACKET } from './link';
  * El puente: un programa pequeño (carpeta bridge/) que pasa los mensajes de un jugador al otro cuando sus redes no se dejan llamar directamente. Aquí va
  * su dirección, wss://…; vacía, el juego se las arregla solo con conexiones directas.
  */
-export const BRIDGE: string = '';
+export const BRIDGE: string = 'wss://antigravity-bridge.farst8.workers.dev';
 
 /** Cada cuánto se da señales de vida, para que no se dé por libre el asiento, y cuántas pueden quedar sin contestar antes de llamar otra vez. */
 const ALIVE_MS = 4000;

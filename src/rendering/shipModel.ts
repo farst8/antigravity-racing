@@ -125,8 +125,8 @@ function sourceOf(ship: number): ShipDesign {
   return design;
 }
 
-/** Las piezas del astillero se modelaron un poco más pequeñas que las naves de serie. */
-const YARD_SCALE = 1.08;
+/** Las piezas del astillero se modelaron más pequeñas que las naves de serie: con esto abultan lo mismo, en el hangar y en carrera. */
+const YARD_SCALE = 1.18;
 /** De las unidades en que se modeló una nave a las de la pista. */
 export const scaleOf = ({ ship, size = 1 }: ShipLook): number => SHIP_SCALE * size * (planOf(ship) ? YARD_SCALE : 1);
 export const designOf = (look: ShipLook): ShipDesign => toScale(sourceOf(look.ship), scaleOf(look));

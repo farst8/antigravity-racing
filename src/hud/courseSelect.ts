@@ -62,6 +62,9 @@ export class CourseSelect {
   private readonly root = document.createElement('div');
   private readonly model = document.createElement('canvas');
   private readonly entries: readonly HTMLElement[];
+  private readonly list = document.createElement('div');
+  /** Las pistas, que se desplazan si no caben todas. Las entradas a otras pantallas van debajo, siempre a la vista. */
+  private readonly tracks = document.createElement('div');
   /** Lo que hace el botón de aceptar, en la ayuda de abajo. */
   private readonly verb: HTMLElement;
   private readonly name = document.createElement('h1');
@@ -96,8 +99,11 @@ export class CourseSelect {
     const make = (tag: string, className: string): HTMLElement => Object.assign(document.createElement(tag), { className });
     this.root.className = 'courses';
     this.root.hidden = true;
-    const list = make('div', 'list'), sheet = make('section', 'sheet'), hint = make('p', 'hint');
-    list.append(courseHeading());
+    const { list, tracks } = this, doors = make('div', 'doors'), sheet = make('section', 'sheet'), hint = make('p', 'hint');
+    list.className = 'list';
+    tracks.className = 'tracks';
+    tracks.addEventListener('scroll', () => this.fade(), { passive: true });
+    list.append(courseHeading(), tracks, doors);
     this.entries = [...this.courses, ...this.doors].map(({ name, neon }, i) => {
       const entry = document.createElement('button');
       entry.className = 'entry';
@@ -105,7 +111,7 @@ export class CourseSelect {
       entry.style.setProperty('--neon', hex(neon));
       entry.append(Object.assign(document.createElement('i'), { textContent: this.doors[i - this.courses.length]?.sign ?? String(i + 1) }), Object.assign(document.createElement('span'), { textContent: name }));
       pointAt(entry, { pointed: () => this.index === i, point: () => this.select(i), choose: () => this.accept() });
-      list.append(entry);
+      (i < this.courses.length ? tracks : doors).append(entry);
       return entry;
     });
     this.option.className = 'option';
@@ -130,7 +136,7 @@ export class CourseSelect {
     this.original = originalIndexOf(last ?? '') ?? this.original;
     this.root.hidden = false;
     this.refresh();
-    reveal(this.entries[this.index]);
+    this.expose();
   }
 
   close(): void { this.root.hidden = true; }
@@ -163,7 +169,22 @@ export class CourseSelect {
     this.index = i;
     this.actions.sound('move');
     this.refresh();
-    reveal(this.entries[i]);
+    this.expose();
+  }
+
+  /** Deja a la vista la señalada y las de al lado, que se vea que la lista sigue. En un teléfono se desplaza la lista entera. */
+  private expose(): void {
+    const entry = this.entries[this.index];
+    if (!this.door) reveal(entry, entry.offsetHeight, this.tracks);
+    reveal(entry, 0, this.list);
+    this.fade();
+  }
+
+  /** Difumina el borde por el que quedan pistas sin ver. */
+  private fade(): void {
+    const { tracks } = this, { scrollTop, scrollHeight, clientHeight } = tracks;
+    tracks.classList.toggle('above', scrollTop > 2);
+    tracks.classList.toggle('below', scrollTop + clientHeight < scrollHeight - 2);
   }
 
   private accept(): void {

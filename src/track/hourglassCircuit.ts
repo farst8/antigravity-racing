@@ -47,11 +47,12 @@ export const HOURGLASS_CIRCUIT: CircuitSpec = {
     pad(0.736, 0, 50), pad(0.768, 0, 50),
     pad(0.842, 0), pad(0.874, 420),
   ],
-  // Tres, siempre por dentro.
+  // Tres, siempre por dentro y donde la anchura no cambia: si se metieran en un cuello acabarían fuera de la calzada.
   pits: [
-    { at: 0.158, length: 3300, lateral: -520, halfWidth: 110 }, { at: 0.452, length: 3300, lateral: -440, halfWidth: 110 },
+    { at: 0.114, length: 3300, lateral: -540, halfWidth: 110 }, { at: 0.406, length: 3300, lateral: -600, halfWidth: 110 },
     { at: 0.852, length: 3300, lateral: -540, halfWidth: 110 },
   ],
   open: [[0.745, 0.79]],
-  clearance: 420,
+  // Con sitio para el borde de abajo de la curva inclinada, que cuelga 430 unidades por debajo del eje.
+  clearance: 660,
 };

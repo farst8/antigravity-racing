@@ -7,8 +7,8 @@ import type { Pool } from './monuments/monument';
 import type { Flood, RockLight } from './rock';
 import { RockBuilder } from './rock';
 
-/** Punto del trazado en planta, con su altura. */
-export type PathPoint = readonly [x: number, z: number, y: number, ...rest: number[]];
+/** Punto del trazado en planta, con su altura, lo que la calzada pasa de la anchura corriente y lo que cuelga su borde de abajo si va inclinada. */
+export type PathPoint = readonly [x: number, z: number, y: number, extra: number, dip: number];
 
 /** Sitio donde las paredes se cierran sobre la pista. */
 export interface Narrows { readonly x: number; readonly z: number; readonly reach: number; readonly squeeze: number }
@@ -37,6 +37,8 @@ const BANK = 46;
 /** La roca nunca se acerca más que esto al eje de la pista, y queda al menos esto por debajo si la pista le pasa por encima. */
 const KEEP_CLEAR = 560;
 const HEADROOM = 240;
+/** Donde la calzada se ensancha, las paredes se apartan lo mismo y un poco más, para que el derrubio de su pie tampoco la pise. */
+const STAND_BACK = 1.3;
 const CELL = 185;
 const MARGIN = 6300;
 /** La llanura que sigue más allá del relieve, hasta perderse en la bruma. */
@@ -94,13 +96,14 @@ export function raiseCanyon(path: readonly PathPoint[], level: number, narrows: 
   const river = riverPath(path.filter(([, , y]) => y - level < TERRACES[3].top));
   /** Distancia en planta a la pista, y a los tramos que no caben por encima de cada escalón. */
   const away = new Float32Array(count), water = new Float32Array(count), shape = new Float32Array(count), open = TERRACES.map(() => new Float32Array(count));
-  const lowest = path.map(([, , y]) => { const t = TERRACES.findIndex(({ top }) => y - level < top + HEADROOM); return t < 0 ? layers : t; });
+  const lowest = path.map(([, , y, , dip]) => { const t = TERRACES.findIndex(({ top }) => y - dip - level < top + HEADROOM); return t < 0 ? layers : t; });
   const nearest = new Float64Array(layers + 1);
   for (let j = 0, i = 0; j < nz; j++) for (let k = 0; k < nx; k++, i++) {
     const x = x0 + k * CELL, z = z0 + j * CELL;
     nearest.fill(Infinity);
     for (let p = 0; p < path.length; p++) {
-      const d = (path[p][0] - x) ** 2 + (path[p][1] - z) ** 2, t = lowest[p];
+      const extra = path[p][3] * STAND_BACK, square = (path[p][0] - x) ** 2 + (path[p][1] - z) ** 2, t = lowest[p];
+      const d = extra ? Math.max(0, Math.sqrt(square) - extra) ** 2 : square;
       if (d < nearest[t]) nearest[t] = d;
     }
     for (const pool of pools) nearest[0] = Math.min(nearest[0], Math.max(0, Math.hypot(pool.x - x, pool.z - z) - pool.radius) ** 2);

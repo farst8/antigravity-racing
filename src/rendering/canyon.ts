@@ -35,6 +35,8 @@ const LAMP_LIMIT = 2700;
 const SODIUM = 0xffa04a;
 const FLOOD_COLORS = [SODIUM, 0xff8a3c, SODIUM, 0x46c8d8, SODIUM, 0xff5a4a] as const;
 const SPIRES = 90;
+/** Calzada más ancha que esto: lo que se planta a los lados se aparta lo que sobre. */
+const ROOMY = 430;
 /** Más arriba de esto, una chimenea sería una aguja sin sentido. */
 const SPIRE_MAX = 1700;
 /** Alrededor de un claro no se levantan agujas que tapen lo que hay en él. */
@@ -170,7 +172,7 @@ export function createCanyon(track: Track, path: readonly PathPoint[], level: nu
   // Focos a los dos lados de los tramos hundidos, donde ya no llega el sol.
   const lamps: Flood[] = [], planned = Math.floor(track.length / LAMP_EVERY);
   for (let i = 0; i < planned; i++) {
-    const { pos, basis: { left } } = track.sample(((i + 0.5) / planned) * track.length, f), side = i % 2 ? 1 : -1, out = side * (760 + random() * 380), high = pos.y - level;
+    const { pos, halfWidth, basis: { left } } = track.sample(((i + 0.5) / planned) * track.length, f), side = i % 2 ? 1 : -1, out = side * (760 + random() * 380 + Math.max(0, halfWidth - ROOMY)), high = pos.y - level;
     if (high > LAMP_LIMIT || track.isLoop(((i + 0.5) / planned) * track.length)) continue;
     lamps.push({ at: new THREE.Vector3(pos.x + left.x * out, pos.y - 260 + random() * 420, pos.z + left.z * out), color: FLOOD_COLORS[i % FLOOD_COLORS.length], reach: 700 + random() * 460 });
   }
@@ -194,16 +196,16 @@ export function createCanyon(track: Track, path: readonly PathPoint[], level: nu
   const loose = new RockBuilder(floods, ground.light);
   for (const at of arches) rockArch(loose, track, at * track.length, ground.heightAt, random);
   for (let i = 0; i < SPIRES; i++) {
-    const { pos, basis: { left } } = track.sample(random() * track.length, f), out = (random() < 0.5 ? 1 : -1) * (640 + random() ** 1.6 * 1100), x = pos.x + left.x * out, z = pos.z + left.z * out;
+    const { pos, halfWidth, basis: { left } } = track.sample(random() * track.length, f), out = (random() < 0.5 ? 1 : -1) * (640 + random() ** 1.6 * 1100 + Math.max(0, halfWidth - ROOMY)), x = pos.x + left.x * out, z = pos.z + left.z * out;
     // En las cabeceras, apartarse de un lado puede acercar a otro tramo.
-    if (path.some(([px, pz]) => Math.hypot(px - x, pz - z) < 600) || pools.some((p) => Math.hypot(p.x - x, p.z - z) < p.radius + VIEW)) continue;
+    if (path.some(([px, pz, , extra]) => Math.hypot(px - x, pz - z) < 600 + extra) || pools.some((p) => Math.hypot(p.x - x, p.z - z) < p.radius + VIEW)) continue;
     const base = ground.heightAt(x, z), tall = pos.y - base + 40 + (0.1 + random() * 1.1) * 520;
     if (tall < 200 || tall > SPIRE_MAX) continue;
     spire(loose, x, base - 40, z, 62 + random() * 96 + tall * 0.04, tall, random);
   }
   group.add(...loose.build(rocky), createTrestle(track, clearance, ground.heightAt));
 
-  const beacons: THREE.Vector3[] = [], posts = ground.perches.filter((p) => random() < 0.5 && path.every(([x, z]) => Math.hypot(x - p.x, z - p.z) > 620)).slice(0, 30);
+  const beacons: THREE.Vector3[] = [], posts = ground.perches.filter((p) => random() < 0.5 && path.every(([x, z, , extra]) => Math.hypot(x - p.x, z - p.z) > 620 + extra)).slice(0, 30);
   posts.forEach((spot, i) => { if (i % 2 === 0) derrick(solid, glow, spot, 300 + random() * 300, beacons); else { standBox(solid, spot.x, spot.y, spot.z, 14, 170, 14, STEEL); beacons.push(new THREE.Vector3(spot.x, spot.y + 180, spot.z)); } });
   for (const { at, color } of lamps) {
     const base = ground.heightAt(at.x, at.z);

@@ -2,7 +2,7 @@
 html { touch-action: none; overscroll-behavior: none; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 .touch body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 /* Lo que se desplaza con el dedo, solo arriba y abajo. */
-:is(.screen, .rack, .list, .own .list > div) { touch-action: pan-y; }
+:is(.screen, .rack, .list, .tracks, .own .list > div) { touch-action: pan-y; }
 .stage { touch-action: none; }
 
 /* El tamaño de un botón es el de la yema del pulgar, quepa lo que quepa en la pantalla. */

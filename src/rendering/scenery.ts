@@ -129,7 +129,8 @@ export function createScenery(track: Track, name: string, theme: Theme, landmark
   const f = createFrame(), line: LinePoint[] = [], bounds = new THREE.Box2();
   for (let s = 0; s < track.length; s += 250) {
     track.sample(s, f);
-    line.push([f.pos.x, f.pos.z, f.pos.y, f.bend === 0 ? Math.max(0, f.halfWidth - ROOMY) : 0]);
+    const extra = f.bend === 0 ? Math.max(0, f.halfWidth - ROOMY) : 0;
+    line.push([f.pos.x, f.pos.z, f.pos.y, extra, extra ? f.halfWidth * Math.abs(f.basis.left.y) : 0]);
     bounds.expandByPoint(new THREE.Vector2(f.pos.x, f.pos.z));
   }
   const spread = bounds.getSize(new THREE.Vector2()), size = Math.max(GROUND_SIZE, Math.max(spread.x, spread.y) + GROUND_BEYOND * 2);

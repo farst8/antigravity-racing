@@ -49,8 +49,9 @@ export function createTrestle(track: Track, clearance: TrackClearance, heightAt:
         foot.y = heightAt(foot.x, foot.z) - 30;
         return foot;
       });
-      const drop = Math.max(...heads.map((head, k) => head.y - feet[k].y));
-      if (drop < 60) break;
+      const drops = heads.map((head, k) => head.y - feet[k].y), drop = Math.max(...drops);
+      // Si la roca de un lado queda por encima de la losa, esa pata subiría a través de la calzada.
+      if (drop < 60 || Math.min(...drops) < -SLAB_DEPTH) break;
       if (drop > DEEPEST || heads.some((head, k) => clearance.crosses(head, feet[k], s))) continue;
       const storeys = clamp(Math.round(drop / STOREY), 1, 9), leg = (k: number, t: number): Vec3 => new Vec3().lerpVectors(heads[k], feet[k], t);
       for (const k of [0, 1]) {

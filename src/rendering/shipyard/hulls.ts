@@ -157,12 +157,14 @@ export const HULLS: readonly HullForm[] = [
 
 /** Las medidas de los cascos están tomadas algo cortas: con esto, una nave normal mide lo que las de serie. */
 const LONG = 1.14;
+/** Y con esto abultan como ellas: a igual largo y ancho, los cascos salían más finos y la nave entera parecía más pequeña. */
+const STOUT = 1.12;
 
 /** Mide el casco de un plano. */
 export function frameOf(plan: Blueprint): Frame {
   const { ring, stations, twin } = HULLS[plan.hull], [l, w, h] = [plan.length, plan.width, plan.height].map((size) => SIZE_FACTORS[size]);
-  const scale = ([z, half, top, side, bottom]: Row): Station => ({ z: z * l * LONG, w: half * w, top: top * h, side: side * h, bottom: bottom * (0.5 + 0.5 * h) });
-  return new Frame(stations.map(scale), ring, twin ? twin.offset * w : 0, twin ? twin.bridge.map(scale) : []);
+  const scale = ([z, half, top, side, bottom]: Row): Station => ({ z: z * l * LONG, w: half * w * STOUT, top: top * h * STOUT, side: side * h * STOUT, bottom: bottom * (0.5 + 0.5 * h) * STOUT });
+  return new Frame(stations.map(scale), ring, twin ? twin.offset * w * STOUT : 0, twin ? twin.bridge.map(scale) : []);
 }
 
 /** Popa a la vista: marco, maquinaria y luces de posición. */
