@@ -18,6 +18,9 @@ export interface EngineBar { readonly y: number; readonly z: number; readonly ha
 /** Rotor de luz: centro, radio e inclinación lateral en radianes. Tiene su simétrico. */
 export interface RotorGlow { readonly x: number; readonly y: number; readonly z: number; readonly radius: number; readonly tilt: number }
 
+/** Con qué brillo se acaba la pintura (FINISHES, en shipyard/catalogue.ts), y qué colores son pintura: los metales, las gomas y el cristal se quedan como son. */
+export interface Coating { readonly finish: number; readonly paints: ReadonlySet<number> }
+
 /** Arco eléctrico entre un punto y su simétrico. */
 export interface EnergyArc { readonly x: number; readonly y: number; readonly z: number }
 
@@ -29,6 +32,10 @@ export interface ShipDesign {
   readonly bar?: EngineBar;
   readonly rotors?: RotorGlow;
   readonly arc?: EnergyArc;
+  /** Color de su fuego, si no es el de siempre. */
+  readonly flame?: number;
+  /** Luz de neón bajo la panza, que se derrama por la pista. */
+  readonly under?: number;
   /** Pintura de fábrica. */
   readonly paint: Paint;
   build(livery: Paint): THREE.BufferGeometry;
@@ -216,18 +223,22 @@ export class ShipBuilder {
 
   /**
    * Cierra la malla: oclusión fingida (las partes bajas y los huecos reciben menos luz), coordenadas de la
-   * textura de paneles y, en el cuarto componente del color, cuánto brilla cada cara por sí sola.
+   * textura de paneles y, en el cuarto componente del color, qué es cada cara: 0 si tiene luz propia, 1 si no, y de ahí en adelante la
+   * pintura con otro acabado.
    */
-  finish(): THREE.BufferGeometry {
+  finish(coating?: Coating): THREE.BufferGeometry {
+    const tone = new THREE.Color(), keyOf = (r: number, g: number, b: number): string => `${r} ${g} ${b}`;
+    const paints = new Set(coating && coating.finish > 0 ? [...coating.paints].map((color) => { tone.set(color); return keyOf(tone.r, tone.g, tone.b); }) : []);
     const positions: number[] = [], colors: number[] = [], uvs: number[] = [];
     const corner = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] as const;
-    [this.mesh.soup, this.light.soup].forEach(({ positions: p, colors: c }, part) => {
-      let across = 0;
+    for (const [{ soup: { positions: p, colors: c } }, glows] of [[this.mesh, false], [this.light, true]] as const) {
+      let across = 0, kind = 1;
       for (let i = 0; i < p.length / 3; i++) {
         const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2];
-        const k = part === 1 ? 1 : THREE.MathUtils.clamp(0.62 + (y + 3) * 0.045, 0.55, 1.08);
+        const k = glows ? 1 : THREE.MathUtils.clamp(0.62 + (y + 3) * 0.045, 0.55, 1.08);
         positions.push(x, y, z);
-        colors.push(c[i * 4] * k, c[i * 4 + 1] * k, c[i * 4 + 2] * k, part === 1 ? 0 : 1);
+        if (i % 3 === 0 && coating && paints.size > 0) kind = paints.has(keyOf(c[i * 4], c[i * 4 + 1], c[i * 4 + 2])) ? 1 + coating.finish : 1;
+        colors.push(c[i * 4] * k, c[i * 4 + 1] * k, c[i * 4 + 2] * k, glows ? 0 : kind);
         // Cada cuadrilátero son seis vértices: todos proyectan según la orientación del primer triángulo.
         if (i % 6 === 0) {
           corner.forEach((v, n) => v.fromArray(p, (i + n) * 3));
@@ -238,7 +249,7 @@ export class ShipBuilder {
         const [s, t] = across === 0 ? [Math.abs(x), z] : across === 1 ? [y + 11, z] : [Math.abs(x), y];
         uvs.push(s / PANEL_SIZE, t / PANEL_SIZE);
       }
-    });
+    }
     return packGeometry({ positions, colors, uvs }, true);
   }
 }

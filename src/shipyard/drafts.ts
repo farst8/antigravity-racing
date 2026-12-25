@@ -4,7 +4,7 @@ import { GRADES, NO_NUMBER, RATED, countOf, isSound } from './blueprint';
 /** De dónde sale una nave nueva: de un modelo ya montado, o del azar. */
 
 const MIDDLE = {
-  length: 2, width: 2, height: 2, noseSize: 2, seat: 2, span: 2, wingPlace: 2, wingTilt: 2, finSize: 2, engineSize: 2, extras: 0, ballast: 2,
+  length: 2, width: 2, height: 2, noseSize: 2, seat: 2, span: 2, wingPlace: 2, wingTilt: 2, finSize: 2, engineSize: 2, extras: 0, finish: 0, emblem: 0, flame: 0, ballast: 2,
 } as const satisfies Partial<Traits>;
 
 const extras = (...list: readonly number[]): number => list.reduce((sum, i) => sum | (1 << i), 0);
@@ -44,6 +44,19 @@ export const MODELS: readonly Model[] = [
     ...MIDDLE, name: 'Mammoth', about: 'The biggest thing on the grid', hull: 8, nose: 6, cockpit: 4, wings: 11, fins: 7, engines: 5, length: 3, extras: extras(2, 7, 9),
     pattern: 11, paint: 16, second: 18, trim: 0, glass: 3, number: 30, body: 4, boost: 1, grip: 2,
   },
+  // Aviones de combate de los ochenta, en versión de carreras.
+  {
+    ...MIDDLE, name: 'Bandit', about: 'A twin-engine jet fighter, off the carrier and onto the track', hull: 17, nose: 17, cockpit: 10, wings: 17, fins: 13, engines: 14, extras: extras(13), seat: 3,
+    pattern: 0, paint: 20, second: 11, trim: 3, glass: 7, finish: 0, emblem: 1, number: 18, body: 2, boost: 3, grip: 2,
+  },
+  {
+    ...MIDDLE, name: 'Whisper', about: 'A flying wing. You will not hear it coming', hull: 18, nose: 19, cockpit: 12, wings: 18, fins: 0, engines: 15, seat: 3, span: 4,
+    pattern: 0, paint: 21, second: 22, trim: 9, glass: 3, finish: 1, emblem: 0, flame: 2, number: 2, body: 3, boost: 2, grip: 3,
+  },
+  {
+    ...MIDDLE, name: 'Blackout', about: 'All flat faces and no echo at all', hull: 16, nose: 18, cockpit: 11, wings: 19, fins: 14, engines: 16, seat: 3,
+    pattern: 0, paint: 22, second: 0, trim: 19, glass: 3, finish: 1, emblem: 0, flame: 6, number: 17, body: 1, boost: 3, grip: 3,
+  },
 ];
 
 const FIRST = ['Neon', 'Iron', 'Night', 'Solar', 'Rogue', 'Turbo', 'Ghost', 'Storm', 'Comet', 'Velvet', 'Copper', 'Atomic', 'Silent', 'Wild', 'Lunar', 'Rusty'] as const;
@@ -62,11 +75,12 @@ export function randomPlan(random: () => number = Math.random): Blueprint {
   while (second === paint) second = upTo(countOf('second'));
   while (trim === paint || trim === second) trim = upTo(countOf('trim'));
   let extra = 0;
-  for (let i = 0; 2 ** i < countOf('extras'); i++) if (chance(0.25)) extra |= 1 << i;
+  for (let i = 0; 2 ** i < countOf('extras'); i++) if (chance(0.13)) extra |= 1 << i;
   const plan: Blueprint = {
     name: randomName(random),
     hull: upTo(countOf('hull')), length: size(), width: size(), height: size(), nose: upTo(countOf('nose')), noseSize: size(), cockpit: upTo(countOf('cockpit')), seat: 1 + upTo(3),
     wings: chance(0.12) ? 0 : upTo(countOf('wings')), span: size(), wingPlace: 1 + upTo(3), wingTilt: 1 + upTo(3), fins: upTo(countOf('fins')), finSize: size(), engines: upTo(countOf('engines')), engineSize: size(),
+    finish: chance(0.4) ? 0 : upTo(countOf('finish')), emblem: chance(0.4) ? 0 : upTo(countOf('emblem')), flame: chance(0.4) ? 0 : upTo(countOf('flame')),
     extras: extra, pattern: upTo(countOf('pattern')), paint, second, trim, glass: upTo(countOf('glass')), number: chance(0.1) ? NO_NUMBER : upTo(NO_NUMBER), body: 0, boost: 0, grip: 0, ballast: 1 + upTo(4),
   };
   // Sube letras al azar mientras quede alguna que quepa.

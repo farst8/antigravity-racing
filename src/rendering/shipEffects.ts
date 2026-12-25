@@ -51,6 +51,11 @@ const FLAME_IDLE = 1.1;
 /** Media anchura mínima, en la escala de la nave: con menos, una tobera pequeña daría una aguja que no se ve. */
 const FLAME_WIDTH = 3.4;
 
+/** El fuego de una nave: el color que tenga elegido o, si no, el que le toca. */
+const fireOf = ({ flame }: ShipDesign, ion: Tint): Tint => (flame === undefined ? ion : tint(flame));
+
+const neonOf = ({ under }: ShipDesign): Tint | null => (under === undefined ? null : tint(under));
+
 const mix = (a: Tint, b: Tint, t: number): Tint => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 
 const haloOf = ({ bar, nozzles }: ShipDesign): Pick<EngineBar, 'y' | 'z' | 'halfWidth'> => {
@@ -97,6 +102,9 @@ export class ShipEffects {
   /** Blanco del núcleo de las luces: baja con el turbo para que mande su color. */
   private get core(): number { return lerp(1, 0.45, this.heat); }
 
+  /** Luz de neón de la panza, si la lleva. */
+  private neon: Tint | null;
+
   /** Resplandor que resume los motores de lejos. */
   private halo: Pick<EngineBar, 'y' | 'z' | 'halfWidth'>;
 
@@ -104,11 +112,16 @@ export class ShipEffects {
   private size = SHIP_SCALE;
 
   /** @param dusty la pista tiene arena: al pasar se levanta polvo */
-  constructor(private design: ShipDesign, private ion: Tint, private readonly dusty: boolean) { this.halo = haloOf(design); }
+  constructor(private design: ShipDesign, private ion: Tint, private readonly dusty: boolean) {
+    this.ion = fireOf(design, ion);
+    this.neon = neonOf(design);
+    this.halo = haloOf(design);
+  }
 
   setDesign(design: ShipDesign, ion: Tint, size: number): void {
     this.design = design;
-    this.ion = ion;
+    this.ion = fireOf(design, ion);
+    this.neon = neonOf(design);
     this.size = this.overcharge.size = size;
     this.halo = haloOf(design);
     this.reset();
@@ -360,6 +373,10 @@ export class ShipEffects {
     this.a.copy(view.basis.left).scale((52 + 14 * power) * this.size);
     this.b.copy(view.basis.forward).scale((62 + 34 * power) * this.size);
     batch.quad(SPRITE.glow, this.ground, this.a, this.b, color, near * (0.16 + 0.22 * Math.min(1.2, power)), 0);
+    if (this.neon) {
+      this.to.copy(view.pos).addScaled(up, 1.6 - Math.max(0, v.height));
+      batch.quad(SPRITE.glow, this.to, this.wide.copy(view.basis.left).scale(58 * this.size), this.tall.copy(view.basis.forward).scale(70 * this.size), this.neon, near * v.lit * 0.75, 0.12);
+    }
     if (this.heat < 0.03) return;
     // En plena sobrecarga la luz inunda la pista alrededor de la nave.
     this.ground.addScaled(view.basis.forward, 30 * this.size);

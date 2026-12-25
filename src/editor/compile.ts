@@ -1,8 +1,9 @@
 import * as exact from '../math/exact';
 import { clamp } from '../math/vec3';
-import { CLEARANCE, MORPH, PAD, PIT, SECTIONS } from '../generator/blueprint';
+import { CLEARANCE, MORPH, SECTIONS } from '../generator/blueprint';
 import { FALL, RUN } from '../generator/layout';
-import type { CircuitSpec, Corner, GroundSpec, JumpSpec, Loop, Profile, ZoneSpec } from '../track/circuitBuilder';
+import { PAD, PIT } from '../generator/supplies';
+import type { CircuitSpec, Corner, GroundSpec, JumpSpec, LeapSpec, Loop, Profile, ZoneSpec } from '../track/circuitBuilder';
 import { measureCorners, measureLoop, profileAt } from '../track/circuitBuilder';
 import type { Bend, Item, Piece, Sketch, Spot } from './sketch';
 import { isRound } from './sketch';
@@ -12,6 +13,8 @@ const LOOP_MARGIN = 500;
 /** Tangente de medio giro por debajo de la que una esquina no gira, y da igual su radio. */
 const STRAIGHT = 1e-6;
 const USUAL_HALF = 350;
+/** Asfalto que queda entre una banda de salto y el borde. */
+const LEAP_EDGE = 10;
 /** Lo que se adelanta y se retrasa el peralte propio de una curva respecto a su arco. */
 const BANK_LEAD = 600;
 /** Dos puntos de un perfil no se ponen más juntos que esto. */
@@ -207,14 +210,14 @@ export function compile(sketch: Sketch): Compiled {
   const only = (kind: Item['kind']): Item[] => items.filter((item) => item.kind === kind), byPlace = (a: ZoneSpec, b: ZoneSpec): number => a.at - b.at;
   const spans = (kind: 'open' | 'tunnel'): Array<[number, number]> =>
     pieces.flatMap((piece) => (piece.kind === kind ? split(route.distanceOf(piece), Math.min(piece.length, total * 0.9), total) : [])).map(([from, to]): [number, number] => [at(from), at(to)]).sort((a, b) => a[0] - b[0]);
-  const own = sketch.corners.some((corner) => corner.bank !== null);
+  const own = sketch.corners.some((corner) => corner.bank !== null), leaps = only('leap').map((item): LeapSpec => { const { at: from, lateral, halfWidth } = zone(item, LEAP_EDGE); return { at: from, lateral, halfWidth, to: 'find' }; }).sort((a, b) => a.at - b.at);
   return {
     circuit: {
       corners, startAt, heights: profile(heights), halfWidths: profile(widths), bends: profile(bends), maxBank: bank, ...(own ? { bankLimits: profile(banksOf(sketch, route)) } : {}), byPlan: true, tight: true,
       jumps: jumps.map(({ lip, rise, drop }): JumpSpec => ({ at: at(lip), run: RUN, rise, fall: FALL, drop })),
       boostPads: only('boost').map((item) => zone(item, PAD.edge)).sort(byPlace), pits: only('energy').map((item) => zone(item, PIT.edge)).sort(byPlace),
       grounds: (['ice', 'mud'] as const).flatMap((kind) => only(kind).map((item): GroundSpec => ({ ...zone(item, 0), kind }))).sort(byPlace),
-      open: spans('open'), tunnels: spans('tunnel'), clearance: CLEARANCE[place],
+      open: spans('open'), tunnels: spans('tunnel'), clearance: CLEARANCE[place], ...(leaps.length > 0 ? { leaps } : {}),
     },
     route, radii, omitted, heightAt: (d) => profileAt(heights, route.wrap(d)) - lost(route.wrap(d)), halfAt: (d) => profileAt(open, route.wrap(d)),
   };

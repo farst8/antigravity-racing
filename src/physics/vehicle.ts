@@ -558,6 +558,8 @@ export class Vehicle {
       // Sobre la pista, dentro de los tubos y alrededor de los cilindros la gravedad apunta siempre a la superficie.
       this.gravityUp.copy(up);
       this.tiltUp.copy(up);
+      // Por fuera de un cilindro o de un lomo, quien se despega puede bajar el morro, respecto a la superficie, para volver antes (propio).
+      if (this.airborne && surface.bend < 0 && pitch < 0) this.tiltUp.addScaled(this.basis.forward, -C.RIDGE_PITCH * pitch).normalize();
       if (this.lift === 0) this.leaping = this.roaming = false;
     }
 
@@ -626,6 +628,12 @@ export class Vehicle {
     this.damage(this.wallHit * C.WALL_DAMAGE);
   }
 
+  /** Una banda de salto la lanza hacia arriba: más, cuanto más rápido llega (racer.c, jumpBoost). */
+  leapOff(): void {
+    this.leaping = true;
+    this.lift = this.speed * C.LEAP_PER_SPEED + C.LEAP_BASE;
+  }
+
   private applyZones(): void {
     this.recharging = this.onPit = this.onPad = false;
     this.ground = this.airborne || this.overVoid ? null : this.track.groundAt(this.surface.s, this.surface.lateral);
@@ -633,10 +641,7 @@ export class Vehicle {
     const { s, lateral, height } = this.surface;
     const { boostPads, pits, leaps, mines } = this.track.zones;
     // La banda es estrecha: a más de una nave por paso se cruzaría sin tocarla, y se cuenta también lo recorrido.
-    if (!this.leaping && height < C.LEAP_PAD_HEIGHT && leaps.some((l) => this.track.wrap(s - l.start) < l.length + this.speed && Math.abs(lateral - l.lateral) < l.halfWidth)) {
-      this.leaping = true;
-      this.lift = this.speed * C.LEAP_PER_SPEED + C.LEAP_BASE;
-    }
+    if (!this.leaping && height < C.LEAP_PAD_HEIGHT && leaps.some((l) => this.track.wrap(s - l.start) < l.length + this.speed && Math.abs(lateral - l.lateral) < l.halfWidth)) this.leapOff();
     if (!this.airborne) this.kicked = false;
     // Como con la banda, se cuenta lo recorrido en el paso.
     if (!this.kicked && height < C.MINE_REACH && mines.some((m) => this.track.wrap(s - m.s + C.MINE_REACH) < 2 * C.MINE_REACH + this.speed && Math.abs(lateral - m.lateral) < C.MINE_REACH)) {

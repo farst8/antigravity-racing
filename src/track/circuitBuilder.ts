@@ -1,7 +1,8 @@
 import * as exact from '../math/exact';
 import { Vec3, clamp } from '../math/vec3';
 import { LEAP_PAD_LENGTH } from '../physics/constants';
-import type { ControlPoint, GroundKind, JumpZone, TrackSpan, TrackZone } from './track';
+import { aimLeap, sightings } from './leapAim';
+import type { ControlPoint, GroundKind, JumpZone, LeapPad, TrackSpan, TrackZone } from './track';
 import { Track, createFrame, padSize } from './track';
 
 /** Vértice del trazado en planta, redondeado con un arco de radio `radius`. */
@@ -28,6 +29,10 @@ export interface Oval { readonly half: number; readonly side: number }
  */
 export interface Box { readonly wide: number; readonly tall: number; readonly round: number }
 
+/** Trazado ya dibujado punto a punto, para lo que no sale de un polígono: cada punto dice también hacia dónde queda arriba. Se sale del primero. */
+export interface Drawn { readonly drawn: readonly DrawnPoint[] }
+export interface DrawnPoint { readonly x: number; readonly y: number; readonly z: number; readonly up: Vec3 }
+
 /** Looping en medio de una recta: radio en lo más alto y cuánto se aparta la salida hacia la izquierda de la entrada. */
 export interface Loop { readonly x: number; readonly z: number; readonly loop: number; readonly shift: number }
 
@@ -37,15 +42,19 @@ export interface Loop { readonly x: number; readonly z: number; readonly loop: n
  * Con `soft` la bajada arranca a plomo y se va tumbando hasta quedar llana: quien se queda corto cae en una cuesta y no en un escalón.
  * Sin `curve` la rampa se empina hasta el filo; con él, solo en esas primeras unidades, y después sube recta. Con `crest` se vuelve a
  * tumbar en las últimas: quien despega apuntando al cielo planea demasiado y pierde velocidad.
+ * Con `hollow` no hay bajada: del filo hasta donde acabaría falta la pista, y hay que pasar volando (fzx_course.h, TRACK_SHAPE_AIR).
  */
-export interface JumpSpec { readonly at: number; readonly run: number; readonly rise: number; readonly fall: number; readonly drop: number; readonly soft?: boolean; readonly curve?: number; readonly crest?: number }
+export interface JumpSpec { readonly at: number; readonly run: number; readonly rise: number; readonly fall: number; readonly drop: number; readonly soft?: boolean; readonly curve?: number; readonly crest?: number; readonly hollow?: boolean }
 
-/** Banda de salto, en fracción de vuelta. `to` dice dónde cae quien la usa de atajo: fracción de vuelta y carril. */
-export interface LeapSpec { readonly at: number; readonly lateral: number; readonly halfWidth: number; readonly to?: readonly [number, number] }
+/**
+ * Banda de salto, en fracción de vuelta. `to` dice dónde cae quien la usa de atajo: fracción de vuelta y carril. Con «find» se busca, por
+ * si hay algún tramo al que se llegue volando (leapAim.ts).
+ */
+export interface LeapSpec { readonly at: number; readonly lateral: number; readonly halfWidth: number; readonly to?: readonly [number, number] | 'find' }
 
 export interface CircuitSpec {
-  readonly corners: ReadonlyArray<Corner | Loop> | Oval | Box;
-  /** Posición de la salida dentro de la recta que cierra el trazado, de 0 a 1. En un óvalo no cuenta. */
+  readonly corners: ReadonlyArray<Corner | Loop> | Oval | Box | Drawn;
+  /** Posición de la salida dentro de la recta que cierra el trazado, de 0 a 1. En un óvalo o en lo ya dibujado no cuenta. */
   readonly startAt: number;
   readonly heights: Profile;
   readonly halfWidths: Profile;
@@ -299,9 +308,9 @@ function findJumps(track: Track, jumps: readonly JumpSpec[], place: (at: number)
   });
 }
 
-export function buildCircuit(spec: CircuitSpec): Track {
-  const oval = 'half' in spec.corners, box = 'wide' in spec.corners;
-  const outline = 'half' in spec.corners ? ovalOutline(spec.corners) : 'wide' in spec.corners ? boxOutline(spec.corners) : roundedOutline(spec.corners);
+export function buildCircuit(spec: CircuitSpec, proven = true): Track {
+  const drawn = 'drawn' in spec.corners, whole = drawn || 'half' in spec.corners, twisted = drawn || 'wide' in spec.corners;
+  const outline = 'drawn' in spec.corners ? spec.corners.drawn : 'half' in spec.corners ? ovalOutline(spec.corners) : 'wide' in spec.corners ? boxOutline(spec.corners) : roundedOutline(spec.corners);
   const m = outline.length;
   const cumulative = [0];
   for (let i = 1; i <= m; i++) {
@@ -312,7 +321,7 @@ export function buildCircuit(spec: CircuitSpec): Track {
   // Los escalones piden puntos más juntos que las curvas.
   const spacing = jumps.length || spec.tight ? TIGHT_POINT_SPACING : POINT_SPACING;
   const count = Math.round(total / spacing);
-  const origin = oval ? 0 : cumulative[m - 1] + (total - cumulative[m - 1]) * spec.startAt;
+  const origin = whole ? 0 : cumulative[m - 1] + (total - cumulative[m - 1]) * spec.startAt;
   const plan: Outline[] = [];
   for (let i = 0, k = 0, before = 0; i < count; i++) {
     const d = (origin + (i * total) / count) % total;
@@ -367,19 +376,25 @@ export function buildCircuit(spec: CircuitSpec): Track {
     const halfWidth = Math.max(z.halfWidth, size.halfWidth), room = Math.max(0, road - PAD_MARGIN - halfWidth);
     return { start: zone.start, length: Math.max(z.length, size.length), lateral: clamp(z.lateral, -room, room), halfWidth };
   };
+  const ramps = findJumps(bare, jumps, along);
   const stretch = ([from, to]: readonly [number, number]): TrackSpan => ({ start: along(from), length: along(to) - along(from) });
-  return new Track(points, {
+  const leaps = (spec.leaps ?? []).map(({ at, lateral, halfWidth, to }): LeapPad => ({
+    start: along(at), length: LEAP_PAD_LENGTH, lateral, halfWidth, landing: to && to !== 'find' ? { s: along(to[0]), lateral: to[1] } : null,
+  }));
+  const track = new Track(points, {
     boostPads: spec.boostPads.map(placePad),
     pits: spec.pits.map(place),
     open: spec.open.map(stretch),
     tunnels: (spec.tunnels ?? []).map(stretch),
-    // En el cuadrado de pie toda la vuelta es un looping: no hay ninguno que distinguir del resto.
-    loops: spec.roll || box ? [] : findLoops(bare),
-    jumps: findJumps(bare, jumps, along),
+    // En el cuadrado de pie toda la vuelta es un looping, y en lo ya dibujado puede serlo: no hay ninguno que distinguir del resto.
+    loops: spec.roll || twisted ? [] : findLoops(bare),
+    jumps: ramps,
     grounds: (spec.grounds ?? []).map((g) => ({ ...place(g), kind: g.kind })),
-    leaps: (spec.leaps ?? []).map(({ at, lateral, halfWidth, to }) => ({
-      start: along(at), length: LEAP_PAD_LENGTH, lateral, halfWidth, landing: to ? { s: along(to[0]), lateral: to[1] } : null,
-    })),
-    gaps: [], mines: [], rails: [],
+    leaps,
+    gaps: ramps.filter((_, i) => jumps[i].hollow).map(({ lip, end }) => ({ start: lip, length: end - lip })),
+    mines: [], rails: [],
   }, spec.clearance, spec.pull);
+  // Para saber dónde caen hay que volarlas en la pista ya hecha.
+  spec.leaps?.forEach(({ to }, i) => { if (to === 'find') leaps[i] = { ...leaps[i], landing: proven ? aimLeap(track, leaps[i]) : sightings(track, leaps[i])[0]?.landing ?? null }; });
+  return track;
 }

@@ -2,7 +2,6 @@ import { canShare, copyText, shareText } from '../game/copyText';
 import type { Settings } from '../game/settings';
 import type { Controller } from '../input/inputManager';
 import { computeStats } from '../physics/machine';
-import { REAR_YAW } from '../rendering/showroom';
 import type { Showroom } from '../rendering/showroom';
 import type { Blueprint, Rated } from '../shipyard/blueprint';
 import { BALLASTS, DESIGN_LENGTH, NAME_ROOM, POINTS, cleanDesign, cleanShipName, dryWeight, hasExtra, isSound, kilosOf, readDesign, spacedDesign, spent, weightOf } from '../shipyard/blueprint';
@@ -93,9 +92,11 @@ export class YardScreen {
   private ship: number | null = null;
   /** Se viene de elegir nave: al terminar se vuelve allí con la nueva. */
   private picking = false;
-  /** Modelo que se mira al empezar una, y la que ha salido al azar. */
+  /** Modelo que se mira al empezar una, y la que ha salido al azar: está en la lista como las demás, y no cambia hasta que se pide otra o se usa. */
   private model = 0;
   private lucky: Blueprint = randomPlan();
+  /** Lo que se está señalando en el banco sin haberlo puesto: se ve, pero la nave no cambia. */
+  private trying: Partial<Blueprint> | null = null;
   /** Lo que había antes de cada cambio, y lo que se ha deshecho. */
   private past: Blueprint[] = [];
   private future: Blueprint[] = [];
@@ -111,7 +112,7 @@ export class YardScreen {
     this.board = new PickBoard(actions.sound);
     dragToSpin(this.stage, showroom, 0);
     this.sections = benchTabs({
-      plan: () => this.plan, change: (next) => this.apply({ ...this.plan, ...next }), refuse: (trait, grade) => this.refuse(trait, grade),
+      plan: () => this.plan, change: (next) => this.apply({ ...this.plan, ...next }), tryOn: (next) => this.tryOn(next), refuse: (trait, grade) => this.refuse(trait, grade),
       name: () => (this.name.editing ? this.name.shown : this.plan.name), nameNote: () => (this.name.editing ? 'Enter to finish. With a controller, \u2191\u2193 change the letter and \u2192 adds one' : `Up to ${NAME_ROOM} letters`),
       rename: () => this.name.open(this.plan.name), suggest: () => this.apply({ ...this.plan, name: freshName(randomName()) }), shuffle: (what) => this.shuffle(what),
     });
@@ -140,7 +141,7 @@ export class YardScreen {
     buttons.append(this.tools.undo, this.tools.try, this.tools.done);
     foot.append(this.notice, weigh, score, buttons);
     panel.append(this.tabs, this.title, this.about, this.entry.element, this.board.element, foot);
-    this.stand.append(this.stage, this.card.element, Object.assign(make('p', 'hint'), { innerHTML: '<span><kbd class="key">LB</kbd><kbd class="key">RB</kbd> Section </span><kbd class="key gap">RS</kbd> Rotate <kbd class="key gap">Start</kbd> Controls' }));
+    this.stand.append(this.stage, this.card.element, Object.assign(make('p', 'hint'), { innerHTML: '<span><kbd class="key">LB</kbd><kbd class="key">RB</kbd> Section <kbd class="key gap">A</kbd> Fit </span><kbd class="key gap">RS</kbd> Rotate <kbd class="key gap">Start</kbd> Controls' }));
     this.root.append(this.heading, this.stand, panel);
     container.append(this.root);
   }
@@ -188,8 +189,18 @@ export class YardScreen {
     return own ?? (this.model < MODELS.length ? MODELS[this.model] : this.lucky);
   }
 
+  /** El que se enseña: con la pieza que se esté señalando. */
+  private get seen(): Blueprint { return this.trying ? { ...this.plan, ...this.trying } : this.plan; }
+
+  private tryOn(next: Partial<Blueprint> | null): void {
+    this.trying = next;
+    this.look(false);
+    this.refresh();
+  }
+
   private turnTo(page: Page): void {
     this.page = page;
+    this.trying = null;
     this.root.dataset.page = page;
     this.say('');
     if (page === 'fleet' && (this.ship === null || !planOf(this.ship))) this.ship = ownShips()[0] ?? null;
@@ -228,11 +239,7 @@ export class YardScreen {
       case 'fresh': return [
         {
           kind: 'grid', label: 'model', choices: () => [...MODELS.map(({ name }) => ({ label: name })), { label: 'Surprise me' }], value: () => this.model,
-          choose: (i) => {
-            this.model = i;
-            if (i === MODELS.length) this.lucky = randomPlan();
-            this.look(true);
-          },
+          choose: (i) => { this.model = i; this.look(true); this.refresh(); },
           sample: (i) => MODELS[i] ?? this.lucky, accept: () => this.begin(this.plan),
         },
         { kind: 'action', label: 'Another surprise', hidden: () => this.model !== MODELS.length, accept: () => { this.lucky = randomPlan(); this.look(true); this.board.refresh(); } },
@@ -271,6 +278,7 @@ export class YardScreen {
       this.say(FULL);
       return;
     }
+    if (plan === this.lucky) this.lucky = randomPlan();
     this.ship = ship;
     this.turnTo('bench');
   }
@@ -300,6 +308,7 @@ export class YardScreen {
   /** Abre una sección del banco. */
   private turnTab(tab: number): void {
     this.tab = tab;
+    if (this.trying) this.tryOn(null);
     const { rear = false, lines } = this.sections[tab];
     if (this.name.editing) this.name.close();
     this.say('');
@@ -315,6 +324,7 @@ export class YardScreen {
   private apply(next: Blueprint, trace = true): void {
     const { plan, ship } = this;
     if (ship === null || !isSound(next)) return;
+    this.trying = null;
     if (trace) {
       this.past = [...this.past.slice(1 - NEVER_UNDONE), plan];
       this.future = [];
@@ -333,14 +343,16 @@ export class YardScreen {
     to.push(this.plan);
     this.actions.sound('move');
     this.apply(back, false);
+    this.board.home();
+    this.board.refresh();
   }
 
   /** El azar cambia solo lo que se le pide; las características no las toca. */
   private shuffle(what: 'parts' | 'paint' | 'all'): void {
-    const { plan } = this, fresh = randomPlan(), { pattern, paint, second, trim, glass, body, boost, grip } = fresh, { number, name } = plan;
-    if (what === 'paint') this.apply({ ...plan, pattern, paint, second, trim, glass });
+    const { plan } = this, fresh = randomPlan(), { pattern, paint, second, trim, glass, finish, flame, body, boost, grip } = fresh, { number, name } = plan;
+    if (what === 'paint') this.apply({ ...plan, pattern, paint, second, trim, glass, finish, flame });
     else if (what === 'all') this.apply({ ...fresh, number, name, body, boost, grip });
-    else this.apply({ ...fresh, number, name, body: plan.body, boost: plan.boost, grip: plan.grip, ballast: plan.ballast, pattern: plan.pattern, paint: plan.paint, second: plan.second, trim: plan.trim, glass: plan.glass });
+    else this.apply({ ...fresh, number, name, body: plan.body, boost: plan.boost, grip: plan.grip, ballast: plan.ballast, pattern: plan.pattern, paint: plan.paint, second: plan.second, trim: plan.trim, glass: plan.glass, finish: plan.finish, emblem: plan.emblem, flame: plan.flame });
   }
 
   /** No llegan los puntos para esa letra. */
@@ -351,6 +363,8 @@ export class YardScreen {
 
   private tryOut(): void {
     if (this.ship === null || (this.page !== 'bench' && this.page !== 'ship')) return;
+    if (this.trying) this.tryOn(null);
+    this.board.home();
     this.actions.tryOut(this.ship);
   }
 
@@ -394,8 +408,8 @@ export class YardScreen {
 
   /** Lleva a la vista grande la nave que toca. @param entrance es otra: entra como en el hangar */
   private look(entrance: boolean): void {
-    const { plan } = this, saved = this.page !== 'fresh' && this.page !== 'code' && this.ship !== null;
-    if (!saved) pose(plan, DRAFT);
+    const { seen } = this, saved = this.page !== 'fresh' && this.page !== 'code' && this.ship !== null && !this.trying;
+    if (!saved) pose(seen, DRAFT);
     const ship = saved && this.ship !== null ? this.ship : DRAFT, { code, name } = designOfShip(ship) ?? { code: '', name: '' }, key = `${ship} ${code} ${name}`;
     if (key === this.shown) return;
     const first = this.shown === '';
@@ -406,7 +420,7 @@ export class YardScreen {
   }
 
   private refresh(): void {
-    const { page, plan } = this, bench = page === 'bench', section = this.sections[this.tab], fresh = page === 'fresh' ? (this.model < MODELS.length ? MODELS[this.model].about : 'Something different every time') : '';
+    const { page, seen: plan } = this, bench = page === 'bench', section = this.sections[this.tab], fresh = page === 'fresh' ? (this.model < MODELS.length ? MODELS[this.model].about : 'Put together at random. Ask for another if it is not your style') : '';
     this.heading.textContent = 'Ship Builder';
     this.title.textContent = bench ? '' : page === 'ship' ? plan.name : TITLES[page];
     this.about.textContent = bench ? section.about(plan) : page === 'fleet' ? 'They wait for you with the rest, wherever you choose a ship' : page === 'code' ? `${DESIGN_LENGTH} letters and numbers. You can paste the whole message` : fresh;
@@ -433,9 +447,9 @@ export class YardScreen {
   draw(t: number, seconds: number): void {
     const { showroom, stage, board } = this, width = window.innerWidth, height = window.innerHeight;
     showroom.resize(width, height);
-    board.drawNext((plan, rear) => {
+    board.drawNext((plan, shot) => {
       pose(plan, SAMPLE);
-      return showroom.portrait(SAMPLE, 0, { yaw: rear ? REAR_YAW : undefined, zoom: CLOSE });
+      return showroom.portrait(SAMPLE, 0, { zoom: CLOSE, ...shot });
     });
     const box = stage.getBoundingClientRect();
     showroom.draw([{ left: 0, top: 0, width, height, x: box.left + box.width / 2, y: box.top + box.height / 2, size: Math.min(box.width * 0.62, box.height) * 1.08 }], t, seconds);

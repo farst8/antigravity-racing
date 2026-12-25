@@ -1,11 +1,11 @@
 import type { Random } from './courseCode';
-import { codeFrom, codeSpace, numberOf, pick } from './courseCode';
+import { codeFrom, codeSpace, extraNumberOf, numberOf, pick, withExtra } from './courseCode';
 
 /**
  * Lo que se puede pedir de una pista, con sus valores posibles. El orden y el número de valores forman parte de los códigos: si
  * cambian, cada código pasa a ser otra pista.
  */
-export const TRAITS = {
+const BASE = {
   /** Dónde se corre. */
   place: ['city', 'district', 'ocean', 'abyss', 'canyon', 'glacier', 'clouds'],
   /**
@@ -31,6 +31,23 @@ export const TRAITS = {
   ice: ['none', 'some', 'lots'],
   mud: ['none', 'some', 'lots'],
 } as const;
+/**
+ * Lo que se añadió después. Va en las dos letras de más del código, que solo lleva la pista que tiene algo de esto distinto de lo de
+ * siempre (USUAL): también aquí cambiar el orden o el número de valores cambia los códigos.
+ */
+const EXTRAS = {
+  /** Bandas que lanzan la nave por el aire y dejan cortar las curvas, como en Abyss Leap. */
+  bands: ['none', 'some', 'lots'],
+  /** Zonas de recarga. «usual»: la del final y, en las vueltas largas, otra cada cierto trecho. */
+  pits: ['usual', 1, 2, 3, 4, 5],
+  /** Lo anchas que son. Con «full», de lado a lado. */
+  pitWidth: ['narrow', 'normal', 'wide', 'full'],
+  /** Turbos. «normal»: los que pide lo deprisa que se corre. */
+  pads: ['none', 'few', 'normal', 'many', 'tons'],
+  /** Si se pueden coger seguidos: en fila, cada uno donde caiga o de un borde al otro. */
+  chain: ['easy', 'mixed', 'hard'],
+} as const;
+export const TRAITS = { ...BASE, ...EXTRAS } as const;
 export type TraitKey = keyof typeof TRAITS;
 export type Traits = { readonly [K in TraitKey]: (typeof TRAITS)[K][number] };
 /** Lo que se le pide a una pista nueva; lo que falte da igual. */
@@ -41,11 +58,19 @@ export type Size = Traits['size'];
 export type Speed = Traits['speed'];
 export type Amount = Traits['drops'];
 
+export type ExtraKey = keyof typeof EXTRAS;
+
 export const TRAIT_KEYS = Object.keys(TRAITS) as TraitKey[];
+/** El orden en el que se enseñan: cada cosa junto a las que se le parecen. */
+export const TRAIT_ROWS: readonly TraitKey[] = ['place', 'shape', 'size', 'width', 'speed', 'hills', 'banks', 'jumps', 'bands', 'loops', 'section', 'drops', 'pads', 'chain', 'pits', 'pitWidth', 'ice', 'mud'];
+const BASE_KEYS = Object.keys(BASE) as Array<keyof typeof BASE>;
+export const EXTRA_KEYS = Object.keys(EXTRAS) as ExtraKey[];
+/** Los extras de una pista sin letras de más. */
+export const USUAL: Pick<Traits, ExtraKey> = { bands: 'none', pits: 'usual', pitWidth: 'normal', pads: 'normal', chain: 'mixed' };
 export const PLACES = TRAITS.place;
 
 /** Cuántas combinaciones distintas se pueden pedir, y cuántas pistas hay de cada una. */
-const COMBINATIONS = TRAIT_KEYS.reduce((n, key) => n * TRAITS[key].length, 1);
+const COMBINATIONS = BASE_KEYS.reduce((n, key) => n * TRAITS[key].length, 1);
 const EACH = Math.floor(codeSpace() / COMBINATIONS);
 
 type Odds = { readonly [K in TraitKey]: readonly number[] };
@@ -53,6 +78,7 @@ type Odds = { readonly [K in TraitKey]: readonly number[] };
 const ODDS: Odds = {
   place: [1, 1, 1, 1, 1, 1, 1], shape: [1, 0, 0, 0, 0, 0, 0, 0], size: [1, 2, 4, 4, 2], width: [1, 5, 4, 1], speed: [1, 1, 1], hills: [1, 4, 4, 0], banks: [1, 4, 4],
   jumps: [8, 6, 4, 2, 0, 0], loops: [6, 3, 1, 0], section: [6, 2, 2, 2, 0], drops: [6, 5, 3, 0], ice: [1, 0, 0], mud: [1, 0, 0],
+  bands: [5, 2, 1], pits: [10, 1, 3, 2, 1, 0.5], pitWidth: [1.5, 8, 2, 0.7], pads: [0.4, 2, 8, 3, 1], chain: [2, 7, 2],
 };
 
 /**
@@ -61,17 +87,17 @@ const ODDS: Odds = {
  */
 export const CHARACTERS = {
   /** A fondo casi toda la vuelta. */
-  speedway: { shape: [0, 5, 3, 0, 0, 0, 0, 0], size: [1, 2, 3, 4, 3], width: [0, 1, 3, 3], speed: [0, 1, 4], hills: [2, 4, 1, 0], banks: [0, 1, 4], jumps: [6, 2, 1, 0, 0, 0], drops: [6, 3, 0, 0] },
+  speedway: { shape: [0, 5, 3, 0, 0, 0, 0, 0], size: [1, 2, 3, 4, 3], width: [0, 1, 3, 3], speed: [0, 1, 4], hills: [2, 4, 1, 0], banks: [0, 1, 4], jumps: [6, 2, 1, 0, 0, 0], drops: [6, 3, 0, 0], bands: [6, 1, 0], pads: [0, 1, 5, 5, 3], chain: [3, 4, 4] },
   /** Esquinas de noventa grados, sin peralte. */
-  streets: { shape: [0, 0, 0, 1, 0, 0, 0, 0], width: [2, 5, 2, 0], speed: [3, 2, 1], hills: [4, 3, 0, 0], banks: [1, 0, 0], jumps: [6, 3, 2, 0, 0, 0], loops: [8, 1, 0, 0] },
+  streets: { shape: [0, 0, 0, 1, 0, 0, 0, 0], width: [2, 5, 2, 0], speed: [3, 2, 1], hills: [4, 3, 0, 0], banks: [1, 0, 0], jumps: [6, 3, 2, 0, 0, 0], loops: [8, 1, 0, 0], bands: [1, 3, 3] },
   /** Horquillas una detrás de otra. */
   switchbacks: { shape: [0, 0, 0, 0, 1, 0, 0, 0], size: [1, 2, 4, 4, 2], width: [1, 4, 3, 0], speed: [3, 2, 1], hills: [1, 3, 4, 1], jumps: [5, 2, 2, 1, 0, 0], loops: [6, 1, 0, 0] },
   /** Puntas afiladas y rectas entre ellas. */
-  thorns: { shape: [0, 0, 0, 0, 0, 1, 0, 0], width: [1, 5, 3, 0], speed: [3, 3, 1], banks: [2, 3, 2] },
+  thorns: { shape: [0, 0, 0, 0, 0, 1, 0, 0], width: [1, 5, 3, 0], speed: [3, 3, 1], banks: [2, 3, 2], bands: [2, 2, 1] },
   /** Eses a toda velocidad. */
-  weave: { shape: [0, 0, 0, 0, 0, 0, 1, 0], width: [1, 4, 4, 1], speed: [1, 3, 4], hills: [2, 4, 3, 0], jumps: [6, 3, 1, 0, 0, 0] },
+  weave: { shape: [0, 0, 0, 0, 0, 0, 1, 0], width: [1, 4, 4, 1], speed: [1, 3, 4], hills: [2, 4, 3, 0], jumps: [6, 3, 1, 0, 0, 0], bands: [2, 2, 1], chain: [2, 4, 4] },
   /** Más tiempo en el aire que en el suelo. */
-  leaps: { shape: [3, 1, 3, 2, 1, 0, 0, 0], size: [0, 1, 4, 4, 2], width: [0, 2, 4, 3], speed: [0, 2, 4], hills: [2, 4, 3, 0], jumps: [0, 0, 0, 1, 4, 4], loops: [1, 0, 0, 0], drops: [3, 3, 2, 0], section: [1, 0, 0, 0, 0] },
+  leaps: { shape: [3, 1, 3, 2, 1, 0, 0, 0], size: [0, 1, 4, 4, 2], width: [0, 2, 4, 3], speed: [0, 2, 4], hills: [2, 4, 3, 0], jumps: [0, 0, 0, 1, 4, 4], loops: [1, 0, 0, 0], drops: [3, 3, 2, 0], section: [1, 0, 0, 0, 0], bands: [1, 2, 3] },
   /** Montaña rusa. */
   coaster: { shape: [4, 2, 0, 0, 1, 1, 1, 0], size: [0, 1, 4, 4, 2], width: [0, 4, 4, 1], hills: [0, 0, 0, 1], banks: [0, 1, 4], jumps: [4, 3, 2, 0, 0, 0], loops: [1, 4, 4, 3], section: [4, 1, 1, 1, 0] },
   /** Casi todo por dentro o por fuera de un tubo. */
@@ -123,29 +149,46 @@ function draw(random: Random, weights: readonly number[]): number {
 
 /** Los parámetros van dentro del propio código: se saben sin construir nada. */
 export function traitsOf(code: string): Traits {
-  let rest = numberOf(code);
+  let rest = numberOf(code), more = extraNumberOf(code);
   const out: Record<string, unknown> = {};
-  for (const key of TRAIT_KEYS) {
-    const values = TRAITS[key];
+  for (const key of BASE_KEYS) {
+    const values = BASE[key];
     out[key] = values[rest % values.length];
     rest = Math.floor(rest / values.length);
   }
+  // Los extras se cuentan desde el valor de siempre: sin letras de más, todos a cero.
+  for (const key of EXTRA_KEYS) {
+    const values: readonly unknown[] = EXTRAS[key];
+    out[key] = values[(more + values.indexOf(USUAL[key])) % values.length];
+    more = Math.floor(more / values.length);
+  }
   return out as Traits;
+}
+
+/** El mismo dibujo con otros extras. */
+export function withExtras(code: string, extras: Pick<Traits, ExtraKey>): string {
+  let number = 0, weight = 1;
+  for (const key of EXTRA_KEYS) {
+    const values: readonly unknown[] = EXTRAS[key], { length } = values;
+    number += ((values.indexOf(extras[key]) - values.indexOf(USUAL[key]) + length) % length) * weight;
+    weight *= length;
+  }
+  return withExtra(code, number);
 }
 
 /** El código de una pista con esos parámetros. @param seed cuál de todas las que los cumplen */
 export function codeOfTraits(traits: Traits, seed: number): string {
   let number = 0, weight = 1;
-  for (const key of TRAIT_KEYS) {
-    const values: readonly unknown[] = TRAITS[key];
+  for (const key of BASE_KEYS) {
+    const values: readonly unknown[] = BASE[key];
     number += values.indexOf(traits[key]) * weight;
     weight *= values.length;
   }
-  return codeFrom(number + (seed % EACH) * COMBINATIONS);
+  return withExtras(codeFrom(number + (seed % EACH) * COMBINATIONS), traits);
 }
 
 /** Lo que cabe en una vuelta corta, salvo que se pida más. */
-const FEW: Partial<Readonly<Record<Size, { readonly jumps: Traits['jumps']; readonly loops: Traits['loops'] }>>> = { sprint: { jumps: 1, loops: 0 }, short: { jumps: 3, loops: 1 } };
+const FEW: Partial<Readonly<Record<Size, { readonly jumps: Traits['jumps']; readonly loops: Traits['loops']; readonly pits: 1 | 2 | 3 }>>> = { sprint: { jumps: 1, loops: 0, pits: 1 }, short: { jumps: 3, loops: 1, pits: 2 }, medium: { jumps: 8, loops: 3, pits: 3 } };
 
 /** Una pista al azar que cumpla lo pedido. */
 export function findCode(wish: Wish, random: Random, character = drawCharacter(wish, random)): string {
@@ -155,6 +198,7 @@ export function findCode(wish: Wish, random: Random, character = drawCharacter(w
   if (few) {
     if (wish.jumps === undefined && traits.jumps > few.jumps) traits.jumps = few.jumps;
     if (wish.loops === undefined && traits.loops > few.loops) traits.loops = few.loops;
+    if (wish.pits === undefined && traits.pits !== 'usual' && traits.pits > few.pits) traits.pits = few.pits;
   }
   return codeOfTraits(traits, Math.floor(random() * EACH));
 }
@@ -184,6 +228,13 @@ export function findSeries(count: number, random: Random): string[] {
     codes[wishes.indexOf(wish)] = findCode(size ? { place, size } : { place }, random, character);
   }
   return codes;
+}
+
+/** La misma pista, cambiando solo los extras que se pidan de otra manera. @returns nada si lo que no cuadra es el dibujo */
+export function adaptCode(code: string, wish: Wish): string | null {
+  const traits = traitsOf(code);
+  if (BASE_KEYS.some((key) => wish[key] !== undefined && wish[key] !== traits[key])) return null;
+  return withExtras(code, Object.fromEntries(EXTRA_KEYS.map((key) => [key, wish[key] ?? traits[key]])) as Pick<Traits, ExtraKey>);
 }
 
 /** ¿Es la pista de ese código como se pide? */

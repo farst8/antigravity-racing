@@ -67,8 +67,8 @@ pista que toca y el ajuste de la nave; al final, el podio.
 - **Se guarda sola:** al salir a mitad de copa, GP Race ofrece seguirla (Continue the cup).
 - **Copas del original:** Jack, Queen, King y Joker, cada una con sus seis pistas y en su orden, si el juego tiene las pistas de tu cartucho (más abajo). Están las
   cuatro abiertas desde el principio.
-- **Copas nuestras:** *Titan Cup* (Blue Tide, Neon Eight, Silent Ribbon, Scarlet Canyon, Abyss Leap y Titan's Hand) y *Spade Cup* (Midnight Metro, Cherry Gate, Sundown Switchback,
-  Winter Tundra, Nimbus Arc y Catapult Bay). Las cuatro de en medio de la segunda son pistas del generador con código fijo, siempre las mismas.
+- **Copas nuestras:** doce pistas hechas a mano, seis en cada una. *Titan Cup* (Blue Tide, Neon Eight, Silent Ribbon, Scarlet Canyon, Abyss Leap y Dark Mainframe) y *Spade Cup*
+  (Midnight Metro, Hourglass Dunes, Broken Causeway, Twin Helix, Ember Caldera y Catapult Bay). Titan's Hand no está en ninguna de las dos: se corre suelta.
 - **Cambiar sus pistas:** están en una lista en `src/game/cups.ts`; hay que volver a generar el juego con `npm run build`. Al cambiarla, la copa a medias se pierde.
 
 **Fantasma (Time Attack):** al acabar una carrera se guarda entera si es la más rápida de esa pista, y en las siguientes corre a tu lado un
@@ -115,20 +115,25 @@ otra página, ponla en `PAGES`, en `bridge/wrangler.jsonc`: el puente solo atien
 A se escoge y se pasa a elegir la pista o la copa.
 
 **Naves propias (Ship Builder):** hasta 24, hechas combinando piezas. Se entra desde el menú o desde la propia rejilla de elegir nave, en la casilla *New ship*; ahí mismo, Y (G en el
-teclado) cambia la que tengas señalada si es tuya. Se parte de uno de los ocho modelos, de una al azar (*Surprise me*) o del código de otra, y todo lo que se toca se ve puesto al momento y se
+teclado) cambia la que tengas señalada si es tuya. Se parte de uno de los once modelos, de una al azar (*Surprise me*, que no cambia hasta que pides *Another surprise*) o del código de otra, y todo lo que se toca se ve puesto al momento y se
 guarda solo.
-- **Secciones** (L y R, o Q y E): *Hull* (10 cascos, con largo, ancho y alto), *Nose* (12 morros), *Cockpit* (8 cabinas), *Wings* (11 alas, o ninguna, con envergadura, sitio e inclinación), *Fins* (9
-  aletas, o ninguna), *Engines* (10 motores, cada uno con su sonido, más grave cuanto mayores son), *Extras* (10, de quita y pon), *Paint* (12 dibujos y 24 colores para el casco, el segundo color y los detalles, y 8
-  cristales), *Name* (nombre y dorsal, que salen pintados) y *Performance*.
+- **Moverse:** en las rejillas de piezas, moverse solo enseña cómo quedaría cada una; A (Intro) la pone, y la puesta lleva una marca verde. Al salir de la rejilla, abajo hacia las medidas o a otra sección, la nave sigue
+  como estaba. A sobre la pieza puesta baja directamente a sus medidas. Con el ratón o con el dedo se elige al pulsar.
+- **Secciones** (L y R, o Q y E): *Hull* (19 cascos, con largo, ancho y alto), *Nose* (20 morros), *Cockpit* (13 cabinas), *Wings* (19 alas, o ninguna, con envergadura, sitio e inclinación), *Fins* (14
+  aletas, o ninguna), *Engines* (17 motores, cada uno con su sonido, más grave cuanto mayores son, y el color de la llama), *Extras* (14, de quita y pon), *Paint* (20 dibujos, 30 colores para el casco, el segundo color y los detalles, 10 cristales y 6 acabados: brillo, mate, metalizado, cromado, perlado y
+  gastado), *Emblem* (14 emblemas, o ninguno, en los costados, el lomo y las alas), *Name* (nombre y dorsal, que salen pintados) y *Performance*.
+- **Aviones de guerra:** tres de los modelos lo son, de líneas de finales del siglo pasado y sin copiar ninguno: *Bandit*, un caza bimotor con misiles; *Whisper*, un ala volante; y *Blackout*, un furtivo de caras planas.
+  Sus piezas están al final de cada lista y se combinan con las demás.
+- **Piezas retiradas:** la sección *Gear* y las que no pegaban con el juego (drakkar, trineo, hélices, anclas, cornamenta…) ya no están. Las naves guardadas y los códigos que las llevaran siguen valiendo, con la más parecida en su sitio.
 - **Puntos:** en *Performance* se reparten 13 entre cuerpo, turbo y agarre. De la E a la A, el cuerpo cuesta 0, 1, 2, 4 y 5, y el turbo y el agarre, 0, 1, 2, 6 y 8 cada uno. Con dos A, la
   otra letra se queda en E, y turbo y agarre no pueden ser A a la vez. Son los costes y el tope del original para sus naves a medida, y ninguna de sus treinta naves se los salta.
 - **Peso:** sale del diseño. Cada pieza pesa lo suyo, más cuanto más grande, y la barra *Weight* enseña qué parte se lleva cada una. En *Performance* solo se puede ajustar un poco, con *Ballast*: de un 10 % menos a
   un 20 % más. Va de 780 a 2.340 kg, como en el original. Las ligeras arrancan antes y giran mejor; las pesadas corren algo más y aguantan mejor los golpes.
 - **Probarla:** *Test drive* (Y, o G) sale a dar vueltas en solitario por Midnight Metro, con el boost abierto; desde la pausa se vuelve al banco. *Undo* (X, o U) deshace, y con la tecla Y se rehace.
-- **Compartirla:** cada nave cabe en un código de 24 letras y números. *Copy its code* lo copia con el nombre delante y *Enter a code* lo lee, aunque se pegue el mensaje entero. Un código que se salte los puntos no vale.
+- **Compartirla:** cada nave cabe en un código de 32 letras y números; los de antes, también los de 24, siguen valiendo. *Copy its code* lo copia con el nombre delante y *Enter a code* lo lee, aunque se pegue el mensaje entero. Un código que se salte los puntos no vale.
 - **En las carreras** son una más: en copas, contrarreloj, a pantalla partida y online, donde la otra persona la ve tal como es. Un fantasma guarda la nave con la que se hizo, aunque luego la cambies o la borres.
 - **Código:** `src/shipyard` (catálogo, planos, códigos y flota), `src/rendering/shipyard` (las piezas) y `src/hud/yardScreen.ts` con `src/hud/yard` (la pantalla). En `catalogue.ts` y `blueprint.ts` están los kilos y los
-  puntos. Las piezas nuevas se añaden al final de su lista: el orden va en los códigos.
+  puntos. Las piezas nuevas se añaden al final de su lista, porque el orden va en los códigos; para quitar alguna hace falta otra versión del código, con la tabla de qué queda en su lugar (`moved`).
 
 **Ajustar la nave:** antes de cada carrera, en todos los modos y con la pista ya elegida, como en el original. Se cambia el motor, de más aceleración a más
 velocidad punta (las barras dicen en el momento qué punta alcanza y cuánto tarda en llegar a 700 km/h), y el color, con la maqueta de la pista al lado para
@@ -206,8 +211,13 @@ F-Zero GX y las nueve primeras, que no salen de ninguna, unos nuestros en la mis
 | Neon Eight (Ocho de Neón) | Homenaje al ocho de Mute City: dos lóbulos que se cruzan a distinta altura, un looping y un salto antes de meta |
 | Scarlet Canyon (Cañón Escarlata) | Homenaje a Red Canyon como montaña rusa, al atardecer: caídas de casi cuatro mil unidades, tres saltos encadenados, espiral que pasa por debajo de sí misma, looping en el fondo y horquillas que piden derrapar con L/R o soltar gas. Las cuestas frenan al subir y empujan al bajar |
 | Abyss Leap (Salto al Abismo) | Homenaje a Jumps of Doom: por las azoteas de la ciudad, con bandas verdes que lanzan la nave por el aire y tres atajos de una orilla a otra; quien llega sin la velocidad o la puntería justas cae al vacío |
-| Titan's Hand (Mano del Titán) | Homenaje a Big Hand: el contorno de una mano abierta alrededor de un coloso mecánico caído en un lago helado, bajo la aurora. Llana de principio a fin, sin peraltes: una horquilla en cada yema y otra entre dedo y dedo, y cinco de las nueve, como la muñeca, no tienen muros. A todo gas y sin L o R, ahí se cae al lago. Es la única de esta lista con **hielo**, que desliza (la nave gira pero el rumbo no cambia, y L y R casi no empujan), y con **barro**, que frena |
+| Titan's Hand (Mano del Titán) | Homenaje a Big Hand: el contorno de una mano abierta alrededor de un coloso mecánico caído en un lago helado, bajo la aurora. Llana de principio a fin, sin peraltes: una horquilla en cada yema y otra entre dedo y dedo, y cinco de las nueve, como la muñeca, no tienen muros. A todo gas y sin L o R, ahí se cae al lago. No está en ninguna copa. Es la única de esta lista con **hielo**, que desliza (la nave gira pero el rumbo no cambia, y L y R casi no empujan), y con **barro**, que frena |
 | Catapult Bay (Bahía Catapulta) | Homenaje a Port Town (High Jump), en un puerto espacial de noche: una primera sección estrecha y cuesta abajo, con una chicane de dos ángulos casi rectos y tres horquillas, y una rampa de 30 grados en la que solo caben tres naves en paralelo, con 16 turbos seguidos. Se despega a unos 1.100 km/h y a 360 metros de altura (con el morro un poco bajo se llega antes y más rápido), se cae en una explanada y espera una curva a izquierdas enorme, la única con peralte, que se pasa entre 1.250 y 1.350 km/h; más deprisa, o girando de más, se derrapa. La recarga está a los dos lados de la recta de vuelta |
+| Dark Mainframe (Ordenador Central) | Doce ángulos completamente rectos y todo llano, sin un solo peralte: una espiral cuadrada alrededor de un procesador del tamaño de un barrio, un túnel que pasa por debajo de ella y una escalera de esquinas seguidas. En cada esquina hay que derrapar con L o R, o soltar gas. Dos zonas de energía y dos tramos sin muros |
+| Hourglass Dunes (Dunas del Reloj) | Un reloj de arena, en el dibujo y en la anchura: la calzada se abre hasta que caben veinte naves y se cierra hasta tres. Los turbos van por fuera y la energía, por dentro, en tres zonas. Se cae por el primer cuello, cuesta abajo y con cuatro turbos en fila, y se vuelve a subir por el otro, que no tiene muros. Solo está peraltada la curva grande de abajo |
+| Broken Causeway (Viaducto Roto) | Un puente colgante al que un temporal le ha arrancado cinco trozos, de 130 a 320 metros: ahí no hay pista, y se pasa volando. Con el morro muy abajo y poca velocidad no se llega. Entre salto y salto, una chicane estrecha; tres zonas de energía |
+| Twin Helix (Hélice Gemela) | Dos ramales enroscados en el mismo eje, uno de ida y otro de vuelta: se corre por dentro, de canto y por fuera, donde la pista se curva hacia abajo y hay que bajar el morro para no salir despedido. Al fondo se pasa de uno a otro por medio looping. La energía está en las paredes, en dos zonas |
+| Ember Caldera (Caldera de Ascuas) | Vuelta y media en espiral hacia el fondo de un volcán en erupción, por un canal como el de un trineo: cuanto más deprisa, más arriba de la pared, que es donde están los turbos. Se sale por un túnel que pasa bajo la espiral y se sube por fuera en curvas llanas, una de ellas con el peralte al revés. Dos zonas de energía |
 
 Aparte está **Kill Box**, la de Death Race, que no se elige: un cuadrado de pie con las esquinas redondeadas, de 4,2 km, que se corre por la cara de
 dentro. Suelo, pared, techo boca abajo y la otra pared, alrededor de un reactor. Hay tres tramos sin muros (la pared que sube, el techo y la pared que baja),
@@ -229,6 +239,10 @@ maqueta; *Settings* abre los parámetros:
 | Speed (velocidad) | Technical (curvas cerradas), Balanced, Fast (curvas abiertas y muchos turbos) |
 | Hills y Banking (desnivel y peralte) | Nada, suave o fuerte; el desnivel llega además a Extreme, de montaña rusa |
 | Jumps y Loops (saltos y loopings) | Hasta ocho saltos, en series, y hasta tres loopings |
+| Leap bands (bandas de salto) | Ninguna, algunas o muchas. Lanzan la nave por el aire, como las de Abyss Leap: las de un lado de la calzada dejan atajar la curva que viene, y las que la cruzan entera las salta todo el mundo |
+| Boost pads (turbos) | None, Few, Normal, Many o Tons |
+| Boost chains (cómo se encadenan) | Easy (en fila), Mixed (cada uno donde caiga, como siempre) o Hard (de un borde al otro) |
+| Energy zones y Energy width (recarga) | De una a cinco zonas, o Standard: la del final y, en las vueltas largas, alguna más. Y su anchura: Narrow, Normal, Wide o Whole road, de lado a lado |
 | Tubes | Tubo, cilindro, medio tubo o *Many of them*: varios de todas clases |
 | Open edges (sin muros), Ice (hielo) y Mud (barro) | Nada, algo o mucho; sin muros, además, *Everywhere* |
 
@@ -236,8 +250,8 @@ Lo que se deja en *Any* sale al azar, pero no por separado: cada pista nueva tir
 montaña rusa, de tubos, pista de hielo, barrizal, sin muros, un nudo…), y se procura que no se repitan los últimos ni el escenario de antes. Están en `CHARACTERS`,
 en `src/generator/traits.ts`. Las carreras son a tres vueltas; en las pistas de menos de 5 km, a cuatro, cinco o seis, y en las de más de 21 km, a dos.
 
-Cada pista tiene un **código de ocho letras** que lleva dentro los parámetros: quien lo escriba en *Enter a code*
-tendrá la misma pista, y con él se guardan sus récords y su fantasma. Cualquier combinación de ocho letras y cifras vale, y un código da
+Cada pista tiene un **código de ocho letras** que lleva dentro los parámetros; si algo de bandas, turbos o energía no es lo de siempre, tiene **diez**. Quien lo escriba en *Enter a code*
+tendrá la misma pista, y con él se guardan sus récords y su fantasma. Cualquier combinación de ocho letras y cifras vale (las dos últimas de los de diez, no todas), y un código da
 la misma pista en cualquier navegador y ordenador: los cálculos que la deciden no usan los senos y cosenos del navegador, que cambian en la última cifra de uno a otro, sino
 unos propios (`src/math/exact.ts`). Los de siete letras, de la primera versión, ya no son de ninguna. Antes de enseñar una pista, cuatro pilotos de pruebas le dan una vuelta: si alguno no llega, se dibuja otra. Con `?pista=x-CÓDIGO` en la
 dirección se va directo a una. En GP Race está la **X Cup**, como en el original: seis pistas generadas distintas cada vez, cada una de un carácter y
@@ -252,8 +266,8 @@ debajo su perfil; a la izquierda, los valores de lo que hay cogido. La primera f
 | Corners | Las curvas: dónde están, su radio y su peralte. Se añaden, se quitan y se meten chicanes |
 | Heights y Width | Puntos de altura y de anchura a lo largo de la vuelta. También se puede allanar todo o dejar el mismo ancho en toda la pista |
 | Pieces | Saltos, loopings, tubos, cilindros, medios tubos, túneles y tramos sin muros, cada uno con sus medidas |
-| Boosts and ground | Turbos, recarga, hielo y barro: sitio, carril, largo y ancho |
-| The whole course | Nombre, escenario, música, color, peralte general y línea de salida |
+| Boosts and leaps | Turbos, bandas de salto, recarga, hielo y barro: sitio, carril, largo y ancho |
+| The whole course | Nombre, escenario, música, color, peralte general y línea de salida. También reparte de una vez los turbos (cuántos y si se encadenan fácil o difícil) y las zonas de energía (cuántas y cómo de anchas) por toda la vuelta |
 
 | Acción | Mando | Teclado y ratón |
 | --- | --- | --- |
@@ -265,9 +279,18 @@ debajo su perfil; a la izquierda, los valores de lo que hay cogido. La primera f
 | Deshacer y rehacer | X | Ctrl+Z y Ctrl+Y, o U e Y |
 | Probarla | Y | G |
 
+**Bandas de salto:** en *Boosts and leaps*, con *Leap band* en la fila *Add*. La nueva se pone sola antes de la primera curva que se pueda cortar volando, por el lado que toca, y una
+línea verde enseña dónde se cae. La fila *Shortcut* dice a qué velocidad sale bien, probado en vuelo con la nave equilibrada, y con izquierda y derecha lleva la banda a la curva
+anterior o a la siguiente que se pueda atajar. Si pone *None*, solo es un salto hacia delante. Los rivales también usan los atajos.
+
 *Test drive* sale ya lanzado un poco antes de lo que se está tocando; si te caes, se vuelve al mismo sitio, y al volver al editor (Start y A) queda cogido lo que
-haya donde dejaste la nave. Tras cada cambio los pilotos de pruebas dan una vuelta: si no llegan, o hay una curva imposible, una cuesta exagerada o dos tramos que
+haya donde dejaste la nave. La fila *Ship* cambia la nave con la que se prueba: a izquierda y derecha, o con A en la rejilla. También se cambia desde la pausa de la prueba (*Change ship*, *Set up your
+ship*), y se sigue por el mismo sitio. Tras cada cambio los pilotos de pruebas dan una vuelta: si no llegan, o hay una curva imposible, una cuesta exagerada o dos tramos que
 se tocan, sale en rojo en el sitio. Son avisos: la pista se puede correr igual.
+
+**Correrla mientras se hace:** entrando por *Course Editor*, *Race this course* deja elegir la nave y ajustarla, y sale a solas, con sus vueltas y sus tiempos. La fila *Rivals* está en *None*: cambiándola se corre contra
+los demás, en el nivel que se elija. *Back to the editor*, lo primero de la pausa y de los resultados, vuelve a la pista tal como estaba. Con una generada es *Edit this course*, que la hace tuya; también sale en una carrera
+suelta por una pista propia o generada.
 
 Todo se guarda solo, en el navegador. Desde *My Courses* cada pista se corre, se copia, se borra o se guarda en un **archivo** (`.course.json`), que es como se
 comparte o se pasa a otro navegador: se abre con *Open a file*, o soltándolo encima. Las marcas son de cada trazado: al cambiar la pista empiezan de cero. En GP Race
@@ -283,7 +306,7 @@ los pone el cartucho. Los dibujos y las formas son nuestros: del cartucho solo s
 **Sin elegir nada:** si tu copia está en la carpeta que contiene la del juego, `jugar-con-nvidia.sh` saca de ella los trazados, los deja a su lado en
 `pistas-originales.js` y el juego los coge solo al abrirse, también con doble clic en `index.html`. Hace falta ese paso porque un navegador no deja que una página
 lea un cartucho por su cuenta; `./jugar-con-nvidia.sh pistas` lo hace sin abrir el juego. Ese archivo sale de tu cartucho, así que no lo compartas.
-Tienen dos cosas que las demás no tienen: **huecos**, tramos sin asfalto que se cruzan volando, y **minas**, que revientan al tocarlas, quitan energía y lanzan la
+Tienen dos cosas poco vistas en las demás: **huecos**, tramos sin asfalto que se cruzan volando (de las nuestras, solo en Broken Causeway), y **minas**, que revientan al tocarlas, quitan energía y lanzan la
 nave por el aire. *Forget these courses* las borra del navegador; las marcas se quedan.
 
 **Bandas de salto:** cuanto más rápido se pisan, más alto y más lejos se vuela. En el aire, morro abajo acorta el salto y morro arriba lo
@@ -386,10 +409,10 @@ se conserva hasta que empieza otra carrera.
 | --- | --- |
 | `src/math` | Vectores, azar con semilla, ruido y las funciones exactas que hacen que una pista sea igual en todos los navegadores (`exact`): `generator`, `track` y `physics` solo pueden usar esas |
 | `src/physics` | Nave: agarre, derrape, motor, boost, suspensión, muros, energía, ataques y caída, y lo que cambia con las físicas originales (`rules`) |
-| `src/track` | Curva cerrada con sección variable (carretera, medio tubo, tubo, cilindro), circuitos, zonas, piloto automático y pilotaje de los atajos por el aire (`leapPilot`) |
+| `src/track` | Curva cerrada con sección variable (carretera, medio tubo, tubo, cilindro), circuitos, zonas, piloto automático y pilotaje de los atajos por el aire (`leapPilot`) y dónde se cae con ellos (`leapAim`) |
 | `src/original` | Lector del cartucho del jugador: el archivo (`cartridge`), los datos de cada pista (`courseData`) y su paso a circuito de este juego (`layout`) |
-| `src/generator` | Generador de pistas: parámetros (`traits`), códigos (`courseCode`), dibujo en planta (`layout`, `lap`), alturas, anchos, cruces y lo que lleva encima (`blueprint`), y la inspección que comprueba que se puede correr (`inspector`) |
-| `src/editor` | Editor de pistas, sin nada de pantalla: lo que se guarda de una pista (`sketch`, `sketchFile`), cómo se convierte en circuito (`compile`) y al revés (`convert`), los cambios (`edit`), los avisos (`checker`) y la mesa que lo une todo, con lo que se puede deshacer (`workbench`) |
+| `src/generator` | Generador de pistas: parámetros (`traits`), códigos (`courseCode`), dibujo en planta (`layout`, `lap`), alturas, anchos, cruces y lo que lleva encima (`blueprint`; las bandas de salto, en `bands`, y los turbos y la energía a la carta, en `supplies`), y la inspección que comprueba que se puede correr (`inspector`) |
+| `src/editor` | Editor de pistas, sin nada de pantalla: lo que se guarda de una pista (`sketch`, `sketchFile`), cómo se convierte en circuito (`compile`) y al revés (`convert`), los cambios (`edit`), los avisos (`checker`) y la mesa que lo une todo, con lo que se puede deshacer (`workbench`). `relay` reparte turbos y energía por toda la vuelta |
 | `src/game` | De la portada a la carrera (`game`), una pista cargada y lo que se corre en ella (`session`), pistas (`courses`, `generatedCourses`, `ownCourses`, `originalCourses`), copas (`cups`), motor de cada nave en cada pista (`tunes`), quedar con alguien a distancia (`online`), modos, puesto de cada jugador (`seat`), alarma de energía, lo que se nota en el mando (`haptics`), marcas y ajustes |
 | `src/race` | Rivales con IA, dificultades, clasificación, choques, ataques y derribos |
 | `src/net` | Correr a distancia: conexión directa (`link`, `invite`), quedar con un código (`meeting`), la sala (`room`), la misma carrera en los dos equipos, que se rehace cuando una orden llega tarde (`netRace`, `memento`, `orders`), y su ida y vuelta (`wire`) |

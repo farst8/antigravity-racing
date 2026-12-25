@@ -10,7 +10,6 @@ import type { Settings } from '../game/settings';
 import { GHOSTS } from '../game/settings';
 import type { Buttons } from '../input/inputManager';
 import { RULES } from '../physics/rules';
-import { DIFFICULTIES } from '../race/difficulty';
 import { drawModel, fitCanvas, lengthOf, modelOf } from './courseArt';
 import { recordFacts } from './courseFacts';
 import './courses.css';
@@ -18,6 +17,7 @@ import type { CourseActions } from './courseSelect';
 import './generator.css';
 import type { MenuRow } from './menu';
 import { Menu } from './menu';
+import { rivalsRow } from './rivalsRow';
 import { hex } from './shipCard';
 
 /** Terminación de los archivos de pista. Por dentro son JSON. */
@@ -28,6 +28,8 @@ const EMPTY = { name: 'My Courses', neon: 0x3cffc8, about: 'Courses you make you
 
 export interface OwnActions extends CourseActions {
   readonly edit: (id: string) => void;
+  /** Se ha cambiado con quién se corre (rivalsRow.ts). */
+  readonly planned: (plan: Plan) => void;
   /** Al generador, para sacar de él una pista nueva. */
   readonly generate: () => void;
 }
@@ -131,16 +133,13 @@ export class OwnScreen {
       case 'course': return [
         { label: 'Race this course', accept: () => { const { spec } = this; if (spec) actions.race(spec); } },
         { label: 'Edit', accept: () => { if (this.chosen) actions.edit(this.chosen); } },
+        rivalsRow(settings, () => this.plan, (plan) => {
+          this.plan = plan;
+          actions.planned(plan);
+          this.refresh();
+        }),
         {
-          label: 'Rivals', value: () => DIFFICULTIES[settings.difficulty].name, hidden: () => this.plan.mode === 'trial',
-          change: (d) => {
-            settings.difficulty = (settings.difficulty + d + DIFFICULTIES.length) % DIFFICULTIES.length;
-            actions.changed();
-            this.refresh();
-          },
-        },
-        {
-          label: 'Ghost', value: () => (settings.ghost === 0 ? formatTime(this.ghostSteps) : GHOSTS[1]), hidden: () => this.plan.mode !== 'trial' || this.ghostSteps === 0,
+          label: 'Ghost', value: () => (settings.ghost === 0 ? formatTime(this.ghostSteps) : GHOSTS[1]), hidden: () => this.plan.mode !== 'trial' || this.plan.making === true || this.ghostSteps === 0,
           change: () => {
             settings.ghost = 1 - settings.ghost;
             actions.changed();

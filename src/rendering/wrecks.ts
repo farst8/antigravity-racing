@@ -9,7 +9,7 @@ import type { Spot } from './nearest';
 import { nearest } from './nearest';
 import { roadHalf } from './roadShape';
 import type { ShipLook } from './shipModel';
-import { scaleOf, shipGeometry } from './shipModel';
+import { keyOf, scaleOf, shipGeometry } from './shipModel';
 import type { ShipView } from './shipView';
 import type { WreckMaterial } from './shipView';
 import { wreckMaterial } from './shipView';
@@ -59,7 +59,7 @@ const geometries = new Map<string, WreckPiece[]>();
 
 /** Restos de una nave pintada; se calculan una vez. */
 function wreckOf(look: ShipLook): WreckPiece[] {
-  const key = `${look.ship}.${look.livery}.${look.size ?? 1}`, scale = scaleOf(look);
+  const key = `${keyOf(look.ship)}.${look.livery}.${look.size ?? 1}`, scale = scaleOf(look);
   let pieces = geometries.get(key);
   if (!pieces) {
     // El destrozo está ajustado al tamaño con que se modelaron las naves; después se lleva a escala de carrera.

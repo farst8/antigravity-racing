@@ -19,7 +19,7 @@ export const UNITS_PER_KM = (3600 * STEPS_PER_SECOND) / KMH_PER_UNIT;
 
 /** Mancha de hielo o de barro: qué parte del ancho ocupa, de 0 en el borde izquierdo a 1 en el derecho. */
 interface Patch { readonly kind: 'ice' | 'mud'; readonly from: number; readonly to: number }
-interface Rib { readonly left: Vec3; readonly right: Vec3; readonly mark: 'road' | 'pad' | 'pit' | 'start'; readonly open: boolean; /** Aquí no hay pista: se pasa volando. */ readonly gap: boolean; readonly patch: Patch | null }
+interface Rib { readonly left: Vec3; readonly right: Vec3; readonly mark: 'road' | 'pad' | 'leap' | 'pit' | 'start'; readonly open: boolean; /** Aquí no hay pista: se pasa volando. */ readonly gap: boolean; readonly patch: Patch | null }
 
 /** Maqueta de un trazado: la cinta de la pista centrada en el origen y con radio 1. */
 export interface Model {
@@ -57,7 +57,7 @@ export function buildModel(track: Track): Model {
     const s = (i / points) * length, { pos, basis: { left, up }, halfWidth } = track.sample(s, frame);
     return {
       pos: new Vec3().copy(pos), left: new Vec3().copy(left), up: new Vec3().copy(up), halfWidth, open: track.isOpen(s), gap: track.isGap(s), patch: patchAt(s, halfWidth),
-      mark: i === 0 ? 'start' as const : inside(zones.pits, s) ? 'pit' as const : inside(zones.boostPads, s) ? 'pad' as const : 'road' as const,
+      mark: i === 0 ? 'start' as const : inside(zones.leaps, s) ? 'leap' as const : inside(zones.pits, s) ? 'pit' as const : inside(zones.boostPads, s) ? 'pad' as const : 'road' as const,
     };
   });
   const middle = (axis: 'x' | 'y' | 'z'): number => (Math.min(...raw.map(({ pos }) => pos[axis])) + Math.max(...raw.map(({ pos }) => pos[axis]))) / 2;
@@ -74,7 +74,7 @@ export function buildModel(track: Track): Model {
 
 type Point = readonly [x: number, y: number, ...rest: number[]];
 const rgb = (color: number): readonly [number, number, number] => [(color >> 16) & 255, (color >> 8) & 255, color & 255];
-const PAINT = { pad: [255, 214, 64], pit: [255, 122, 190], start: [255, 255, 255], ice: [150, 226, 255], mud: [168, 104, 58] } as const;
+const PAINT = { pad: [255, 214, 64], leap: [77, 255, 142], pit: [255, 122, 190], start: [255, 255, 255], ice: [150, 226, 255], mud: [168, 104, 58] } as const;
 
 /**
  * Dibuja la maqueta como un holograma, girada y algo ladeada para que se lean los loopings y los cruces.

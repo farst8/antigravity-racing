@@ -310,7 +310,7 @@ export class RaceSession {
   }
 
   private prepare(phase: 'intro' | 'race'): void {
-    const { sim, renderer, cup, online, plan: { mode, from }, desk: { settings } } = this, lead = phase === 'race' ? ARRIVAL_STEPS : 0;
+    const { sim, renderer, cup, online, plan: { mode, from, making }, desk: { settings } } = this, lead = phase === 'race' ? ARRIVAL_STEPS : 0;
     this.phase = phase;
     this.phaseSteps = 0;
     this.settled = false;
@@ -323,7 +323,8 @@ export class RaceSession {
     this.recorder.reset();
     // Se comprueba aunque no se quiera ver: uno de otro trazado no debe impedir que se guarde el de esta carrera.
     const best = mode === 'trial' ? this.marks.ghosts.on(this.course.track.length) : null;
-    this.chased = settings.ghost === 0 ? best : null;
+    // Una pista que se está haciendo se prueba a solas de verdad: el fantasma se guarda, pero no sale.
+    this.chased = settings.ghost === 0 && !making ? best : null;
     renderer.ghost.shown = this.chased;
     this.seats.forEach((seat, i) => {
       seat.reset();

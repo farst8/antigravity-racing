@@ -22,6 +22,8 @@ export type ScreenName = 'pause' | 'help' | 'results' | 'volume' | 'options' | '
 export type GrandPrix = 'continue' | 'one' | 'two' | 'single';
 /** Cómo acaba una carrera del campeonato: puntúa, hay que repetirla o se han terminado las naves. */
 export type Verdict = 'scored' | 'lost' | 'over';
+/** Lo que se ofrece del editor desde una carrera: volver a él, abrir esta pista en él, o nada. */
+export type Editing = 'back' | 'open' | null;
 
 export interface ScreenActions {
   readonly resume: () => void;
@@ -36,7 +38,7 @@ export interface ScreenActions {
   /** De una carrera a distancia, a la sala: el otro sigue. */
   readonly room: () => void;
   readonly grandPrix: (choice: GrandPrix) => void;
-  /** De una vuelta de prueba, de vuelta al editor. */
+  /** De una vuelta de prueba, o de correr en una pista que se puede cambiar, al editor. */
   readonly edit: () => void;
   /** Del resultado de una carrera del campeonato a la clasificación general. */
   readonly standings: () => void;
@@ -179,8 +181,11 @@ export class Screens {
   private verdict: Verdict = 'scored';
   /** La copa a medias que se puede seguir. */
   private saved: Championship | null = null;
-  /** Es una vuelta de prueba. */
+  /** Es una vuelta de prueba, y si es de una nave: entonces no hay otra que elegir. */
   private testing = false;
+  private shipTest = false;
+  /** Se corre en una pista que se puede cambiar: se está haciendo, y se vuelve a ella; o se podría hacer propia. */
+  private editing: Editing = null;
   /** El otro jugador está en otro equipo: ni se para la carrera ni se empieza de nuevo por cuenta propia. */
   private online = false;
 
@@ -211,11 +216,13 @@ export class Screens {
     const graphics: MenuRow = { label: 'Graphics', value: () => GRAPHICS[settings.graphics], change: cycle('graphics', GRAPHICS.length), note: () => GRAPHICS_NOTES[settings.graphics], hidden: table };
     // Empezar otra vez una carrera de una copa gasta una nave, también si es para ajustarla (menus.c, Menus_DrawGpRacePause).
     const spare = (): string => (this.cup ? `Uses a spare ship. You have ${this.cup.spares}` : '');
+    const back: MenuRow = { label: 'Back to the editor', accept: actions.edit, hidden: () => this.editing !== 'back' }, edit: MenuRow = { label: 'Edit this course', accept: actions.edit, hidden: () => this.editing !== 'open' };
     const inCup = (): boolean => this.cup !== null, remote = (): boolean => this.online, fixed = (): boolean => this.hunt || inCup() || remote();
     this.menus = {
       pause: new Menu([
-        { label: 'Back to the editor', accept: actions.edit, hidden: () => !this.testing },
+        back,
         { label: 'Continue', accept: actions.resume, note: () => (this.online ? 'The race does not stop' : '') },
+        edit,
         view,
         split(() => !this.shared),
         throttle,
@@ -227,9 +234,9 @@ export class Screens {
         { label: 'Controls', accept: () => this.open('help') },
         { label: 'Start again from there', accept: actions.retry, hidden: () => !this.testing },
         { label: 'Restart the race', accept: actions.retry, hidden: () => this.testing || remote() || this.cup?.spares === 0, note: spare },
-        { label: 'Set up your ship', accept: actions.setup, hidden: () => this.testing || remote() || this.cup?.spares === 0, note: spare },
+        { label: 'Set up your ship', accept: actions.setup, hidden: () => this.shipTest || remote() || this.cup?.spares === 0, note: spare },
         { label: 'Change course', accept: actions.courses, hidden: () => this.testing || fixed() },
-        { label: 'Change ship', accept: actions.ships, hidden: () => this.testing || inCup() || remote() },
+        { label: 'Change ship', accept: actions.ships, hidden: () => this.shipTest || inCup() || remote() },
         { label: 'Back to the room', accept: actions.room, hidden: () => !remote(), note: () => 'The autopilot takes your ship' },
         { label: 'Copy the performance log', accept: actions.copyLog, hidden: table },
         { label: 'Main menu', accept: actions.leave, hidden: remote, note: () => (this.cup ? 'Your cup is saved: carry on from this race' : '') },
@@ -293,8 +300,10 @@ export class Screens {
         { label: 'Race again', accept: actions.retry, hidden: () => !this.cup || this.verdict !== 'lost' },
         { label: 'New cup', accept: actions.again, hidden: () => !this.cup || this.verdict !== 'over' },
         { label: 'Back to the room', accept: actions.room, hidden: () => !remote() },
+        back,
         { label: 'Restart the race', accept: actions.retry, hidden: () => inCup() || remote() },
         { label: 'Set up your ship', accept: actions.setup, hidden: () => remote() || (this.cup !== null && this.verdict !== 'lost') },
+        edit,
         { label: 'Change course', accept: actions.courses, hidden: fixed },
         { label: 'Change ship', accept: actions.ships, hidden: () => inCup() || remote() },
         { label: 'Main menu', accept: actions.leave, hidden: remote },
@@ -357,11 +366,13 @@ export class Screens {
   /** Lo que se dice de empezar una copa. */
   private fresh(about: string): string { return this.saved ? 'Replaces the one you have halfway' : about; }
 
-  /** Cambia lo que se ofrece según a qué se juegue. @param cup el campeonato, si es una de sus carreras */
-  setPlan({ mode, players, from, online }: Plan, cup: Championship | null = null): void {
+  /** Cambia lo que se ofrece según a qué se juegue. @param cup el campeonato, si es una de sus carreras; @param editing si se puede ir al editor con esta pista */
+  setPlan({ mode, players, from, online, making }: Plan, cup: Championship | null = null, editing: Editing = null): void {
     this.shared = players > 1;
     this.hunt = mode === 'death';
     this.testing = from !== undefined;
+    this.shipTest = this.testing && !making;
+    this.editing = editing;
     this.online = online === true;
     this.cup = cup;
     for (const menu of Object.values(this.menus)) menu.refresh();

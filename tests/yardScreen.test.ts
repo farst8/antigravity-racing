@@ -9,8 +9,9 @@ import { Hands } from '../src/input/hands';
 import type { Action, Controller, InputManager } from '../src/input/inputManager';
 import type { Showroom } from '../src/rendering/showroom';
 import { writeDesign } from '../src/shipyard/blueprint';
+import { PARTS } from '../src/shipyard/catalogue';
 import { MODELS } from '../src/shipyard/drafts';
-import { addShip, dropShip, ownShips, planOf } from '../src/shipyard/fleet';
+import { DRAFT, addShip, designOfShip, dropShip, ownShips, planOf } from '../src/shipyard/fleet';
 
 // Un lienzo que se deja dibujar sin que haya nada detrás; tiene que estar antes de cargar nada, que las texturas se pintan al cargarse.
 vi.hoisted(() => {
@@ -21,6 +22,8 @@ vi.hoisted(() => {
   Object.assign(HTMLCanvasElement.prototype, { getContext: () => brush });
 });
 
+/** De la primera fila de una rejilla de cuatro, a la primera medida. */
+const DOWN = ['menuDown', 'menuDown', 'menuDown', 'menuDown'] as const;
 const quiet = (): void => undefined;
 /** Un mando que hace lo que se le dice. */
 const hand = { pressed: '', look: { x: 0, y: 0 }, wasPressed(action: Action) { return this.pressed === action; }, isDown: () => false };
@@ -53,10 +56,10 @@ describe('el astillero', () => {
     press('menuRight', 'accept');
     const [ship] = ownShips();
     expect([page(), planOf(ship)?.name]).toEqual(['bench', MODELS[1].name]);
-    press('menuRight');
+    press('menuRight', 'accept');
     expect(planOf(ship)?.hull).toBe(MODELS[1].hull + 1);
     // Bajo la rejilla, el largo: es una fila corta y no da la vuelta.
-    press('menuDown', 'menuDown', ...Array.from({ length: 9 }, () => 'menuRight'));
+    press(...DOWN, ...Array.from({ length: 9 }, () => 'menuRight'));
     expect(planOf(ship)?.length).toBe(4);
     press('undo', 'undo');
     expect(planOf(ship)?.length).toBe(2);
@@ -64,6 +67,71 @@ describe('el astillero', () => {
     expect(planOf(ship)?.length).toBe(3);
     // Todo queda guardado al momento.
     expect(JSON.parse(localStorage.getItem('nave-propia.0') ?? '{}')).toMatchObject({ code: writeDesign(planOf(ship)!) });
+  });
+
+  it('pasar por encima de las piezas solo las enseña: se llega a las medidas sin cambiar la que está puesta', () => {
+    const { yard, press, texts } = build(), ship = addShip({ ...MODELS[0], hull: 6 })!, chosen = (): string[] => texts('.pick.grid .chosen span');
+    yard.open(true, ship);
+    expect(chosen()).toEqual(['Ray']);
+    const before = writeDesign(planOf(ship)!);
+    // De una fila de en medio, abajo hasta la primera medida.
+    press('menuDown', 'menuDown');
+    expect([texts('.pick.grid .pointed span'), chosen()]).toEqual([[PARTS.hull[16].name], ['Ray']]);
+    expect(texts('.panel > .about')).toEqual([PARTS.hull[16].note]);
+    expect(writeDesign(planOf(ship)!)).toBe(before);
+    press('menuDown', 'menuRight');
+    expect(planOf(ship)).toMatchObject({ hull: 6, length: MODELS[0].length + 1 });
+    expect(texts('.panel > .about')).toEqual([PARTS.hull[6].note]);
+    // Al volver a la rejilla se vuelve a la puesta, y las otras dos medidas también están a mano.
+    press('menuUp');
+    expect(texts('.pick.grid .pointed span')).toEqual(['Ray']);
+    press('accept', 'menuDown', 'menuRight', 'menuDown', 'menuLeft');
+    expect(planOf(ship)).toMatchObject({ hull: 6, width: MODELS[0].width + 1, height: MODELS[0].height - 1 });
+  });
+
+  it('aceptar pone la pieza señalada, y cambiar de sección o salir la deja como estaba', () => {
+    const { yard, press } = build(), ship = addShip(MODELS[0])!, { hull, nose } = MODELS[0];
+    yard.open(true, ship);
+    press('menuRight', 'menuRight', 'next');
+    expect(planOf(ship)).toMatchObject({ hull, nose });
+    press('menuRight', 'accept');
+    expect(planOf(ship)).toMatchObject({ hull, nose: nose + 1 });
+    press('undo');
+    expect(planOf(ship)).toMatchObject({ hull, nose });
+    press('menuRight', 'back');
+    expect(planOf(ship)).toMatchObject({ hull, nose });
+  });
+
+  it('con el dedo o el ratón se elige la pieza directamente', () => {
+    const { yard, click } = build(), ship = addShip(MODELS[0])!;
+    yard.open(true, ship);
+    click('Submarine');
+    expect(planOf(ship)?.hull).toBe(PARTS.hull.findIndex(({ name }) => name === 'Submarine'));
+  });
+
+  it('la nave al azar de la lista es siempre la misma, hasta que se pide otra o se usa', () => {
+    const { yard, press, click, page, texts } = build(), seen = (): string | undefined => designOfShip(DRAFT)?.code;
+    yard.open(false);
+    press('menuLeft');
+    const first = seen();
+    expect(texts('.panel > .about')).toEqual(['Put together at random. Ask for another if it is not your style']);
+    // Yéndose a otros modelos y volviendo, por los dos lados. Lo que se cuenta es siempre del que se mira.
+    press('menuRight', 'menuRight');
+    expect(texts('.panel > .about')).toEqual([MODELS[1].about]);
+    press('menuLeft', 'menuLeft');
+    expect(seen()).toBe(first);
+    press('menuLeft', 'menuUp', 'menuDown', 'menuRight');
+    expect(seen()).toBe(first);
+    click('Another surprise');
+    const second = seen();
+    expect(second).not.toBe(first);
+    click('Surprise me');
+    const [ship] = ownShips();
+    expect([page(), designOfShip(ship)?.code]).toEqual(['bench', second]);
+    // Esa ya se tiene: la próxima vez hay otra.
+    yard.open(true);
+    press('menuLeft');
+    expect(seen()).not.toBe(second);
   });
 
   it('no deja pasarse de puntos, y dice cuántos faltan', () => {
@@ -80,11 +148,11 @@ describe('el astillero', () => {
   it('cada sección enseña lo suyo y todas se pueden recorrer sin tropezar', () => {
     const { yard, press, texts } = build(), ship = addShip(MODELS[3])!, seen = new Set<string>();
     yard.open(true, ship);
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 11; i++) {
       seen.add(texts('.tabs .lit')[0]);
       press('menuDown', 'menuRight', 'menuDown', 'menuDown', 'menuLeft', 'menuUp', 'menuUp', 'menuUp', 'next');
     }
-    expect(seen.size).toBe(10);
+    expect(seen.size).toBe(11);
     expect(texts('.tabs .lit')).toEqual(['Hull']);
   });
 

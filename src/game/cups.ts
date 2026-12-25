@@ -15,10 +15,8 @@ export interface Cup {
 
 /** Para cambiar qué pistas lleva una copa, su orden o cuántas son, basta con tocar esta lista. */
 export const CUPS: readonly Cup[] = [
-  { id: 'titan', name: 'Titan Cup', courses: ['marea', 'ocho', 'cinta', 'canon', 'abismo', 'mano'] },
-  // Abren y cierran Midnight Metro y Catapult Bay. Las cuatro de en medio salen del generador, siempre con los mismos códigos: Cherry Gate
-  // (ángulos rectos), Sundown Switchback (montaña rusa), Winter Tundra (hielo) y Nimbus Arc (tubos).
-  { id: 'spade', name: 'Spade Cup', courses: ['metro', ...['IXEEC4WF', 'QYIJSLZV', '7CNWYHLM', 'NB3W8NXV'].map(idOf), 'puerto'] },
+  { id: 'titan', name: 'Titan Cup', courses: ['marea', 'ocho', 'cinta', 'canon', 'abismo', 'placa'] },
+  { id: 'spade', name: 'Spade Cup', courses: ['metro', 'duna', 'puente', 'helice', 'caldera', 'puerto'] },
 ];
 
 /** Las cuatro del original, con sus pistas en su orden (menus.c, el Gran Premio). Hacen falta las del cartucho. */
@@ -78,8 +76,8 @@ export const cupKinds = (): readonly CupKind[] => ['titan', 'spade', ...ORIGINAL
 export function describeCup(kind: CupKind): string {
   if (needsCartridge(kind)) return 'Needs the file from your cartridge: press A to choose it';
   if (isOriginal(kind)) return 'Six courses from your cartridge, in their own order';
-  if (kind === 'titan') return 'The six courses of the championship';
-  if (kind === 'spade') return 'The second championship: tight corners, ice, tubes and a very long jump';
+  if (kind === 'titan') return 'The first championship: a loop, long jumps, open edges and nothing but right angles';
+  if (kind === 'spade') return 'The second championship: a road that swells and shrinks, a broken bridge, a double helix and a volcano';
   if (kind === 'wild') return 'Six new courses, drawn at random every time';
   const own = ownReady();
   return own >= WILD_RACES ? 'Your own courses: the last six you have worked on' : `${own} of your own courses, and the rest drawn at random`;

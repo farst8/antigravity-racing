@@ -14,6 +14,7 @@ import { standBox, strut } from './islands';
 import { MeshBuilder, mixedMaterial } from './meshBuilder';
 import type { Theme } from './palette';
 import type { Flood } from './rock';
+import type { Pool } from './monuments/monument';
 import { RockBuilder, rockMaterials } from './rock';
 import { lightFrom } from './sky';
 
@@ -36,6 +37,11 @@ const FLOOD_COLORS = [SODIUM, 0xff8a3c, SODIUM, 0x46c8d8, SODIUM, 0xff5a4a] as c
 const SPIRES = 90;
 /** Más arriba de esto, una chimenea sería una aguja sin sentido. */
 const SPIRE_MAX = 1700;
+/** Alrededor de un claro no se levantan agujas que tapen lo que hay en él. */
+const VIEW = 3000;
+/** Focos alrededor de un lago de lava, y su color. */
+const POOL_LIGHTS = 15;
+const MAGMA = 0xff4a14;
 const STEEL = 0x54433c;
 const DARK = 0x2c211e;
 
@@ -156,9 +162,9 @@ function sunlightOf(theme: Theme): Sunlight {
 
 /**
  * Cañón al atardecer: paredes por capas que se dan sombra, la estructura que sostiene la pista, arcos de roca sobre ella,
- * chimeneas, casas excavadas y minas en los bordes. @param level altura del río; @param rocks arcos y desfiladeros
+ * chimeneas, casas excavadas y minas en los bordes. @param level altura del río; @param rocks arcos y desfiladeros; @param pools claros en el fondo
  */
-export function createCanyon(track: Track, path: readonly PathPoint[], level: number, theme: Theme, { arches, gorges } = SCARLET_ROCKS): Living {
+export function createCanyon(track: Track, path: readonly PathPoint[], level: number, theme: Theme, { arches, gorges } = SCARLET_ROCKS, pools: readonly Pool[] = []): Living {
   const group = new THREE.Group(), random = seededRandom(2027), f = createFrame(), floods: Flood[] = [], solid = new MeshBuilder(), glow = new MeshBuilder();
   const clearance = new TrackClearance(track);
   // Focos a los dos lados de los tramos hundidos, donde ya no llega el sol.
@@ -174,8 +180,15 @@ export function createCanyon(track: Track, path: readonly PathPoint[], level: nu
     const { pos, halfWidth, basis: { left } } = track.sample(at * track.length, f);
     for (const side of [1, -1]) floods.push({ at: new THREE.Vector3(pos.x + left.x * side * (halfWidth + 120), pos.y + 30, pos.z + left.z * side * (halfWidth + 120)), color: side > 0 ? SODIUM : i % 2 ? 0x46c8d8 : 0xff5a4a, reach: 430 });
   });
+  // La lava alumbra las paredes que tiene alrededor.
+  if (theme.floor === 'lava') {
+    for (const { x, z, radius } of pools) for (let i = 0; i < POOL_LIGHTS; i++) {
+      const turn = (i / POOL_LIGHTS) * Math.PI * 2;
+      floods.push({ at: new THREE.Vector3(x + Math.cos(turn) * (radius + 420), level + 260, z + Math.sin(turn) * (radius + 420)), color: MAGMA, reach: 1500 });
+    }
+  }
   const narrows: Narrows[] = gorges.map(([at, reach, squeeze]) => { const { pos } = track.sample(at * track.length, f); return { x: pos.x, z: pos.z, reach, squeeze }; });
-  const ground: CanyonGround = raiseCanyon(path, level, narrows, floods, sunlightOf(theme)), rocky = rockMaterials(theme.rock);
+  const ground: CanyonGround = raiseCanyon(path, level, narrows, floods, sunlightOf(theme), pools), rocky = rockMaterials(theme.rock, theme.soil);
   for (const part of ground.rock) group.add(...part.build(rocky));
 
   const loose = new RockBuilder(floods, ground.light);
@@ -183,7 +196,7 @@ export function createCanyon(track: Track, path: readonly PathPoint[], level: nu
   for (let i = 0; i < SPIRES; i++) {
     const { pos, basis: { left } } = track.sample(random() * track.length, f), out = (random() < 0.5 ? 1 : -1) * (640 + random() ** 1.6 * 1100), x = pos.x + left.x * out, z = pos.z + left.z * out;
     // En las cabeceras, apartarse de un lado puede acercar a otro tramo.
-    if (path.some(([px, pz]) => Math.hypot(px - x, pz - z) < 600)) continue;
+    if (path.some(([px, pz]) => Math.hypot(px - x, pz - z) < 600) || pools.some((p) => Math.hypot(p.x - x, p.z - z) < p.radius + VIEW)) continue;
     const base = ground.heightAt(x, z), tall = pos.y - base + 40 + (0.1 + random() * 1.1) * 520;
     if (tall < 200 || tall > SPIRE_MAX) continue;
     spire(loose, x, base - 40, z, 62 + random() * 96 + tall * 0.04, tall, random);

@@ -1,6 +1,6 @@
 import type { Blueprint } from '../../shipyard/blueprint';
 import { hasExtra } from '../../shipyard/blueprint';
-import { COLOURS, GLASSES } from '../../shipyard/catalogue';
+import { COLOURS, FLAMES, GLASSES } from '../../shipyard/catalogue';
 import type { Paint } from '../palette';
 import { shade } from '../ships/parts';
 import type { EnergyArc, Nozzle, RotorGlow, ShipDesign } from '../ships/shipBuilder';
@@ -13,7 +13,7 @@ import type { Works } from './frame';
 import { huesOf } from './frame';
 import { HULLS, buildBridge, buildHull, frameOf } from './hulls';
 import { buildNose } from './noses';
-import { baseColour, paintNumber, paintPattern } from './patterns';
+import { baseColour, paintEmblem, paintNumber, paintPattern } from './patterns';
 import { buildWings } from './wings';
 
 /** La pintura elegida en el astillero: la de fábrica de esa nave. */
@@ -33,6 +33,7 @@ function assemble(plan: Blueprint, livery: Paint): Built {
   const skin = buildHull(body, frame, hues, plan.hull, color), nose = buildNose(own, (row, strip) => color(row + 1, strip));
   paintPattern(body, plan.pattern, hues, form, skin, nose);
   paintNumber(body, plan, hues, form, skin);
+  paintEmblem(body, plan, form, skin);
   const jets = buildEngines(own), nozzles: Nozzle[] = [];
   if (frame.twin) {
     for (const dx of [-frame.offset, frame.offset]) {
@@ -51,8 +52,20 @@ function assemble(plan: Blueprint, livery: Paint): Built {
   return { b, nozzles, rotors: wings.rotors, arc };
 }
 
+/** Los colores que cambian con el acabado: los de la pintura, y los tonos que salen de ellos. */
+function paintsOf(livery: Paint): ReadonlySet<number> {
+  const { glass: _, ...hues } = huesOf(livery, 0), { second, secondDeep, trim, hull } = hues;
+  return new Set([...Object.values(hues), shade(second, 0.9), shade(secondDeep, 0.8), shade(trim, 0.86), shade(hull, 1.1), shade(hull, 0.78)]);
+}
+
+/** Número del extra que alumbra la pista por debajo. */
+const UNDERGLOW = 12;
+
 /** La nave de un plano, como las de serie: sus toberas, su pintura y la manera de hacer su malla con la pintura que se quiera. */
 export function designFrom(plan: Blueprint): ShipDesign {
   const paint = paintOf(plan), { nozzles, rotors, arc } = assemble(plan, paint);
-  return { nozzles, rotors, arc, paint, build: (livery) => assemble(plan, livery).b.finish() };
+  return {
+    nozzles, rotors, arc, paint, flame: FLAMES[plan.flame].value ?? undefined, under: hasExtra(plan, UNDERGLOW) ? paint.accent : undefined,
+    build: (livery) => assemble(plan, livery).b.finish({ finish: plan.finish, paints: paintsOf(livery) }),
+  };
 }

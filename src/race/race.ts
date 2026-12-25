@@ -51,6 +51,9 @@ export const COUNTDOWN_STEPS = 3 * C.STEPS_PER_SECOND;
 const WAKE_SPREAD = 150;
 /** Ritmo del piloto automático que lleva al jugador después de la meta. */
 const COOLDOWN_KMH = 560;
+/** Y la que coge si viene un hueco sin pista, desde donde se le da carrera: despacio no se llega al otro lado. */
+const COOLDOWN_LEAP_KMH = 900;
+const COOLDOWN_RUN_UP = 4000;
 /** Tras la salida el orden baila: tomar la cabeza no cuenta hasta pasado este tiempo. */
 const LEAD_MIN_STEPS = 5 * C.STEPS_PER_SECOND;
 /** En Death Race, energía de los rivales (racer.c, energy y maxEnergy por 0.5) y ajuste de motor más alto que llevan (cpu.c, de 0 a 0.2). */
@@ -231,7 +234,7 @@ export class Race {
         continue;
       }
       const previousS = v.s;
-      const command = r.id >= players ? this.drivers[r.id - players].drive(r, this.field, this.level) : r.finishSteps > 0 ? this.pilots[r.id].drive(v, 0, COOLDOWN_KMH) : inputs[r.id] ?? this.pilots[r.id].drive(v);
+      const command = r.id >= players ? this.drivers[r.id - players].drive(r, this.field, this.level) : r.finishSteps > 0 ? this.pilots[r.id].drive(v, 0, this.track.gapAhead(v.s, COOLDOWN_RUN_UP) ? COOLDOWN_LEAP_KMH : COOLDOWN_KMH) : inputs[r.id] ?? this.pilots[r.id].drive(v);
       // Quien no la encendió durante la cuenta sale desde el suelo.
       if (command.accelerate) this.wake(v, r.id);
       v.step(command);

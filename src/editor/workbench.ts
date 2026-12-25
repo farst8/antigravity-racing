@@ -1,14 +1,17 @@
 import { Vec3, clamp } from '../math/vec3';
 import type { Verdict } from '../generator/inspector';
 import { driving } from '../generator/inspector';
-import type { Track } from '../track/track';
+import type { Traits } from '../generator/traits';
+import { seededRandom } from '../math/random';
+import type { LeapPad, Track } from '../track/track';
 import { createFrame } from '../track/track';
 import { buildCircuit } from '../track/circuitBuilder';
 import type { Warning } from './checker';
 import { lookOver, warningOf } from './checker';
 import type { Compiled } from './compile';
 import { compile } from './compile';
-import { addChicane, addCorner, addPiece, newItem, removeCorner, tidy } from './edit';
+import { addChicane, addCorner, addPiece, findShortcut, newItem, removeCorner, tidy } from './edit';
+import { pitsOf, relayPads, relayPits } from './relay';
 import type { ItemKind, PieceKind, Sketch, Spot } from './sketch';
 import { LIMITS } from './sketch';
 
@@ -26,6 +29,9 @@ export interface Mark {
   readonly bend: number;
 }
 const MARKS = 640;
+
+/** Lo que se avanza antes de buscar el siguiente atajo. */
+const STRIDE = 600;
 
 /** Pasos que se pueden deshacer. */
 const MEMORY = 120;
@@ -60,6 +66,8 @@ export class Workbench {
   private built = { cost: 0, time: -Infinity };
   private stale = false;
   private tested = false;
+  /** Los atajos de las bandas están puestos a ojo: probarlos en vuelo cuesta más que rehacer la pista, y mientras se mueve algo no hace falta. */
+  private rough = false;
   /** Los pilotos de pruebas, si están dando la vuelta. */
   private pilots: Generator<undefined, Verdict> | null = null;
   /** La última pista que se pudo construir, por si un cambio da una que no se puede. */
@@ -147,7 +155,15 @@ export class Workbench {
         const at = d ?? this.middleOf(this.index), { pos } = track.sample(track.fromPlan(route.wrap(at) / route.total), createFrame());
         this.held.corners = addCorner(sketch, route.spotAt(at), pos);
       } else if (layer === 'pieces') this.held.pieces = addPiece(sketch, compiled, track, kind as PieceKind, d ?? near + 600);
-      else if (layer === 'items') this.held.items = sketch.items.push(newItem(kind as ItemKind, route.spotAt(d ?? near + 600))) - 1;
+      else if (layer === 'items') {
+        const item = newItem(kind as ItemKind, route.spotAt(d ?? near + 600));
+        if (kind === 'leap') {
+          // Donde sirva de atajo, si lo hay cerca; si se ha dicho dónde, ahí mismo, y en el lado que sirva.
+          const cut = findShortcut(compiled, track, d ?? near + 600, d === undefined ? undefined : 0);
+          if (cut) Object.assign(item, route.spotAt(cut.d), { lateral: cut.lateral, half: cut.half });
+        }
+        this.held.items = sketch.items.push(item) - 1;
+      }
       else {
         // Entre este punto y el siguiente, sin que se note hasta que se mueva.
         const order = this.order(layer), next = order[(order.indexOf(this.index) + 1) % order.length], gap = order.length > 1 ? route.wrap(this.placeOf(layer, next) - near) : route.total;
@@ -162,6 +178,22 @@ export class Workbench {
     const { route, omitted } = this.compiled, { pieces, corners } = this.sketch, long = route.sideLength(corner), from = route.arcs[corner] / 2, loop = pieces.find((piece) => piece.kind === 'loop' && piece.corner === corner && !omitted.includes(piece));
     const to = loop ? route.wrap(route.distanceOf(loop) - route.apexOf(corner)) : long - route.arcs[(corner + 1) % corners.length] / 2;
     return route.apexOf(corner) + (from + to) / 2;
+  }
+  /** Lleva la banda de salto que hay cogida al siguiente sitio de la vuelta desde el que se ataja, o al anterior. @returns si lo hay */
+  aim(direction = 1): boolean {
+    this.fresh();
+    const { compiled, track, index } = this, { total } = compiled.route, cut = findShortcut(compiled, track, this.place + STRIDE * direction, (total - STRIDE * 2) * direction);
+    if (!cut) return false;
+    this.edit('', ({ items }) => { Object.assign(items[index], compiled.route.spotAt(cut.d), { lateral: cut.lateral, half: cut.half }); });
+    this.at = this.place;
+    return true;
+  }
+  /** La banda de la pista hecha que corresponde a una de las que se editan. */
+  leapOf(index: number): LeapPad | null {
+    const { track, compiled: { route } } = this, item = this.sketch.items[index];
+    if (item?.kind !== 'leap') return null;
+    const s = track.fromPlan(route.distanceOf(item) / route.total), away = ({ start, lateral }: LeapPad): number => Math.min(track.wrap(start - s), track.wrap(s - start)) + Math.abs(lateral - item.lateral) * 0.01;
+    return track.zones.leaps.reduce<LeapPad | null>((best, one) => (best && away(best) <= away(one) ? best : one), null);
   }
   addChicane(): void {
     this.edit('', (sketch) => { this.held.corners = addChicane(sketch, this.index); });
@@ -189,6 +221,12 @@ export class Workbench {
     });
     this.at = d;
   }
+  /** Reparte los turbos por toda la vuelta. La misma pista los da siempre igual, y así al ir y volver entre dos opciones no bailan. */
+  layPads(amount: Traits['pads'], chain: Traits['chain']): void { this.fresh(); this.edit('pads', (sketch) => relayPads(sketch, this.compiled, this.track, amount, chain, seededRandom(this.seed))); }
+  layPits(count: number, width: Traits['pitWidth']): void { this.fresh(); this.edit('pits', (sketch) => relayPits(sketch, this.compiled, this.track, count, width, seededRandom(this.seed))); }
+  /** Zonas de recarga que hay. */
+  get zones(): number { return pitsOf(this.sketch, this.compiled); }
+  private get seed(): number { return Math.round(this.compiled.route.total) + this.sketch.corners.length; }
   moveStart(d: number): void { this.edit('start', (sketch) => { Object.assign(sketch.start, this.compiled.route.spotAt(d)); }); }
   /** Lleva una esquina a otro punto del plano. */
   moveCorner(x: number, z: number): void { this.edit(`corners ${this.index}`, ({ corners }) => { Object.assign(corners[this.index], { x, z }); }); }
@@ -249,22 +287,28 @@ export class Workbench {
   update(now = performance.now()): 'rebuilt' | 'tested' | null {
     if (this.stale) {
       if (now - this.built.time < this.built.cost * 3) return null;
-      this.rebuild(now);
+      this.rebuild(now, false);
       return 'rebuilt';
     }
     if (this.tested || now - this.built.time < REST) return null;
+    if (this.rough) {
+      this.rebuild(now - REST);
+      return 'rebuilt';
+    }
     return this.drive(PILOT_TIME) ? 'tested' : null;
   }
 
-  private rebuild(now = performance.now()): void {
+  /** @param proven si los atajos se prueban en vuelo */
+  private rebuild(now = performance.now(), proven = true): void {
     const start = performance.now();
     try {
       this.compiled = compile(this.sketch);
-      this.track = buildCircuit(this.compiled.circuit);
+      this.track = buildCircuit(this.compiled.circuit, proven);
     } catch (error) {
       this.takeBack(error);
-      this.track = buildCircuit(this.compiled.circuit);
+      this.track = buildCircuit(this.compiled.circuit, proven);
     }
+    this.rough = !proven && this.track.zones.leaps.length > 0;
     this.sound = JSON.stringify(this.sketch);
     const { track } = this, { route: { total }, omitted, route } = this.compiled, frame = createFrame();
     this.marks = Array.from({ length: MARKS }, (_, i) => {
@@ -278,12 +322,17 @@ export class Workbench {
     this.stale = this.tested = false;
     this.kmh = null;
     this.pilots = null;
-    this.built = { cost: performance.now() - start, time: now };
+    // Lo que tarda una que se ha probado en vuelo no dice nada de las que vienen mientras se mueve algo.
+    this.built = { cost: this.track.zones.leaps.length > 0 && proven ? this.built.cost : performance.now() - start, time: now };
   }
 
+  /** ¿Es la pista hecha la de ahora, con los atajos ya probados? */
+  get settled(): boolean { return !this.stale && !this.rough; }
+  /** Se va a mirar la pista entera: tiene que ser ya la de ahora. */
+  private fresh(): void { if (!this.settled) this.rebuild(); }
   /** Manda a los pilotos de pruebas, si no han corrido ya en esta versión, y espera a lo que digan. */
   test(): void {
-    if (this.stale) this.rebuild();
+    this.fresh();
     if (!this.tested) this.drive(Infinity);
   }
   /** Los pilotos de pruebas corren un rato, en ms. @returns si ya han acabado */

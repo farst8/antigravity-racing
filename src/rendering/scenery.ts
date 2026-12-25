@@ -8,6 +8,7 @@ import type { LinePoint } from './city';
 import type { Drop } from './city';
 import { AbyssMist } from './abyssMist';
 import { createCanyon } from './canyon';
+import { CanyonFloor } from './canyonFloor';
 import { City } from './city';
 import { createBeacons, createCityLife } from './cityLife';
 import type { Living } from './cityLife';
@@ -19,6 +20,9 @@ import { createGlacier } from './glacier';
 import { createIcefield } from './icefield';
 import { DECK, createIslands } from './islands';
 import { centreOf, createKillBox } from './killBox';
+import { createLightning } from './lightning';
+import type { MonumentKind } from './monuments';
+import { MONUMENTS } from './monuments';
 import type { Theme } from './palette';
 import { Sea } from './sea';
 import { OCEAN_LIFE, createSeaLife } from './seaLife';
@@ -117,9 +121,9 @@ function sinkSkyline(band: THREE.Object3D, ground: number): Living {
   };
 }
 
-/** @param name nombre de la pista, para los rótulos; @param own lo que rodea a una pista generada, en vez de lo que hay puesto a mano */
-export function createScenery(track: Track, name: string, theme: Theme, landmarks: readonly Landmark[], own?: Surroundings): Scenery {
-  const group = new THREE.Group(), sky = createSky(theme);
+/** @param name nombre de la pista, para los rótulos; @param own lo que se reparte solo, en vez de lo que hay puesto a mano; @param kind lo que distingue a esta pista */
+export function createScenery(track: Track, name: string, theme: Theme, landmarks: readonly Landmark[], own?: Surroundings, kind?: MonumentKind): Scenery {
+  const group = new THREE.Group(), sky = createSky(theme), plan = kind && MONUMENTS[kind], monument = plan?.raise(track, track.ground);
   group.add(sky);
 
   const f = createFrame(), line: LinePoint[] = [], bounds = new THREE.Box2();
@@ -135,7 +139,7 @@ export function createScenery(track: Track, name: string, theme: Theme, landmark
   const lookout = new THREE.Vector3(center.x, track.ground + 700, center.y);
   let ground: THREE.Mesh, sea: Sea | undefined, lake: FrozenLake | undefined, core: THREE.Vector3 | undefined, solid: Scenery['solid'] = null;
   const raiseCity = (spec: CitySpec, streets: number): void => {
-    const city = new City(theme, spec, streets, line, bounds, spec.islands ? [] : theme.place === 'arena' ? PLAZA_PATHS : [...fallPaths(track), ...leapPaths(track)]);
+    const city = new City(theme, spec, streets, line, bounds, spec.islands ? [] : theme.place === 'arena' ? PLAZA_PATHS : [...fallPaths(track), ...leapPaths(track), ...(plan?.clear ?? [])]);
     group.add(city.group);
     solid = (pos) => city.contains(pos);
     living.push(createCityLife(city.plan), createBeacons(city.beacons));
@@ -160,9 +164,9 @@ export function createScenery(track: Track, name: string, theme: Theme, landmark
     track.sample(0, f);
     lookout.set(f.pos.x, f.pos.y + 420, f.pos.z);
   } else if (theme.place === 'canyon') {
-    sea = new Sea(theme, track.ground, center, size);
-    ground = sea.mesh;
-    living.push(sea, createCanyon(track, line, track.ground, theme, own?.rocks));
+    const floor = theme.floor ? new CanyonFloor(theme, theme.floor, track.ground, center, size) : (sea = new Sea(theme, track.ground, center, size));
+    ground = floor.mesh;
+    living.push(floor, createCanyon(track, line, track.ground, theme, own?.rocks, plan?.pools));
     // El centro es roca maciza: se mira desde encima de la salida.
     track.sample(0, f);
     lookout.set(f.pos.x, f.pos.y + 260, f.pos.z);
@@ -217,6 +221,12 @@ export function createScenery(track: Track, name: string, theme: Theme, landmark
   if (own) {
     track.sample(0, f);
     lookout.set(f.pos.x, f.pos.y + 420, f.pos.z);
+  }
+  if (theme.storm) living.push(createLightning());
+  if (monument) {
+    living.push(monument);
+    const { contains } = monument, others = solid;
+    if (contains) solid = (pos) => contains(pos) || (others?.(pos) ?? false);
   }
   for (const part of living) group.add(part.group);
   return { group, sky, ground, sea, lake, lookout, core, solid, animate: (seconds, camera) => { for (const part of living) part.animate(seconds, camera); } };

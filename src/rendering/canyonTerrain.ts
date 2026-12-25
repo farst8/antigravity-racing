@@ -3,6 +3,7 @@ import { valueNoise } from '../math/noise';
 import { seededRandom } from '../math/random';
 import { Vec3, clamp } from '../math/vec3';
 import { MeshBuilder } from './meshBuilder';
+import type { Pool } from './monuments/monument';
 import type { Flood, RockLight } from './rock';
 import { RockBuilder } from './rock';
 
@@ -83,9 +84,9 @@ const WINDOW_LIGHTS = [0xffc070, 0xffa850, 0xffd9a0, 0xff8a4a, 0x8fe8f0] as cons
 /**
  * Cañón escalonado alrededor de la pista: cada escalón es una meseta recortada por ruido, con paredes verticales de
  * verdad en vez de un relieve estirado. El contorno sale de recorrer una rejilla y cortar cada celda por donde la pasa.
- * @param level altura del río
+ * @param level altura del río; @param pools claros redondos, llenos hasta la misma altura
  */
-export function raiseCanyon(path: readonly PathPoint[], level: number, narrows: readonly Narrows[], floods: readonly Flood[], sunlight: Sunlight): CanyonGround {
+export function raiseCanyon(path: readonly PathPoint[], level: number, narrows: readonly Narrows[], floods: readonly Flood[], sunlight: Sunlight, pools: readonly Pool[] = []): CanyonGround {
   const xs = path.map((p) => p[0]), zs = path.map((p) => p[1]);
   const x0 = Math.min(...xs) - MARGIN, z0 = Math.min(...zs) - MARGIN;
   const nx = Math.ceil((Math.max(...xs) + MARGIN - x0) / CELL) + 1, nz = Math.ceil((Math.max(...zs) + MARGIN - z0) / CELL) + 1;
@@ -102,6 +103,7 @@ export function raiseCanyon(path: readonly PathPoint[], level: number, narrows: 
       const d = (path[p][0] - x) ** 2 + (path[p][1] - z) ** 2, t = lowest[p];
       if (d < nearest[t]) nearest[t] = d;
     }
+    for (const pool of pools) nearest[0] = Math.min(nearest[0], Math.max(0, Math.hypot(pool.x - x, pool.z - z) - pool.radius) ** 2);
     // Lo que estorba a un escalón estorba también a los de encima.
     for (let t = 0, best = Infinity; t <= layers; t++) {
       best = Math.min(best, nearest[t]);
@@ -109,6 +111,7 @@ export function raiseCanyon(path: readonly PathPoint[], level: number, narrows: 
     }
     let wet = Infinity;
     for (const [px, pz] of river) wet = Math.min(wet, (px - x) ** 2 + (pz - z) ** 2);
+    for (const pool of pools) wet = Math.min(wet, Math.max(0, Math.hypot(pool.x - x, pool.z - z) - pool.radius) ** 2);
     water[i] = Math.sqrt(wet);
     shape[i] = broad(x / 3100, z / 3100) * 0.52 + medium(x / 1250, z / 1250) * 0.32 + fine(x / 520, z / 520) * 0.16 - 0.5;
   }

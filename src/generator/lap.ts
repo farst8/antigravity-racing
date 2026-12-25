@@ -67,16 +67,19 @@ export class Lap {
   }
 
   /** Los trozos seguidos, de `least` unidades o más, en los que se cumple una condición a cada paso. */
-  runs(least: number, valid: (d: number) => boolean): Span[] {
-    const out: Span[] = [];
-    for (let d = 0, from = -1; d <= this.total; d += STEP) {
-      const good = d + STEP <= this.total && valid(d);
-      if (good && from < 0) from = d;
-      if (!good && from >= 0) {
-        if (d - STEP - from >= least) out.push([from, d - STEP]);
-        from = -1;
-      }
+  runs(least: number, valid: (d: number) => boolean): Span[] { return runsOf(this.total, STEP, least, valid); }
+}
+
+/** Los trozos seguidos de una vuelta, de `least` unidades o más, en los que se cumple una condición a cada paso. */
+export function runsOf(total: number, step: number, least: number, valid: (d: number) => boolean): Span[] {
+  const out: Span[] = [];
+  for (let d = 0, from = -1; d <= total; d += step) {
+    const good = d + step <= total && valid(d);
+    if (good && from < 0) from = d;
+    if (!good && from >= 0) {
+      if (d - step - from >= least) out.push([from, d - step]);
+      from = -1;
     }
-    return out;
   }
+  return out;
 }

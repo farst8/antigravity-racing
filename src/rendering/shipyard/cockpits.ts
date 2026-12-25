@@ -1,28 +1,24 @@
 import { clamp, lerp } from '../../math/vec3';
 import type { Rib } from '../ships/forms';
 import { body, glazing, slab } from '../ships/forms';
-import { bubble, frame as edge, patch, rivets, seam, shade } from '../ships/parts';
+import { frame as edge, patch, rivets, seam, shade } from '../ships/parts';
 import { v } from '../ships/shipBuilder';
+import { pilot } from './fittings';
 import type { Frame, Works } from './frame';
-import { LIFT, cell, dark, metal, metalDark, white } from './frame';
+import { LIFT, cell, dark, metal, metalDark } from './frame';
 import { HULLS } from './hulls';
+import { LEGEND_COCKPITS } from './legends/cockpits';
+import { WARPLANE_COCKPITS } from './warplanes/bodies';
 
 /** Costilla de una cabina: dónde, alto sobre la cubierta y semiancho. */
 type Hoop = readonly [z: number, high: number, wide: number];
 
-interface Seat extends Works {
+export interface Seat extends Works {
   /** Centro, y semiancho que cabe en la cubierta. */
   readonly z: number;
   readonly w: number;
   /** Cristal o carenado apoyado en la cubierta. */
   readonly glass: (hoops: readonly Hoop[], x?: number) => Rib[];
-}
-
-const SKULL = 9;
-/** Piloto: casco, visera y hombros. */
-function pilot({ b, hues }: Seat, x: number, y: number, z: number): void {
-  b.boxes(x, y + 0.5, z + 0.5, 3.6, 1.6, 2, hues.trim, hues.trim);
-  bubble(b, [x, y + 1.5, z], [1.5, 1.9, 1.6], SKULL, 3, (row, face) => (row === 0 && (face < 2 || face > SKULL - 3) ? 0x101420 : row === 2 ? hues.trim : white));
 }
 
 export const COCKPITS: ReadonlyArray<(seat: Seat) => void> = [
@@ -50,12 +46,12 @@ export const COCKPITS: ReadonlyArray<(seat: Seat) => void> = [
     edge(b, [rows[1][3], rows[1][2], rows[1][1], rows[1][0]], 0.5, metalDark);
   },
   // Descubierto.
-  (seat) => {
-    const { b, hues, z, w, frame } = seat, wide = Math.min(w, 4.6), y = frame.deck(0, z) + 0.1;
+  ({ b, hues, z, w, frame }) => {
+    const wide = Math.min(w, 4.6), y = frame.deck(0, z) + 0.1;
     slab(b, [v(0, y, z - 6), v(wide, y, z - 4), v(wide, y, z + 5), v(0, y, z + 6)], v(0, 0.35, 0), [dark, dark, metalDark]);
     edge(b, [v(0, y + 0.6, z - 6.2), v(wide, y + 0.6, z - 4), v(wide, y + 0.6, z + 5), v(0, y + 0.6, z + 6)], 0.9, hues.second);
     slab(b, [v(0, y + 0.4, z - 6.6), v(wide * 0.9, y + 0.4, z - 4.8), v(wide * 0.66, y + 3.4, z - 3), v(0, y + 3.6, z - 4.4)], v(0, 0.1, 0.4), [hues.glass, shade(hues.glass, 0.7), metal]);
-    pilot(seat, 0, y + 0.8, z + 0.6);
+    pilot(b, hues, 0, y + 0.8, z + 0.6);
     // Arco de seguridad y reposacabezas.
     b.boxes(0, y + 2.2, z + 4, 3.4, 3.6, 1.6, hues.trim);
     b.pipe([v(2.9, y, z + 5), v(2.6, y + 5.6, z + 5), v(0, y + 6.4, z + 5)], 0.6, metal);
@@ -105,6 +101,8 @@ export const COCKPITS: ReadonlyArray<(seat: Seat) => void> = [
     const rows = glazing(b, glass([[z - 7.4, 0.2, wide * 0.4], [z - 3, 3.6, wide * 0.92], [z + span * 0.16, 4.6, wide], [z + span * 0.38, 4.2, wide * 0.94], [z + span * 0.6, 3.2, wide * 0.8], [z + span * 0.8, 2, wide * 0.62], [end, 0.3, wide * 0.36]]), { tint: hues.glass, frame: hues.trim, size: 0.55, posts: [1, 2, 3, 4, 5] });
     edge(b, rows.map((row) => v(0, row[0].y + 0.1, row[0].z)), 0.4, hues.second);
   },
+  ...LEGEND_COCKPITS,
+  ...WARPLANE_COCKPITS,
 ];
 
 /** Dónde va la cabina: el sitio elegido, dentro de lo que deja el casco. */

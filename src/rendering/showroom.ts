@@ -59,6 +59,15 @@ const FLOOR = 20;
 /** Los retratos: de tres cuartos, por delante y por detrás. */
 export const PORTRAIT_YAW = Math.PI - 0.62;
 export const REAR_YAW = 0.62;
+/** Encuadre de un retrato. */
+export interface Shot {
+  /** Hacia dónde mira la nave: lo normal es de tres cuartos y de frente. */
+  readonly yaw?: number;
+  /** Cuánto se acerca. */
+  readonly zoom?: number;
+  /** A qué parte se apunta: su altura, y lo lejos que cae del centro hacia la popa. Sin ella, la nave entera. */
+  readonly aim?: readonly [up: number, along: number];
+}
 const THUMB = { width: 288, height: 180, fov: 17 } as const;
 const PILLARS = 26;
 const WHITE = new THREE.Color(1, 1, 1);
@@ -307,8 +316,8 @@ void main() {
     return most;
   }
 
-  /** Retrato de una nave, sobre fondo transparente. @param yaw hacia dónde mira: lo normal es de tres cuartos y de frente; @param zoom cuánto se acerca */
-  portrait(ship: number, livery = 0, { yaw = PORTRAIT_YAW, zoom = 1 }: { readonly yaw?: number; readonly zoom?: number } = {}): HTMLCanvasElement {
+  /** Retrato de una nave, sobre fondo transparente. */
+  portrait(ship: number, livery = 0, { yaw = PORTRAIT_YAW, zoom = 1, aim }: Shot = {}): HTMLCanvasElement {
     const { renderer, scene, camera, model, spots: [pos] } = this, { width, height, fov } = THUMB, picture = document.createElement('canvas'), look = { ship, livery };
     picture.width = width;
     picture.height = height;
@@ -324,10 +333,12 @@ void main() {
     camera.aspect = width / height;
     camera.fov = (fov * reach) / zoom;
     camera.position.set(pos.x, pos.y + 105, pos.z + 212);
-    camera.lookAt(pos.x, pos.y + 1, pos.z);
+    const [up, along] = aim ?? [1, 0], [dx, dz] = [Math.sin(yaw) * along, Math.cos(yaw) * along];
+    if (aim) camera.position.set(pos.x + dx, pos.y + up + 105, pos.z + dz + 212);
+    camera.lookAt(pos.x + dx, pos.y + up, pos.z + dz);
     camera.updateProjectionMatrix();
     // De cerca, una nave alta o ancha se saldría del retrato: se aleja hasta que quepa entera.
-    const spill = zoom > 1 ? this.spill() / 0.97 : 0;
+    const spill = zoom > 1 && !aim ? this.spill() / 0.97 : 0;
     if (spill > 1) {
       camera.fov = 2 * Math.atan(Math.tan((camera.fov * Math.PI) / 360) * spill) * (180 / Math.PI);
       camera.updateProjectionMatrix();

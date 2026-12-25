@@ -27,6 +27,54 @@ const BELLY_GAP = 0.4;
 /** Parte de la subida a partir de la que las luces dejan de parpadear. */
 const LAMPS_STEADY = 0.62;
 
+/** Acabados de la pintura, en el orden de FINISHES (shipyard/catalogue.ts): 1 mate, 2 metalizado, 3 cromado, 4 perlado y 5 gastado. */
+const FINISH_NOISE = `
+float grain( vec2 p ) { return fract( sin( dot( floor( p ), vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
+float smudge( vec2 p ) {
+  vec2 f = fract( p );
+  f = f * f * ( 3.0 - 2.0 * f );
+  return mix( mix( grain( p ), grain( p + vec2( 1.0, 0.0 ) ), f.x ), mix( grain( p + vec2( 0.0, 1.0 ) ), grain( p + vec2( 1.0, 1.0 ) ), f.x ), f.y );
+}`;
+const FINISH_LOOK = `
+  int coat = int( floor( vColor.a + 0.5 ) ) - 1;
+  vec3 mirror = vec3( 1.0 );
+  float gleam = 1.0;
+  if ( coat > 0 ) {
+    vec3 gaze = normalize( vViewPosition ), paint = diffuseColor.rgb;
+    float facing = abs( dot( normal, gaze ) );
+    if ( coat == 1 ) {
+      specularStrength *= 0.1;
+      mirror = vec3( 0.05 );
+    } else if ( coat == 2 ) {
+      // Laca con limaduras: clara de frente, honda de canto, y con el brillo de su color.
+      float flake = grain( vMapUv * 900.0 );
+      diffuseColor.rgb *= mix( 0.42, 1.12, facing * facing ) * ( 0.86 + 0.28 * flake );
+      mirror = mix( vec3( 0.5 ), paint * 3.0, 0.7 );
+      gleam = 2.2;
+    } else if ( coat == 3 ) {
+      // Espejo teñido: el horizonte se lee en la propia pieza, aunque aún no haya ciudad que reflejar.
+      vec3 bounce = reflect( - gaze, normal );
+      float up = dot( bounce, viewMatrix[ 1 ].xyz );
+      float sky = up < 0.0 ? mix( 0.05, 0.42, smoothstep( -0.05, -0.9, up ) ) : mix( 1.5, 0.3, smoothstep( 0.02, 0.75, up ) );
+      vec3 plate = mix( paint, vec3( dot( paint, vec3( 0.3, 0.6, 0.1 ) ) ), 0.12 ) + 0.03;
+      diffuseColor.rgb = plate * sky;
+      mirror = plate * 2.6 + 0.2;
+      gleam = 3.0;
+    } else if ( coat == 4 ) {
+      // Nácar: de canto se va hacia el color de al lado.
+      float shift = pow( 1.0 - facing, 1.4 );
+      diffuseColor.rgb = mix( paint, mix( paint.brg, vec3( 0.55, 0.7, 1.0 ), 0.3 ), 0.85 * shift ) + 0.05 * shift;
+      mirror = mix( vec3( 1.0 ), vec3( 0.8, 1.0, 1.3 ), shift );
+      gleam = 1.7;
+    } else {
+      // Años de carreras: desconchones que enseñan la chapa, y roña en lo demás.
+      float dirt = smudge( vMapUv * 9.0 ) * 0.6 + smudge( vMapUv * 31.0 ) * 0.4, chip = smoothstep( 0.66, 0.74, smudge( vMapUv * 15.0 + 7.0 ) * 0.5 + smudge( vMapUv * 41.0 ) * 0.3 + smudge( vMapUv * 97.0 ) * 0.2 );
+      diffuseColor.rgb = mix( paint * mix( 0.55, 0.95, dirt ), mix( vec3( 0.16, 0.09, 0.05 ), vec3( 0.3, 0.31, 0.34 ), smudge( vMapUv * 23.0 ) ), chip );
+      specularStrength *= 0.3;
+      mirror = vec3( 0.18 );
+    }
+  }`;
+
 // Compartidos por todas las naves.
 const PLATING = hullTexture();
 /** @param lamps brillo de las luces propias de la nave, de 0 a 1 */
@@ -34,16 +82,17 @@ export function hullMaterial(lamps = 1): THREE.MeshPhongMaterial {
   const material = new THREE.MeshPhongMaterial({
     vertexColors: true, flatShading: true, side: THREE.DoubleSide, specular: 0x8899bb, shininess: 45, map: PLATING, specularMap: PLATING,
   });
-  // El cuarto componente del color baja de 1 en las piezas que brillan con luz propia.
+  // El cuarto componente del color baja de 1 en las piezas que brillan con luz propia, y pasa de ahí en las que tienen otro acabado.
   material.onBeforeCompile = (shader) => {
     settleDepth(shader);
     shader.uniforms.lamps = { value: lamps };
     // Apagada, la pieza sigue siendo una lente de color oscuro.
     shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', 'uniform float lamps;\nvoid main() {')
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor.rgb * ( 1.0 - vColor.a ) * lamps;');
+      .replace('void main() {', `uniform float lamps;${FINISH_NOISE}\nvoid main() {`)
+      .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += vColor.rgb * max( 0.0, 1.0 - vColor.a ) * lamps;${FINISH_LOOK}`)
+      .replace('#include <lights_phong_fragment>', '#include <lights_phong_fragment>\n  material.specularColor *= mix( vec3( 1.0 ), mirror, 0.6 ) * gleam;');
   };
-  reflective(material, 0.55, 1, 0.22);
+  reflective(material, 0.55, 1, 0.22, 'mirror');
   return material;
 }
 export const HULL_MATERIAL = hullMaterial();
@@ -65,7 +114,7 @@ export function wreckMaterial(): WreckMaterial {
     shader.fragmentShader = shader.fragmentShader
       .replace('void main() {', 'uniform float embers;\nuniform float fire;\nvoid main() {')
       .replace('#include <emissivemap_fragment>', `
-        totalEmissiveRadiance += vColor.rgb * ( 1.0 - vColor.a ) * ( 0.75 + 0.25 * sin( embers * 5.0 + vViewPosition.x * 0.4 + vViewPosition.y * 0.3 ) );
+        totalEmissiveRadiance += vColor.rgb * max( 0.0, 1.0 - vColor.a ) * ( 0.75 + 0.25 * sin( embers * 5.0 + vViewPosition.x * 0.4 + vViewPosition.y * 0.3 ) );
         float flicker = 0.8 + 0.2 * sin( embers * 23.0 ) * sin( embers * 17.0 + 1.0 );
         totalEmissiveRadiance += vec3( 1.0, 0.42, 0.1 ) * fire * flicker * ( 0.12 + 0.88 * abs( normal.y ) ) * ( 0.1 + 1.6 * diffuseColor.rgb );`);
   };

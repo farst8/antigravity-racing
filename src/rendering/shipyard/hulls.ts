@@ -8,8 +8,11 @@ import type { Panel } from '../ships/parts';
 import { frame as edge, patch, rivets, seam, shade } from '../ships/parts';
 import type { ShipBuilder } from '../ships/shipBuilder';
 import { v } from '../ships/shipBuilder';
+import { hoop, plates } from './fittings';
 import type { Hues, Ring, Station } from './frame';
 import { COAL, LIFT, boxy, cell, dark, dome, Frame, hullDark, lens, metal, metalDark, round, soft, tub } from './frame';
+import { LEGEND_HULLS } from './legends/hulls';
+import { WARPLANE_HULLS } from './warplanes/bodies';
 
 type Row = readonly [z: number, w: number, top: number, side: number, bottom: number];
 
@@ -26,16 +29,6 @@ export interface HullForm {
   /** Lo que solo lleva este casco. */
   readonly dress: (b: ShipBuilder, rows: readonly (readonly Vec3[])[], hues: Hues, form: Frame) => void;
 }
-
-/** Rejilla de aire en la última plancha de una tira y juntas en las demás: lo que lleva cualquier casco. */
-function plates(b: ShipBuilder, rows: readonly (readonly Vec3[])[], strips: readonly number[], hues: Hues): void {
-  const last = rows.length - 2;
-  for (const k of strips) for (let i = 0; i <= last; i++) seam(b, cell(rows, i, k), [0.06, 0.1, 0.94, 0.9], 0.24, i % 2 ? hues.deep : hues.low, LIFT.line);
-  slats(b, cell(rows, last, strips[strips.length - 1]), [0.3, 0.24, 0.82, 0.76], 5);
-}
-
-/** Aro que abraza el casco en una de sus secciones. */
-const hoop = (b: ShipBuilder, row: readonly Vec3[], size: number, color: number, upTo = 4): void => edge(b, row.slice(0, upTo + 1), size, color);
 
 export const HULLS: readonly HullForm[] = [
   { // Dardo.
@@ -158,6 +151,8 @@ export const HULLS: readonly HullForm[] = [
       for (const i of [2, 3]) slats(b, cell(rows, i, 3), [0.24, 0.24, 0.76, 0.66], 5);
     },
   },
+  ...LEGEND_HULLS,
+  ...WARPLANE_HULLS,
 ];
 
 /** Las medidas de los cascos están tomadas algo cortas: con esto, una nave normal mide lo que las de serie. */

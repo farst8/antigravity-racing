@@ -1,6 +1,8 @@
 import { clamp } from '../math/vec3';
-import { PAD, PIT, SECTIONS } from '../generator/blueprint';
+import { SECTIONS } from '../generator/blueprint';
 import { FALL, RUN } from '../generator/layout';
+import { PAD, PIT } from '../generator/supplies';
+import { aimLeap, sightings } from '../track/leapAim';
 import type { Track } from '../track/track';
 import { createFrame } from '../track/track';
 import type { Compiled, Route } from './compile';
@@ -114,10 +116,36 @@ function newPiece(kind: PieceKind, spot: Spot): Piece {
 }
 
 const ITEMS: Readonly<Record<ItemKind, Omit<Item, keyof Spot | 'kind'>>> = {
-  boost: { length: PAD.length, lateral: 0, half: PAD.halfWidth }, energy: { length: 3000, lateral: LIMITS.lateral[1], half: PIT.halfWidth },
+  boost: { length: PAD.length, lateral: 0, half: PAD.halfWidth }, leap: { length: LIMITS.leap[0], lateral: 0, half: 130 }, energy: { length: 3000, lateral: LIMITS.lateral[1], half: PIT.halfWidth },
   ice: { length: 1600, lateral: 0, half: 160 }, mud: { length: 1000, lateral: 0, half: 130 },
 };
 export const newItem = (kind: ItemKind, spot: Spot): Item => ({ kind, ...ITEMS[kind], ...spot });
+
+/** Semiancho de una banda de salto que deja sitio para rodearla, respecto al de la calzada, y lo más que mide sola. */
+const BAND_SHARE = 0.42, BAND_HALF = 170, BAND_EDGE = 14;
+/** Hasta dónde se busca un atajo para una banda nueva, de lo que hay cogido en adelante. */
+const BAND_SEARCH = 14000;
+/** Sitios en los que se prueba volando, de los que parecen valer. */
+const BAND_TRIES = 6;
+
+/**
+ * Sitio para una banda de salto: el primero, a partir de `near`, desde el que se llega volando a un tramo de más adelante, y el lado de la
+ * calzada en el que tiene que ir. @param reach hasta dónde se busca, hacia atrás si es negativo; con 0, solo se mira qué lado vale
+ * @returns nada si no hay ninguno
+ */
+export function findShortcut({ route, halfAt }: Compiled, track: Track, near: number, reach = BAND_SEARCH): { readonly d: number; readonly lateral: number; readonly half: number } | null {
+  let tried = 0;
+  for (let away = 0; away <= Math.min(Math.abs(reach), route.total) && tried < BAND_TRIES; away += SEARCH) {
+    const d = route.wrap(near + away * (Math.sign(reach) || 1)), wide = halfAt(d), half = Math.min(BAND_HALF, wide * BAND_SHARE), lateral = wide - half - BAND_EDGE;
+    for (const side of [1, -1]) {
+      const pad = { start: track.fromPlan(d / route.total), length: LIMITS.leap[0], lateral: side * lateral, halfWidth: half, landing: null }, found = sightings(track, pad);
+      if (found.length === 0) continue;
+      tried++;
+      if (aimLeap(track, pad, found)) return { d, lateral: side * lateral, half };
+    }
+  }
+  return null;
+}
 
 /** Deja cada valor dentro de lo que se admite. Los sitios, de una esquina que exista. */
 export function tidy(sketch: Sketch): void {

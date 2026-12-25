@@ -294,9 +294,9 @@ export function lettering(b: ShipBuilder, text: string, origin: Vec3, right: Vec
  * Marca pintada sobre una plancha, centrada en (u, w): dorsal si son cifras, rótulo si son letras. `reading` es el sentido de
  * lectura en el costado derecho y `size`, un cuarto del alto. El otro costado lleva la suya, legible también desde fuera.
  */
-export function mark(b: ShipBuilder, text: string, panel: Panel, [u, w]: readonly [number, number], reading: Vec3, size: number, color: number, sides: readonly number[] = [1, -1]): void {
+export function mark(b: ShipBuilder, text: string, panel: Panel, [u, w]: readonly [number, number], reading: Vec3, size: number, color: number, sides: readonly number[] = [1, -1], lift = 0.26): void {
   for (const side of sides) {
-    const own = panel.map((p) => v(p.x * side, p.y, p.z)) as unknown as Panel, at = onPanel(own, u, w, 0.26);
+    const own = panel.map((p) => v(p.x * side, p.y, p.z)) as unknown as Panel, at = onPanel(own, u, w, lift);
     const normal = new Vec3().subVectors(onPanel(own, u, w, 1), onPanel(own, u, w)).normalize();
     const right = side > 0 ? new Vec3().copy(reading) : v(reading.x, -reading.y, -reading.z);
     right.addScaled(normal, -right.dot(normal)).normalize();

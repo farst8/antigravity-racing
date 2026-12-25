@@ -279,12 +279,12 @@ export function createTrackView(track: Track, name: string, theme: Theme, landma
   group.add(createGroundView(track, theme.place !== 'glacier'));
   buildLandmarks(track, landmarks, group);
   buildSigns(track, group);
-  buildStart(track, course, theme.place === 'arena' ? '30 SHIPS  ·  LAST ONE STANDING' : `START  ·  30 SHIPS  ·  ${laps} LAPS`, group);
+  buildStart(track, course, theme.place === 'arena' ? '30 SHIPS  ·  LAST ONE STANDING' : `START  ·  ${laps} LAPS`, group);
   if (landmarks.some(({ kind }) => kind === 'ring')) group.add(createRingGates(track, landmarks, track.ground));
   // En el cañón y en Death Race la sostiene su propia estructura (trestle.ts, killBox.ts).
   else if (theme.place !== 'canyon' && theme.place !== 'arena') buildPillars(track, theme, track.ground, group);
   const detail = createTrackDetail(track, course, theme, landmarks);
-  const parts = [detail, createLightTunnels(track), createLoopFrames(track, landmarks, track.ground, theme.place === 'canyon' ? COASTER_LOOP : NEON_LOOP), createJumpRamps(track), createLeapBands(track), createMinesView(track)];
+  const parts = [detail, createLightTunnels(track, theme.tunnel), createLoopFrames(track, landmarks, track.ground, theme.place === 'canyon' ? COASTER_LOOP : NEON_LOOP), createJumpRamps(track), createLeapBands(track), createMinesView(track)];
   for (const part of parts) group.add(part.group);
   return { group, surface, animate: (seconds) => { for (const part of parts) part.animate(seconds); } };
 }

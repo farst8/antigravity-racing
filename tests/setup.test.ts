@@ -4,6 +4,7 @@ import { SPARES } from '../src/game/championship';
 import { findCourse, trackOf } from '../src/game/courses';
 import type { Cup, CupKind } from '../src/game/cups';
 import { CUPS, cupKinds, kindOf, labelOf, newCup, previewCup } from '../src/game/cups';
+import { idOf } from '../src/game/generatedCourses';
 import type { Pilot, Settings } from '../src/game/settings';
 import { loadSettings } from '../src/game/settings';
 import { keepEngines, recallEngines } from '../src/game/tunes';
@@ -102,12 +103,12 @@ describe('elección de copa', () => {
     for (const kind of ['titan', 'spade', 'wild', 'own'] as const) expect(kindOf(newCup(kind, random))).toBe(kind);
   });
 
-  it('las cuatro generadas de la Spade Cup son siempre las mismas', () => {
+  it('los códigos que se han usado en una copa siguen dando las mismas pistas', () => {
     // Si esto falla es que ha cambiado el generador, y con él las pistas de todos los códigos.
-    const courses = CUPS[1].courses.map((id) => findCourse(id));
-    expect(courses.map(({ name }) => name)).toEqual(['Midnight Metro', 'Cherry Gate', 'Sundown Switchback', 'Winter Tundra', 'Nimbus Arc', 'Catapult Bay']);
-    expect(courses.slice(1, 5).map((course) => Math.round(trackOf(course).length / 1000))).toEqual([77, 105, 97, 107]);
-    expect(new Set(courses.map(({ theme }) => theme)).size).toBe(6);
+    const courses = ['IXEEC4WF', 'QYIJSLZV', '7CNWYHLM', 'NB3W8NXV'].map((code) => findCourse(idOf(code)));
+    expect(courses.map(({ name }) => name)).toEqual(['Cherry Gate', 'Sundown Switchback', 'Winter Tundra', 'Nimbus Arc']);
+    expect(courses.map((course) => Math.round(trackOf(course).length / 1000))).toEqual([77, 105, 97, 107]);
+    expect(CUPS.map(({ courses: ids }) => new Set(ids.map((id) => findCourse(id).theme)).size)).toEqual([6, 6]);
   });
 
   it('se recorre con el mando: copa, rivales, empezar y volver', () => {

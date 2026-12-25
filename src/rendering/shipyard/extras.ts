@@ -8,6 +8,8 @@ import { v } from '../ships/shipBuilder';
 import { seatOf } from './cockpits';
 import type { Works } from './frame';
 import { COAL, LIFT, metal, metalDark, white } from './frame';
+import { LEGEND_EXTRAS } from './legends/extras';
+import { WARPLANE_EXTRAS } from './warplanes/power';
 
 /** Lo que se añade a una nave ya montada. Devuelve el arco eléctrico, si lo lleva. */
 export const EXTRA_BUILDERS: ReadonlyArray<(works: Works) => EnergyArc | void> = [
@@ -91,4 +93,6 @@ export const EXTRA_BUILDERS: ReadonlyArray<(works: Works) => EnergyArc | void> =
     b.lamp(x, y + 0.4, z - 2.5, 2.4, 1.4, 0.4, 0xfff4d8);
     for (let i = 0; i < 7; i++) { const p = frame.flank(frame.along(0.14 + i * 0.12)); b.lamp(p.x + 0.1, p.y - 0.5, p.z, 0.6, 0.45, 3.4, i % 2 ? 0x5df2ff : 0x8af6ff); }
   },
+  ...LEGEND_EXTRAS,
+  ...WARPLANE_EXTRAS,
 ];

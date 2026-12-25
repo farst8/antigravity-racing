@@ -1,11 +1,11 @@
-import { CODE_LENGTH, SYMBOLS, cleanCode, isCode } from '../generator/courseCode';
+import { CODE_LENGTH, LONGEST_CODE, SYMBOLS, cleanCode, isCode } from '../generator/courseCode';
 import type { Buttons } from '../input/inputManager';
 import { byTouch } from './touchMode';
 import { typeBox } from './typeBox';
 
 /** Qué códigos se escriben: cuántas letras tienen y cómo se limpia lo que se teclea o se pega. */
-export interface CodeShape { readonly length: number; readonly clean: (text: string) => string; readonly whole: (text: string) => boolean }
-const COURSE_CODE: CodeShape = { length: CODE_LENGTH, clean: cleanCode, whole: isCode };
+export interface CodeShape { readonly length: number; /** Los hay más cortos: con cuántas letras ya puede estar entero. */ readonly least?: number; readonly clean: (text: string) => string; readonly whole: (text: string) => boolean }
+const COURSE_CODE: CodeShape = { length: LONGEST_CODE, least: CODE_LENGTH, clean: cleanCode, whole: isCode };
 
 export interface CodeEntryActions {
   /** Está entero. */
@@ -56,9 +56,9 @@ export class CodeEntry {
   /** Con el dedo hay que abrirlo en el mismo instante en que se toca algo: si no, no sale el teclado del teléfono. */
   open(): void {
     if (byTouch()) {
-      const { shape: { clean, whole, length }, actions } = this;
+      const { shape: { clean, whole, length, least = length }, actions } = this;
       typeBox({
-        title: `${length} letters and numbers`, value: '', code: true, clean: (text) => clean(text).slice(0, length), valid: whole, cancel: actions.cancel,
+        title: `${least < length ? `${least} or ${length}` : length} letters and numbers`, value: '', code: true, clean: (text) => clean(text).slice(0, length), valid: whole, cancel: actions.cancel,
         done: (code) => { this.letters = [...code]; this.finish(); },
       });
       return;
@@ -126,8 +126,15 @@ export class CodeEntry {
 
   private turn(direction: number): void {
     this.fresh = false;
-    const now = SYMBOLS.indexOf(this.letters[this.at] || (direction > 0 ? SYMBOLS[SYMBOLS.length - 1] : SYMBOLS[1]));
-    this.letters[this.at] = SYMBOLS[(now + direction + SYMBOLS.length) % SYMBOLS.length];
+    const { shape: { length, least = length }, letters, at } = this;
+    if (at >= least) {
+      // Estas también se pueden dejar en blanco.
+      const all = ['', ...SYMBOLS];
+      letters[at] = all[(all.indexOf(letters[at] ?? '') + direction + all.length) % all.length];
+    } else {
+      const now = SYMBOLS.indexOf(letters[at] || (direction > 0 ? SYMBOLS[SYMBOLS.length - 1] : SYMBOLS[1]));
+      letters[at] = SYMBOLS[(now + direction + SYMBOLS.length) % SYMBOLS.length];
+    }
     this.actions.sound('move');
     this.refresh();
   }
@@ -135,9 +142,9 @@ export class CodeEntry {
   private get text(): string { return Array.from({ length: this.shape.length }, (_, i) => this.letters[i] ?? '').join(''); }
 
   private finish(): void {
-    const { text } = this;
+    const { text, shape: { length, least = length } } = this;
     if (!this.shape.whole(text)) {
-      if (text.length === this.shape.length) this.actions.wrong?.();
+      if (text.length >= least) this.actions.wrong?.();
       return;
     }
     this.at = -1;
@@ -153,10 +160,16 @@ export class CodeEntry {
   }
 
   private refresh(): void {
+    const { shape: { length, least = length } } = this;
     this.element.classList.toggle('editing', this.editing);
+    this.element.classList.toggle('long', least < length && (this.editing || this.letters.length > least));
     this.slots.forEach((slot, i) => {
       slot.textContent = this.letters[i] || '·';
       slot.classList.toggle('lit', i === this.at);
+      // Las casillas que no hacen falta para un código corto solo se ven al escribir, y más tenues.
+      const spare = i >= least && !this.letters[i];
+      slot.hidden = spare && !this.editing;
+      slot.classList.toggle('spare', spare);
     });
   }
 }

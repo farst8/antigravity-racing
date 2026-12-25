@@ -4,7 +4,8 @@ import { cleanName } from '../editor/sketchFile';
 import { Workbench } from '../editor/workbench';
 import { NEONS, SETTINGS, TRAIT_NAMES, nameFor } from '../game/generatedCourses';
 import { MUSIC_NAMES, findOwn, keepOwn, ownSpec, sweepMarks } from '../game/ownCourses';
-import { PLACES } from '../generator/traits';
+import type { TraitKey, Traits } from '../generator/traits';
+import { PLACES, TRAITS } from '../generator/traits';
 import type { Controller } from '../input/inputManager';
 import type { RaceTheme } from '../audio/localAudio';
 import type { Model } from './courseArt';
@@ -23,6 +24,8 @@ export interface EditorActions {
   /** A dar una vuelta de prueba. @param from desde dónde, sobre la pista */
   readonly tryOut: (id: string, from: number) => void;
   readonly back: () => void;
+  /** La nave con la que se prueba: cómo se llama, la siguiente o la anterior, y elegirla en la rejilla. */
+  readonly ship: { readonly name: () => string; readonly step: (direction: number) => void; readonly pick: () => void };
   readonly sound: (sound: 'move' | 'accept') => void;
 }
 
@@ -31,7 +34,7 @@ const TOOLS: ReadonlyArray<{ readonly tool: Tool; readonly name: string; readonl
   { tool: 'heights', name: 'Heights', one: 'Point', hint: 'Drag the points of the strip below: up and down, or along the lap' },
   { tool: 'widths', name: 'Width', one: 'Point', hint: 'Drag the points of the strip below: up and down, or along the lap' },
   { tool: 'pieces', name: 'Pieces', one: 'Piece', hint: 'Drag a piece along the road, or double-click where you want a new one' },
-  { tool: 'items', name: 'Boosts and ground', one: 'Item', hint: 'Drag along and across the road, or double-click where you want a new one' },
+  { tool: 'items', name: 'Boosts and leaps', one: 'Item', hint: 'Drag along and across the road, or double-click where you want a new one' },
   { tool: 'course', name: 'The whole course', one: '', hint: 'Drag the diamond to move the start line' },
 ];
 /** Lo que se avanza por la pista con cada toque, en unidades. */
@@ -52,6 +55,7 @@ const DEGREE = Math.PI / 180, BANK_STEP = 3 * DEGREE;
 const metres = (units: number): string => `${Math.round(units / 10)} m`;
 const kilometres = (units: number): string => `${(units / UNITS_PER_KM).toFixed(2)} km`;
 const degrees = (angle: number): string => `${Math.round(angle / DEGREE)}°`;
+const nameOf = (key: TraitKey, value: unknown): string => TRAIT_NAMES[key].values[(TRAITS[key] as readonly unknown[]).indexOf(value)];
 const cycled = <T>(list: readonly T[], now: T, direction: number): T => list[(list.indexOf(now) + direction + list.length) % list.length];
 
 /** El editor de pistas: la planta y el perfil, donde todo se coge y se arrastra, y a la izquierda los valores de lo que hay cogido. Guarda solo. */
@@ -81,6 +85,10 @@ export class EditorScreen {
   private unsaved = false;
   /** El navegador no deja guardar. */
   private failed = false;
+  /** Se ha buscado otro atajo para la banda de salto y no lo hay. */
+  private lost = -1;
+  /** Cómo se han repartido los turbos y la energía por toda la vuelta; nulo si están puestos a mano. */
+  private spread: { pads: Traits['pads'] | null; chain: Traits['chain']; width: Traits['pitWidth'] | null } = { pads: null, chain: 'mixed', width: null };
 
   constructor(container: HTMLElement, private readonly actions: EditorActions) {
     this.entry = new LineEntry({ title: 'Name of the course', clean: cleanName, done: (name) => this.set('', (sketch) => { sketch.name = name; }), changed: () => { if (!this.root.hidden) this.refresh(); } });
@@ -103,6 +111,7 @@ export class EditorScreen {
     this.id = id;
     this.bench = new Workbench(own.sketch);
     this.unsaved = this.failed = false;
+    this.spread = { pads: null, chain: 'mixed', width: null };
     if (!this.menus) {
       this.menus = Object.fromEntries(TOOLS.map(({ tool }) => [tool, new Menu(this.rowsOf(tool).map((row): MenuRow => ({ ...row, hidden: () => this.tool !== tool || (row.hidden?.() ?? false) })), this.actions.sound)])) as Record<Tool, Menu>;
       this.list.append(...Object.values(this.menus).map(({ element }) => element));
@@ -114,14 +123,19 @@ export class EditorScreen {
     return true;
   }
 
+  /** Vuelve de otra pantalla, tal como estaba. */
+  reopen(): void {
+    this.root.hidden = false;
+    this.show();
+  }
+
   /** El número de la pista abierta. */
   get course(): string { return this.id; }
 
   /** Vuelve de la prueba, y coge lo que haya más cerca de donde se dejó la nave. */
   resume(s: number): void {
-    this.root.hidden = false;
     if (this.tool !== 'course') this.bench.turnTo(this.tool, this.bench.markAt(s).d);
-    this.show();
+    this.reopen();
   }
 
   close(): void {
@@ -256,6 +270,7 @@ export class EditorScreen {
   private travel(direction: number): void {
     if (!(direction < 0 ? this.bench.undo() : this.bench.redo())) return;
     this.unsaved = true;
+    this.spread = { pads: null, chain: 'mixed', width: null };
     this.shape = buildModel(this.bench.track);
     this.actions.sound('move');
     this.refresh();
@@ -371,6 +386,7 @@ export class EditorScreen {
     const first: MenuRow = { label: 'Editing', value: () => TOOLS.find((entry) => entry.tool === tool)!.name, change: (d) => this.turnTo(cycled(TOOLS.map((entry) => entry.tool), tool, d)) };
     const last: MenuRow[] = [
       { label: 'Test drive', accept: () => this.tryOut(), note: () => 'Starts a little before what you are editing' },
+      { label: 'Ship', value: this.actions.ship.name, change: (d) => { this.actions.ship.step(d); this.menus[tool].refresh(); }, accept: () => this.actions.ship.pick() },
       { label: 'Undo', accept: () => this.travel(-1), hidden: () => !this.bench.undoable },
       { label: 'Done', accept: () => this.leave() },
     ];
@@ -381,7 +397,7 @@ export class EditorScreen {
     const place: MenuRow = { label: 'Distance from start', hidden: none, value: () => kilometres(this.bench.place), change: (d) => { this.bench.moveTo(this.bench.place + d * STRIDE); this.show(); } };
     const drop = (label: string, hidden = none): MenuRow => ({ label, hidden, accept: () => this.remove() });
     switch (tool) {
-      case 'corners': return [first, pick, ...this.cornerRows(), last[0], last[1], last[2]];
+      case 'corners': return [first, pick, ...this.cornerRows(), ...last];
       case 'heights': return [
         first, pick, this.number('Height', LIMITS.y, 50, metres, ({ heights }, i) => heights[i].y, ({ heights }, i, y) => { heights[i].y = y; }), place,
         { label: 'Add a point', accept: () => this.add() }, drop('Remove this point'),
@@ -396,8 +412,13 @@ export class EditorScreen {
       case 'items': return [
         first, pick, place,
         this.number('Across the road', LIMITS.lateral, 40, (lateral) => (Math.abs(lateral) < 5 ? 'Middle' : `${metres(Math.abs(lateral))} ${lateral > 0 ? 'left' : 'right'}`), ({ items }, i) => items[i].lateral, ({ items }, i, lateral) => { items[i].lateral = lateral; }, undefined, -1),
-        this.number('Length', () => lengthRange(this.item.kind) ?? [0, 0], 100, metres, ({ items }, i) => items[i].length, ({ items }, i, length) => { items[i].length = length; }, () => this.item.kind === 'boost'),
+        this.number('Length', () => lengthRange(this.item.kind) ?? [0, 0], 100, metres, ({ items }, i) => items[i].length, ({ items }, i, length) => { items[i].length = length; }, () => this.item.kind === 'boost' || this.item.kind === 'leap'),
         this.number('Width', LIMITS.spot, 10, (half) => metres(half * 2), ({ items }, i) => items[i].half, ({ items }, i, half) => { items[i].half = half; }),
+        {
+          label: 'Shortcut', hidden: () => this.bench.index < 0 || this.item.kind !== 'leap', accept: () => this.cut(1), change: (d) => this.cut(d),
+          value: () => { const landing = this.bench.leapOf(this.bench.index)?.landing; return !this.bench.settled ? 'Checking…' : !landing ? 'None' : landing.most ? `${landing.kmh} to ${landing.most} km/h` : `From ${landing.kmh} km/h`; },
+          note: () => (this.lost === this.bench.place ? 'No corner here can be cut in the air' : 'Moves it to the next corner you can cut'),
+        },
         { label: 'Add', value: () => NAMES[this.newItem], change: (d) => { this.newItem = cycled(ITEM_KINDS, this.newItem, d); }, accept: () => this.add() }, drop('Remove this one'), ...last,
       ];
       default: return [first, ...this.courseRows(), ...last];
@@ -476,8 +497,33 @@ export class EditorScreen {
       { label: 'Music', value: () => MUSIC_NAMES[sketch().music], change: (d) => this.set('music', (s) => { s.music = cycled(music, s.music, d); }) },
       { label: 'Colour', value: () => `${NEONS.findIndex((neon) => neon === sketch().neon) + 1} of ${NEONS.length}`, chip: () => hex(sketch().neon), change: (d) => this.set('neon', (s) => { s.neon = cycled<number>(NEONS, s.neon, d); }) },
       { label: 'Banking', value: () => degrees(sketch().bank), change: (d) => this.set('bank', (s) => { s.bank = Workbench.nudge(s.bank, d, BANK_STEP, LIMITS.bank); }) },
+      {
+        label: 'Boost pads', value: () => { const count = sketch().items.filter(({ kind }) => kind === 'boost').length, { pads } = this.spread; return pads ? `${nameOf('pads', pads)}: ${count}` : String(count); },
+        note: () => 'Lays them all again. Undo brings yours back', change: (d) => this.layBoosts(cycled(TRAITS.pads, this.spread.pads ?? 'normal', this.spread.pads ? d : 0), this.spread.chain),
+      },
+      { label: 'Boost chains', value: () => nameOf('chain', this.spread.chain), hidden: () => this.spread.pads === null || this.spread.pads === 'none', change: (d) => this.layBoosts(this.spread.pads ?? 'normal', cycled(TRAITS.chain, this.spread.chain, d)) },
+      { label: 'Energy zones', value: () => String(this.bench.zones), change: (d) => this.layEnergy(Workbench.nudge(this.bench.zones, d, 1, [1, 5]), this.spread.width ?? 'normal') },
+      { label: 'Energy width', value: () => (this.spread.width ? nameOf('pitWidth', this.spread.width) : 'As it is'), hidden: () => this.bench.zones === 0, change: (d) => this.layEnergy(this.bench.zones, cycled(TRAITS.pitWidth, this.spread.width ?? 'normal', this.spread.width ? d : 0)) },
       { label: 'Move the start line', value: () => '', change: (d) => { this.bench.moveStart(d * STRIDE); this.refresh(); } },
     ];
+  }
+
+  /** Lleva la banda de salto que hay cogida a la siguiente curva que se pueda atajar, o a la anterior. */
+  private cut(direction: number): void {
+    this.lost = this.bench.aim(direction) ? -1 : this.bench.place;
+    this.show();
+  }
+  /** Reparte los turbos por toda la vuelta. */
+  private layBoosts(pads: Traits['pads'], chain: Traits['chain']): void {
+    Object.assign(this.spread, { pads, chain });
+    this.bench.layPads(pads, chain);
+    this.refresh();
+  }
+  /** Y las zonas de recarga. */
+  private layEnergy(zones: number, width: Traits['pitWidth']): void {
+    this.spread.width = width;
+    this.bench.layPits(zones, width);
+    this.refresh();
   }
 
   // Lo que se ve.
@@ -526,6 +572,8 @@ export class EditorScreen {
     if (done === 'rebuilt') {
       this.shape = buildModel(bench.track);
       this.unsaved = true;
+      // Los atajos de las bandas de salto no se saben hasta que se ha rehecho la pista.
+      this.menus[tool].refresh();
     } else if (done === 'tested') {
       // Se guarda cuando se deja de tocar, con la opinión de los pilotos.
       this.unsaved ||= findOwn(this.id)?.kmh !== bench.kmh;

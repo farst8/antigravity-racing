@@ -1,5 +1,6 @@
 import type { Buttons } from '../../input/inputManager';
 import type { Blueprint } from '../../shipyard/blueprint';
+import type { Shot } from '../../rendering/showroom';
 import { writeDesign } from '../../shipyard/blueprint';
 import { pointAt, reveal } from '../touchMode';
 
@@ -32,12 +33,16 @@ export interface Grid extends Choosing {
   /** Cómo quedaría; nada si es otra cosa, que se dibuja con su signo. */
   readonly sample: (i: number) => Blueprint | null;
   readonly sign?: string;
-  /** Se ve por detrás. */
-  readonly rear?: boolean;
+  /** Desde dónde se ve. */
+  readonly shot?: Shot;
+  /** Su propio dibujo, en vez de la nave. */
+  readonly picture?: (i: number) => HTMLCanvasElement;
   /** Se quitan y se ponen por separado: si está puesta. */
   readonly on?: (i: number) => boolean;
   /** Aceptar en una lleva a otro sitio: señalarla ya la elige. */
   readonly accept?: (i: number) => void;
+  /** Señalar una solo la enseña, y aceptar la pone: así se puede pasar por encima de las demás. @param i la señalada; nada al irse de la rejilla o al volver a la puesta */
+  readonly tryOn?: (i: number | null) => void;
 }
 /** Todas las opciones en fila. */
 export interface Strip extends Choosing { readonly kind: 'strip' }
@@ -47,11 +52,14 @@ export type BoardLine = Grid | Strip | Action;
 interface Cell { readonly element: HTMLButtonElement; readonly detail: HTMLElement; picture: Element | null; drawn: string }
 interface View { readonly line: BoardLine; readonly element: HTMLElement; readonly note: HTMLElement; readonly value: HTMLElement; readonly cells: readonly Cell[] }
 
-export const GRID_COLUMNS = 4;
+export const GRID_COLUMNS = 5;
 /** Las filas cortas, de medidas y letras, tienen principio y fin; las de colores dan la vuelta. */
 const WRAPS = 12;
 /** Fotogramas sin que cambie nada antes de volver a dibujar las miniaturas. */
 const CALM = 9;
+
+/** ¿Señalar no es elegir? */
+const isFree = (line: BoardLine): line is Grid => line.kind === 'grid' && Boolean(line.on ?? line.tryOn);
 
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = ''): HTMLElementTagNameMap[K] => Object.assign(document.createElement(tag), { className, textContent: text });
 
@@ -71,10 +79,16 @@ export class PickBoard {
     this.views = lines.map((line, i) => this.build(line, i));
     this.element.replaceChildren(...this.views.map(({ element }) => element));
     this.element.scrollTop = 0;
-    this.cursor = 0;
     this.at = at;
+    this.home();
     this.calm = CALM;
     this.refresh();
+  }
+
+  /** Vuelve a señalar lo que está puesto. */
+  home(): void {
+    const line = this.views[this.at]?.line;
+    this.cursor = line?.kind === 'grid' && line.tryOn ? Math.max(0, line.value()) : 0;
   }
 
   private build(line: BoardLine, i: number): View {
@@ -101,6 +115,7 @@ export class PickBoard {
       holder.append(button);
       return { element: button, detail, picture: null, drawn: '' };
     });
+    element.classList.toggle('tries', line.kind === 'grid' && line.tryOn !== undefined);
     if (line.kind === 'strip') {
       label.append(note);
       element.append(label);
@@ -117,7 +132,8 @@ export class PickBoard {
     }
     button.addEventListener('click', () => {
       this.pick(i, k);
-      if (line.kind === 'grid' && line.on) this.accept();
+      // Con el ratón o con el dedo no hace falta aceptar: lo que se toca se pone.
+      if (isFree(line) && (line.on || k !== line.value())) this.accept();
     });
   }
 
@@ -129,7 +145,7 @@ export class PickBoard {
   }
 
   private unseen(i: number): boolean { return this.views[i].line.hidden?.() ?? false; }
-  private placeIn(line: BoardLine): number { return line.kind === 'action' ? 0 : line.kind === 'grid' && line.on ? this.cursor : Math.max(0, line.value()); }
+  private placeIn(line: BoardLine): number { return line.kind === 'action' ? 0 : isFree(line) ? this.cursor : Math.max(0, line.value()); }
 
   private move(across: number): void {
     const { line, cells } = this.views[this.at], { length } = cells;
@@ -147,6 +163,11 @@ export class PickBoard {
       // La última fila puede no estar entera: se baja a la última que haya.
       if (down > 0 && Math.floor(now / GRID_COLUMNS) < Math.floor(last / GRID_COLUMNS)) return this.pick(this.at, last);
     }
+    this.pass(down);
+  }
+
+  /** A la línea de abajo (1) o a la de arriba (-1) de las que se ven. */
+  private pass(down: number): void {
     const { length } = this.views;
     for (let k = 1; k <= length; k++) {
       const i = (this.at + down * k + length * k) % length;
@@ -158,10 +179,19 @@ export class PickBoard {
 
   private focus(i: number): void {
     if (i === this.at) return;
-    this.at = i;
+    this.enter(i);
     this.sound('move');
     this.refresh();
     this.expose();
+  }
+
+  /** Pasa a otra línea. La rejilla de la que se sale enseña otra vez lo puesto, y en la que se entra es lo primero que se señala. */
+  private enter(i: number): void {
+    if (i === this.at) return;
+    const { line } = this.views[this.at];
+    if (line.kind === 'grid') line.tryOn?.(null);
+    this.at = i;
+    this.home();
   }
 
   /** Señala una de las opciones de una línea y, si señalar es elegir, la elige. */
@@ -169,9 +199,11 @@ export class PickBoard {
     const { line } = this.views[i];
     if (line.kind === 'action') return;
     const same = i === this.at && k === this.placeIn(line);
-    this.at = i;
-    if (line.kind === 'grid' && line.on) this.cursor = k;
-    else if (k !== line.value()) line.choose(k);
+    this.enter(i);
+    if (isFree(line)) {
+      this.cursor = k;
+      if (!same) line.tryOn?.(k === line.value() ? null : k);
+    } else if (k !== line.value()) line.choose(k);
     if (same) return;
     this.sound('move');
     this.refresh();
@@ -180,10 +212,15 @@ export class PickBoard {
 
   private accept(): void {
     const { line } = this.views[this.at];
+    if (line.kind === 'grid' && line.tryOn && this.cursor === line.value()) {
+      // Ya está puesta: a lo siguiente, que son sus medidas.
+      if (this.views.length > 1) this.pass(1);
+      return;
+    }
     this.sound('accept');
     if (line.kind === 'action') line.accept();
     else if (line.kind === 'grid') {
-      if (line.on) line.choose(this.cursor);
+      if (isFree(line)) line.choose(this.cursor);
       line.accept?.(line.value());
     }
   }
@@ -223,17 +260,17 @@ export class PickBoard {
   }
 
   /** Dibuja una de las miniaturas que falten o hayan cambiado, la señalada antes que ninguna. Una por fotograma, y con la mano quieta. */
-  drawNext(portrait: (plan: Blueprint, rear: boolean) => HTMLCanvasElement): void {
+  drawNext(portrait: (plan: Blueprint, shot: Shot | undefined) => HTMLCanvasElement): void {
     if (++this.calm < CALM) return;
     for (const { line, element, cells } of this.views) {
       if (line.kind !== 'grid' || element.hidden) continue;
       const first = this.placeIn(line), order = [first, ...cells.keys()];
       for (const k of order) {
-        const cell = cells[k], plan = cell && line.sample(k);
+        const cell = cells[k], plan = cell && !line.picture ? line.sample(k) : null;
         if (!cell) continue;
         const key = plan ? `${writeDesign(plan)} ${plan.name}` : 'sign';
         if (key === cell.drawn) continue;
-        const picture = plan ? portrait(plan, line.rear ?? false) : make('i', 'sign', line.sign ?? '');
+        const picture = line.picture ? line.picture(k) : plan ? portrait(plan, line.shot) : make('i', 'sign', line.sign ?? '');
         if (cell.picture) cell.picture.replaceWith(picture);
         else cell.element.prepend(picture);
         cell.picture = picture;

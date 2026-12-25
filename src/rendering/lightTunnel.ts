@@ -3,6 +3,7 @@ import { Vec3 } from '../math/vec3';
 import type { Track, TrackFrame, TrackSpan } from '../track/track';
 import { createFrame } from '../track/track';
 import { MeshBuilder, mixedMaterial } from './meshBuilder';
+import type { Theme } from './palette';
 
 /** Radio de la bóveda, y lo que deja libre a cada lado en una pista más ancha de lo normal. */
 const RADIUS = 640;
@@ -29,13 +30,13 @@ const vault = (f: TrackFrame, i: number, out: number): Vec3 => {
 const FRAGMENT = `
 uniform float time;
 uniform float reach;
+uniform vec3 hues[ 4 ];
 varying vec2 vWall;
 #include <fog_pars_fragment>
 float chance( vec2 p ) { return fract( sin( dot( p, vec2( 41.3, 289.1 ) ) ) * 43758.5453 ); }
 vec3 hue( float t ) {
-  vec3 violet = vec3( 0.27, 0.05, 0.62 ), rose = vec3( 0.86, 0.09, 0.42 ), cyan = vec3( 0.03, 0.5, 0.72 ), gold = vec3( 0.95, 0.42, 0.08 );
   t = fract( t ) * 4.0;
-  return t < 1.0 ? mix( violet, rose, t ) : t < 2.0 ? mix( rose, gold, t - 1.0 ) : t < 3.0 ? mix( gold, cyan, t - 2.0 ) : mix( cyan, violet, t - 3.0 );
+  return t < 1.0 ? mix( hues[ 0 ], hues[ 1 ], t ) : t < 2.0 ? mix( hues[ 1 ], hues[ 2 ], t - 1.0 ) : t < 3.0 ? mix( hues[ 2 ], hues[ 3 ], t - 2.0 ) : mix( hues[ 3 ], hues[ 0 ], t - 3.0 );
 }
 void main() {
   float around = vWall.x, along = vWall.y, moving = along - time * 2150.0;
@@ -66,13 +67,17 @@ void main() {
 
 export interface LightTunnel { readonly group: THREE.Group; animate(seconds: number): void }
 
-export function createLightTunnels(track: Track): LightTunnel {
-  const group = new THREE.Group(), time = { value: 0 };
-  for (const span of track.zones.tunnels) group.add(vaultMesh(track, span, time), hull(track, span));
+/** Violeta, rosa, oro y cian, en luz lineal. */
+const HUES = [new THREE.Color(0.27, 0.05, 0.62), new THREE.Color(0.86, 0.09, 0.42), new THREE.Color(0.95, 0.42, 0.08), new THREE.Color(0.03, 0.5, 0.72)] as const;
+
+/** @param colors los del tema, si tiene unos propios */
+export function createLightTunnels(track: Track, colors?: Theme['tunnel']): LightTunnel {
+  const group = new THREE.Group(), time = { value: 0 }, hues = colors?.map((c) => new THREE.Color(c)) ?? HUES;
+  for (const span of track.zones.tunnels) group.add(vaultMesh(track, span, time, hues), hull(track, span));
   return { group, animate: (seconds) => { time.value = seconds % 900; } };
 }
 
-function vaultMesh(track: Track, { start, length }: TrackSpan, time: { value: number }): THREE.Mesh {
+function vaultMesh(track: Track, { start, length }: TrackSpan, time: { value: number }, hues: readonly THREE.Color[]): THREE.Mesh {
   const steps = Math.round(length / STEP), positions: number[] = [], walls: number[] = [], index: number[] = [], f = createFrame();
   for (let k = 0; k <= steps; k++) {
     track.sample(start + (k * length) / steps, f);
@@ -91,7 +96,7 @@ function vaultMesh(track: Track, { start, length }: TrackSpan, time: { value: nu
   geometry.setIndex(index);
   const material = new THREE.ShaderMaterial({
     fog: true, side: THREE.DoubleSide,
-    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), time, reach: { value: length } },
+    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), time, reach: { value: length }, hues: { value: hues } },
     vertexShader: `
 attribute vec2 wall;
 varying vec2 vWall;

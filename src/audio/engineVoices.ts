@@ -145,6 +145,20 @@ export const YARD_VOICES: readonly EngineVoice[] = [
   { voice: part('turbina', 0.74, 1.05), body: part('turbina', 1.12, 0.55), burn: part('rugido', 1.14, 1.05), ignite: 'turboReactor', igniteRate: 0.88 },
   // La batería: cuatro pequeños que petardean.
   { voice: part('llama', 1.06, 1), body: part('impulso', 1.3, 0.65), burn: part('llama', 1.38, 1.05), ignite: 'turboCaza', igniteRate: 1.16 },
+  // El cohete lunar: cuatro truenos a la vez.
+  { voice: part('trueno', 0.74, 1.15), body: part('trueno', 1.06, 0.7), burn: part('rugido', 0.62, 1.15), ignite: 'turboPesado', igniteRate: 0.72 },
+  // Los pilones: un zumbido limpio que sube.
+  { voice: part('plasma', 1.3, 1), body: part('plasma', 0.66, 0.7), burn: part('barrido', 1.36, 1.1), ignite: 'turboPlasma', igniteRate: 1.2 },
+  // Los fuera borda: petardeo mojado.
+  { voice: part('latido', 1.5, 1.05), body: part('impulso', 1.02, 0.7), burn: part('latido', 1.9, 1.1), ignite: 'turboCaza', igniteRate: 0.86 },
+  // El ocho cilindros: gruñido gordo.
+  { voice: part('rugido', 0.74, 1.15), body: part('latido', 0.86, 0.85), burn: part('rugido', 1.24, 1.15), ignite: 'turboPesado', igniteRate: 1.06 },
+  // Los de poscombustión: dos reactores roncos y un desgarro encima.
+  { voice: part('rugido', 1.12, 1.1), body: part('turbina', 0.92, 0.65), burn: part('trueno', 1.3, 1.1), ignite: 'turboCaza', igniteRate: 0.8 },
+  // Los enterrados: un soplo hondo, tapado por el casco.
+  { voice: part('barrido', 0.78, 1), body: part('turbina', 0.66, 0.6), burn: part('rugido', 0.82, 1), ignite: 'turboReactor', igniteRate: 0.78 },
+  // La rendija: aire que silba al salir aplastado.
+  { voice: part('barrido', 1.48, 1), body: part('plasma', 0.58, 0.65), burn: part('barrido', 1.02, 1.1), ignite: 'turboPlasma', igniteRate: 1.02 },
 ];
 /** Cuanto más grande es el motor, más grave: por medidas, de XS a XL. */
 const DEPTHS: readonly number[] = [1.16, 1.08, 1, 0.93, 0.86];

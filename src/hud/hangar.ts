@@ -21,7 +21,7 @@ export interface HangarActions {
   readonly chosen: () => void;
   /** Todas están a punto: a correr. */
   readonly ready: () => void;
-  /** De elegir nave, al menú principal. */
+  /** De elegir nave, a donde se estuviera: casi siempre, el menú principal. */
   readonly leave: () => void;
   /** De prepararla, a la pantalla de la que se venga. */
   readonly back: () => void;
@@ -71,7 +71,7 @@ const SWEEP = 0.7;
 /** Lo mismo, con una nave propia señalada. */
 const EDITABLE = '<kbd class="y gap">Y</kbd> Change it';
 const HINTS: Record<Step, string> = {
-  grid: '<kbd>A</kbd> Choose <kbd class="b">B</kbd> Menu <kbd class="key">LB</kbd><kbd class="key">RB</kbd> Colour <kbd class="key gap">RS</kbd> Rotate <kbd class="key gap">Start</kbd> Controls',
+  grid: '<kbd>A</kbd> Choose <kbd class="b">B</kbd> Back <kbd class="key">LB</kbd><kbd class="key">RB</kbd> Colour <kbd class="key gap">RS</kbd> Rotate <kbd class="key gap">Start</kbd> Controls',
   tune: '<kbd>A</kbd> Ready <kbd class="b">B</kbd> Back <kbd class="key">LB</kbd><kbd class="key">RB</kbd> Colour <kbd class="key gap">RS</kbd> Rotate',
   ready: 'Waiting for the other player <kbd class="b">B</kbd> Change something',
 };

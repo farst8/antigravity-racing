@@ -7,6 +7,8 @@ import type { ShipBuilder } from '../ships/shipBuilder';
 import { v } from '../ships/shipBuilder';
 import type { Frame, Hues, Works } from './frame';
 import { COAL, LIFT, cell, dark, metal, metalDark, white } from './frame';
+import { LEGEND_NOSES } from './legends/noses';
+import { WARPLANE_NOSES } from './warplanes/bodies';
 
 /**
  * Un paso del morro: cuánto se adelanta desde el casco, cuánto queda de su ancho y de su alto, y a qué altura va el centro, contada
@@ -18,12 +20,12 @@ interface Snout {
   readonly b: ShipBuilder; readonly form: Frame; readonly hues: Hues;
   /** Tamaño, y centro y mitades de la sección en la que se une al casco. */
   readonly k: number; readonly z: number; readonly y: number; readonly w: number; readonly h: number;
-  /** Prolonga la piel del casco hacia proa y devuelve sus filas, de la punta al casco. */
-  readonly taper: (steps: readonly Step[], tip?: number) => Vec3[][];
+  /** Prolonga la piel del casco hacia proa y devuelve sus filas, de la punta al casco. `coat` cambia el color de las planchas que quiera. */
+  readonly taper: (steps: readonly Step[], tip?: number, coat?: (row: number, strip: number) => number | undefined) => Vec3[][];
 }
 
 /** Dibuja el morro. @returns las filas de su piel, para que siga por ellas el dibujo del casco; nada si no tiene */
-type Nose = (s: Snout) => Vec3[][] | null;
+export type Nose = (s: Snout) => Vec3[][] | null;
 
 /** Púa que sale del casco: caja que se afila, una a cada lado. */
 function prong({ b, hues, z, y }: Snout, x: number, w: number, h: number, length: number, color: number, inward = 0): void {
@@ -135,14 +137,16 @@ export const NOSES: readonly Nose[] = [
     for (const x of [1]) b.beam(v(x, y - 1, front + 1), v(x + 0.4, low, front), 0.6, 1.6, metalDark);
     return rows;
   },
+  ...LEGEND_NOSES,
+  ...WARPLANE_NOSES,
 ];
 
 /** @param color el de cada plancha del morro, contando desde la punta */
 export function buildNose({ b, frame: form, hues, plan }: Works, color: (row: number, strip: number) => number): Vec3[][] | null {
   const { front } = form, k = SIZE_FACTORS[plan.noseSize] * 1.12, y = (front.top + front.bottom) / 2, joint = form.ring(front);
-  const taper = (steps: readonly Step[], tip: number = hues.trim): Vec3[][] => {
+  const taper: Snout['taper'] = (steps, tip = hues.trim, coat) => {
     const ribs = steps.map(([ahead, wide, tall, rise = 0, bow = 0]): Rib => [front.z - ahead * k, ...joint.map(([px, py]) => [px * wide, y + rise + (py - y) * tall, bow * (px / front.w) ** 2] as const)]);
-    return body(b, [...ribs, [front.z, ...joint]], color, tip);
+    return body(b, [...ribs, [front.z, ...joint]], (row, strip) => coat?.(row, strip) ?? color(row, strip), tip);
   };
   return NOSES[plan.nose]({ b, form, hues, k, z: front.z, y, w: front.w, h: (front.top - front.bottom) / 2, taper });
 }

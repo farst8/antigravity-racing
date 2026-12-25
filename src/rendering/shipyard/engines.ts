@@ -5,9 +5,11 @@ import type { Nozzle, ShipBuilder } from '../ships/shipBuilder';
 import { v } from '../ships/shipBuilder';
 import type { Hues, Works } from './frame';
 import { COAL, dark, metal, metalDark } from './frame';
+import { LEGEND_ENGINES, buildBlock, buildPylons } from './legends/engines';
+import { WARPLANE_ENGINES, buildBuried } from './warplanes/power';
 
 /** La popa de un casco, donde se montan los motores: todo contado desde su propio eje. */
-interface Bay {
+export interface Bay {
   readonly b: ShipBuilder; readonly hues: Hues;
   readonly k: number;
   readonly z: number; readonly y: number;
@@ -65,11 +67,16 @@ export const ENGINES: ReadonlyArray<(bay: Bay) => Nozzle[]> = [
     b.boxes(0, y, z + 1.4, (twin ? 1 : 3) * gap + radius * 4, radius * 3.2, 3, hues.second, hues.trim);
     return (twin ? [0.5] : [0.5, 1.5]).flatMap((n) => pair(bay, gap * n, y, z + 4.4 * k, radius));
   },
+  ...LEGEND_ENGINES,
+  ...WARPLANE_ENGINES,
 ];
 
 /** Los motores que van fuera del casco: góndolas en los costados o turbinas sobre la popa. */
-export function buildPods({ b, frame, hues, plan }: Works): Nozzle[] {
-  const k = SIZE_FACTORS[plan.engineSize], { stern } = frame;
+export function buildPods(works: Works): Nozzle[] {
+  const { b, frame, hues, plan } = works, k = SIZE_FACTORS[plan.engineSize], { stern } = frame;
+  if (plan.engines === 11) return buildPylons(works, k);
+  if (plan.engines === 13) return buildBlock(works, k);
+  if (plan.engines === 15) return buildBuried(works, k);
   if (plan.engines === 5) {
     const z = stern.z, r = 3.3 * k, { x: flank, y: side } = frame.flank(z - 8), x = Math.min(flank + r * 1.5, 28.5 - r * 1.1), y = side + 0.6;
     b.turned(x, y, [[z - 21 * k, r * 0.8], [z - 20.4 * k, r * 1.06], [z - 12 * k, r * 1.12], [z - 11.6 * k, r * 1.22], [z - 9.6 * k, r * 1.22], [z - 9.2 * k, r * 1.12], [z - 1, r * 1.04], [z + 1, r * 0.9]], 12, (seg, face) => (seg === 0 ? metal : seg === 3 || seg === 5 ? COAL : seg === 4 ? hues.trim : seg === 6 ? (face % 3 ? hues.hull : hues.deep) : seg === 7 ? metalDark : face % 4 === 1 ? hues.second : hues.lit));

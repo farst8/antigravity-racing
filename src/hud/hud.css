@@ -136,7 +136,7 @@ canvas { display: block; }
 .screen table { width: 100%; border-collapse: collapse; font-weight: 500; }
 .screen th { text-align: left; color: #ffc61a; }
 .screen td, .screen th { padding: 3px 18px 3px 0; }
-.results { width: 940px; top: auto; bottom: 16px; transform: translateX(-50%); }
+.results { width: 980px; top: auto; bottom: 16px; transform: translateX(-50%); }
 .results h1 { font-size: 52px; }
 .results dl { display: flex; flex-wrap: wrap; gap: 6px 34px; margin-top: 10px; }
 .results dt { color: #c6cde0; }
@@ -150,6 +150,7 @@ canvas { display: block; }
 .results .scored li.you span:nth-child(4) { color: inherit; }
 .results li.you { background: #ffc61a; color: #12151f; font-weight: 700; }
 .results .menu { grid-auto-flow: column; margin: 18px 0 0; }
+@media (min-width: 1000px) { .results .row { padding: 0 12px; white-space: nowrap; } }
 @container seat (max-width: 700px) {
   .position b { font-size: 56px; } .speed b { font-size: 52px; } .near, .map { display: none; } .drive { min-width: 180px; right: 16px; }
 }

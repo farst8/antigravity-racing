@@ -71,6 +71,8 @@ export const AIR_BLEND_HEIGHT = 30;
 /** Fracción con la que la gravedad vuelve a la vertical del mundo en el aire. */
 export const AIR_GRAVITY_LERP = 0.5;
 export const AIR_PITCH = 0.15;
+/** Lo que se baja el morro respecto a la superficie al despegarse por fuera de un cilindro o de un lomo, con la palanca a tope. */
+export const RIDGE_PITCH = 0.4;
 /** Velocidad con la que la nave se alinea con la pista. */
 export const ALIGN_RATE = 0.19;
 

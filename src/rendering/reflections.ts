@@ -5,12 +5,13 @@ const FACE_SIZE = 512;
 /**
  * Hace que una carrocería refleje la ciudad, más cuanto más rasante es la mirada.
  * @param blur niveles de desenfoque; @param facing brillo mirando de frente
+ * @param tint por cuánto se multiplica el reflejo: una expresión del sombreador, si el material la calcula
  */
-export function reflective(material: THREE.MeshLambertMaterial | THREE.MeshPhongMaterial, strength: number, blur: number, facing: number): void {
+export function reflective(material: THREE.MeshLambertMaterial | THREE.MeshPhongMaterial, strength: number, blur: number, facing: number, tint = '1.0'): void {
   const chunk = THREE.ShaderChunk.envmap_fragment
     .replace('envMapRotation * reflectVec )', `envMapRotation * reflectVec, ${blur.toFixed(1)} )`)
     .replace('outgoingLight += envColor.xyz * specularStrength * reflectivity;',
-      `outgoingLight += envColor.xyz * specularStrength * reflectivity * mix( ${facing.toFixed(2)}, 1.0, pow( 1.0 - abs( dot( cameraToFrag, worldNormal ) ), 2.5 ) );`);
+      `outgoingLight += envColor.xyz * ${tint} * specularStrength * reflectivity * mix( ${facing.toFixed(2)}, 1.0, pow( 1.0 - abs( dot( cameraToFrag, worldNormal ) ), 2.5 ) );`);
   material.combine = THREE.AddOperation;
   material.reflectivity = strength;
   const before = material.onBeforeCompile;

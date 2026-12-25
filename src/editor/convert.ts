@@ -1,6 +1,7 @@
 import type { RaceTheme } from '../audio/localAudio';
 import { SECTIONS } from '../generator/blueprint';
 import type { Place } from '../generator/traits';
+import { LEAP_PAD_LENGTH } from '../physics/constants';
 import type { CircuitSpec, Corner, Loop, Profile, ZoneSpec } from '../track/circuitBuilder';
 import { profileAt } from '../track/circuitBuilder';
 import { routeOf } from './compile';
@@ -36,6 +37,7 @@ export function sketchOf(circuit: CircuitSpec, { name, place, music, neon }: Loo
 
   const put = (kind: Item['kind'], { at, length, lateral, halfWidth }: ZoneSpec): void => { items.push({ kind, length, lateral, half: halfWidth, ...route.spotAt(at * total) }); };
   for (const pad of circuit.boostPads) put('boost', pad);
+  for (const { at, lateral, halfWidth } of circuit.leaps ?? []) put('leap', { at, length: LEAP_PAD_LENGTH, lateral, halfWidth });
   for (const pit of circuit.pits) put('energy', pit);
   for (const ground of circuit.grounds ?? []) put(ground.kind, ground);
 

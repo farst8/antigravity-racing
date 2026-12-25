@@ -1,6 +1,6 @@
 import { isCode } from '../generator/courseCode';
 import type { Character, TraitKey, Traits, Wish } from '../generator/traits';
-import { TRAITS, TRAIT_KEYS, drawCharacter, findCode, fits, traitsOf } from '../generator/traits';
+import { TRAITS, TRAIT_KEYS, adaptCode, drawCharacter, findCode, fits, traitsOf } from '../generator/traits';
 import { forgetGhosts } from './ghost';
 import { raceKeyOf } from './generatedCourses';
 
@@ -57,6 +57,14 @@ export class GeneratorLog {
     const last = this.code, { place } = traitsOf(last), character = drawCharacter(this.wish, this.random, this.seen);
     for (let tries = 0; this.code === last || (tries < MOVES && traitsOf(this.code).place === place); tries++) this.code = findCode(this.wish, this.random, character);
     this.seen = [character, ...this.seen].slice(0, MEMORY);
+    this.save();
+  }
+
+  /** Pone la pista como se pide: si basta con cambiar bandas, turbos o energía, sobre el mismo dibujo; si no, saca otra. */
+  adapt(): void {
+    const same = adaptCode(this.code, this.wish);
+    if (same === null) { this.draw(); return; }
+    this.code = same;
     this.save();
   }
 

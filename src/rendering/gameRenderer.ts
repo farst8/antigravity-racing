@@ -113,7 +113,7 @@ export class GameRenderer {
   /** Edificios de la ciudad contra los que una nave puede estrellarse. */
   get obstacles(): Scenery['solid'] { return this.scenery.solid; }
 
-  constructor(container: HTMLElement, { track, name, theme: own, look: classic, seed, laps = LAPS }: Course, landmarks: readonly Landmark[], looks: readonly ShipLook[]) {
+  constructor(container: HTMLElement, { track, name, theme: own, look: classic, seed, monument, laps = LAPS }: Course, landmarks: readonly Landmark[], looks: readonly ShipLook[]) {
     const theme = classic ? classicTheme(classic) : own;
     this.course = track;
     installAtmosphere(theme, track.ground);
@@ -128,7 +128,7 @@ export class GameRenderer {
     const gl = this.renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info');
     this.gpu = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)).slice(0, 60);
     this.scene.fog = new THREE.Fog(theme.haze, ...(theme.air ?? CLEAR_AIR));
-    this.scenery = classic ? createClassicScenery(track, classic) : createScenery(track, name, theme, landmarks, seed ? surround(track, theme.place, randomOf(seed, 'scenery')) : undefined);
+    this.scenery = classic ? createClassicScenery(track, classic) : createScenery(track, name, theme, landmarks, seed ? surround(track, theme.place, randomOf(seed, 'scenery')) : undefined, monument);
     const { core } = this.scenery;
     // Con un foco en medio de la pista, la luz llega a todas partes igual de fuerte: del suelo al techo.
     const sun = core ? new THREE.PointLight(theme.sun, theme.keyLight, 0, 0) : new THREE.DirectionalLight(theme.sun, theme.keyLight);

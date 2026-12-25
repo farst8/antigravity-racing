@@ -26,6 +26,18 @@ export const PALETTE = {
   flame: 0xffa726,
 } as const;
 
+/** Colores de un atardecer que no es el violeta de siempre. Los cielos van del horizonte hacia arriba, a 3, 9, 18, 32 y 52 grados. */
+export interface DuskSky {
+  readonly sunward: readonly [number, number, number, number, number];
+  readonly away: readonly [number, number, number, number, number];
+  readonly zenith: number;
+  /** Nubes: encendidas y en sombra, del lado contrario y del lado del sol. */
+  readonly clouds: { readonly lit: readonly [number, number]; readonly shade: readonly [number, number] };
+  /** El sol: resplandor ancho, resplandor de cerca y disco. */
+  readonly sun: readonly [number, number, number];
+  readonly buttes: number;
+}
+
 export interface Theme {
   /** Lo que rodea la pista. */
   readonly place: 'desert' | 'city' | 'district' | 'ocean' | 'clouds' | 'canyon' | 'abyss' | 'glacier' | 'arena' | 'port' | 'classic';
@@ -57,9 +69,17 @@ export interface Theme {
   /** Desde dónde y hasta dónde funde la bruma, si no es lo normal. */
   readonly air?: readonly [number, number];
   /** Atardecer: dónde queda el sol y el color de la bruma a su alrededor. `haze` es la del lado contrario. */
-  readonly dusk?: { readonly sun: readonly [number, number, number]; readonly glow: number };
+  readonly dusk?: { readonly sun: readonly [number, number, number]; readonly glow: number; readonly sky?: DuskSky };
+  /** Fondo de un cañón por el que no corre agua. */
+  readonly floor?: 'lava' | 'sand';
+  /** Temporal: rayos en el horizonte. */
+  readonly storm?: boolean;
+  /** Los cuatro colores por los que pasan los túneles de luz, si no son los de siempre. */
+  readonly tunnel?: readonly [number, number, number, number];
   /** Tinte de la roca del cañón, si no es la roja de siempre. */
   readonly rock?: readonly [number, number, number];
+  /** Y el de lo alto de las mesetas, si no es el mismo. */
+  readonly soil?: readonly [number, number, number];
   /** Pista con polvo: solo lo levantan las naves al pasar y al aterrizar, todas o todas menos la del jugador. */
   readonly dust?: 'everyone' | 'rivals';
   /** Remate luminoso de los edificios; sin él no se dibuja. */
@@ -205,6 +225,64 @@ export const PORT_NIGHT: Theme = {
   litWindows: 0.3, spill: 0.44, sun: 0xf2d8bc, smog: { warm: 0x5a2f14, cold: 0x1c2452 },
   keyLight: 1.45, ambient: 1.65, ambientTop: 0x98a2d8, ambientGround: 0x7a5638, haze: 0x2c1f24,
   roofLights: [0xffc42c, 0xe6ecff, 0xff6a24],
+};
+
+/** Mar de arena a media tarde: roca de miel, sol de oro y un cielo que arriba ya es turquesa. */
+export const DUNE_DUSK: Theme = {
+  ...SAND_DUSK, floor: 'sand',
+  dusk: {
+    sun: [0.94, 0.3, -0.16], glow: 0xffcf78,
+    sky: {
+      sunward: [0xffc460, 0xf2aa58, 0xcf9a6c, 0x7f9a94, 0x2f6a76], away: [0xa58a6c, 0xb09674, 0x94988a, 0x54828a, 0x265a6c], zenith: 0x123e54,
+      clouds: { lit: [0xe0b48c, 0xffdc9c], shade: [0x77706a, 0xb08058] }, sun: [0xffa040, 0xffd890, 0xfff6d8], buttes: 0x4a3220,
+    },
+  },
+  ground: 0x4a2c12, groundLine: 0xf0b45c, rock: [0.98, 1.84, 2.5], soil: [1.7, 1.62, 1.15], sun: 0xffe9c4, ambientTop: 0xb4c4c4, haze: 0xa8865c,
+};
+
+/** El cráter en plena erupción: ceniza que tapa el cielo, roca negra y toda la luz saliendo de la lava. */
+export const CALDERA_NIGHT: Theme = {
+  ...EMBER_NIGHT, floor: 'lava',
+  dusk: {
+    sun: [0.97, 0.1, 0.22], glow: 0xd8481a,
+    sky: {
+      sunward: [0xe04a18, 0xa02c14, 0x5c1a14, 0x2a0f12, 0x140910], away: [0x3e1512, 0x301012, 0x220d11, 0x170a0f, 0x0f070c], zenith: 0x08050a,
+      clouds: { lit: [0x5e2620, 0xc8441c], shade: [0x140a0e, 0x300f10] }, sun: [0xff3a10, 0xff7a30, 0xffa452], buttes: 0x0e0608,
+    },
+  },
+  ground: 0x0c0403, groundLine: 0xff4a10, rock: [0.3, 0.27, 0.36], haze: 0x33100d, smog: { warm: 0x6a1c0a, cold: 0x3c1416 }, tunnel: [0xb3200a, 0xff5a10, 0xffa42a, 0x7a1220],
+};
+
+/**
+ * El barrio de los servidores: hormigón casi negro lleno de pilotos verdes, calles trazadas como las pistas de cobre de una placa y
+ * algo de ámbar en las alarmas.
+ */
+export const MAINFRAME_NIGHT: Theme = {
+  place: 'city',
+  skyTop: 0x010504, skyHorizon: 0x082018, ground: 0x040a08, groundLine: 0x1fc07a,
+  road: 0x262e2e, mosaic: [0x1f6e52, 0x2a5068], slab: 0x222b2a, pillar: 0x1f2827,
+  buildings: [0x2f3a3a, 0x26312f, 0x36403c, 0x20292a, 0x2e3838, 0x3a4038],
+  litWindows: 0.34, spill: 0.46, sun: 0xcfe6dc, smog: { warm: 0x123c26, cold: 0x0c3a44 },
+  keyLight: 1.25, ambient: 1.6, ambientTop: 0x86c0b0, ambientGround: 0x2f6a4e, haze: 0x06160f, tunnel: [0x0c8a4a, 0x2ee6a0, 0x14a8c8, 0x0a5a6a],
+  roofLights: [0x3dffa0, 0x43d9e8, 0xffb03c],
+};
+
+/** La doble hélice: tan arriba que solo quedan estrellas y un mar de nubes frío, para que el color lo pongan los dos ramales. */
+export const HELIX_NIGHT: Theme = {
+  ...CLOUD_NIGHT,
+  skyTop: 0x000207, skyHorizon: 0x0c2438, ground: 0x040a14, groundLine: 0x3f6c96,
+  road: 0x272c3a, mosaic: [0x1f6a86, 0x7a2c62], smog: { warm: 0x2a1030, cold: 0x0e2c48 }, ambientTop: 0x92b8e4, ambientGround: 0x5a3c68, haze: 0x0a1a2a,
+  roofLights: [0x3de0ff, 0xff4fa8, 0xe6ecff],
+};
+
+/** Mar gruesa bajo un temporal que se aleja: agua de plomo, cielo verdoso y las balizas de obra del viaducto roto. */
+export const STORM_NIGHT: Theme = {
+  ...OCEAN_NIGHT,
+  skyTop: 0x0b1518, skyHorizon: 0x3c5658, ground: 0x081214, groundLine: 0x4a7a78,
+  road: 0x2b3236, mosaic: [0x3a6a60, 0x7a5428], slab: 0x2a3033, pillar: 0x282e31,
+  buildings: [0x3c4648, 0x303a3c, 0x46443e, 0x282f32, 0x3a4240, 0x4a4438],
+  sun: 0xd6e2dc, smog: { warm: 0x6e6a4a, cold: 0x35686c }, ambientTop: 0xa2bec0, ambientGround: 0x46625c, haze: 0x233a3c,
+  roofLights: [0xffa23c, 0xff4a32, 0xbfe8e4], storm: true,
 };
 
 /** Colores de un casco. */

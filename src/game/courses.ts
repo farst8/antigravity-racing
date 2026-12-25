@@ -1,19 +1,27 @@
 import type { RaceTheme } from '../audio/localAudio';
 import type { ClassicLook } from '../rendering/classic/look';
 import type { Theme } from '../rendering/palette';
-import { ABYSS_NIGHT, ARENA_NIGHT, CANYON_DUSK, CITY_NIGHT, CLOUD_NIGHT, DESERT_DAY, DISTRICT_NIGHT, GLACIER_NIGHT, OCEAN_NIGHT, PORT_NIGHT } from '../rendering/palette';
+import {
+  ABYSS_NIGHT, ARENA_NIGHT, CALDERA_NIGHT, CANYON_DUSK, CITY_NIGHT, CLOUD_NIGHT, DESERT_DAY, DISTRICT_NIGHT, DUNE_DUSK, GLACIER_NIGHT, HELIX_NIGHT, MAINFRAME_NIGHT, OCEAN_NIGHT, PORT_NIGHT, STORM_NIGHT,
+} from '../rendering/palette';
 import type { CircuitSpec } from '../track/circuitBuilder';
 import { buildCircuit } from '../track/circuitBuilder';
 import { BOX_CIRCUIT } from '../track/boxCircuit';
+import { CALDERA_CIRCUIT } from '../track/calderaCircuit';
 import { CANYON_CIRCUIT } from '../track/canyonCircuit';
+import { CAUSEWAY_CIRCUIT } from '../track/causewayCircuit';
 import { EIGHT_CIRCUIT } from '../track/eightCircuit';
 import { HAND_CIRCUIT } from '../track/handCircuit';
+import { HELIX_CIRCUIT } from '../track/helixCircuit';
+import { HOURGLASS_CIRCUIT } from '../track/hourglassCircuit';
 import { LEAP_CIRCUIT } from '../track/leapCircuit';
+import { MAINFRAME_CIRCUIT } from '../track/mainframeCircuit';
 import { METRO_CIRCUIT } from '../track/metroCircuit';
 import { OCEAN_CIRCUIT } from '../track/oceanCircuit';
 import { PORT_CIRCUIT } from '../track/portCircuit';
 import { RIBBON_CIRCUIT } from '../track/ribbonCircuit';
 import { TEST_CIRCUIT } from '../track/testCircuit';
+import type { MonumentKind } from '../rendering/monuments';
 import type { OriginalCircuit } from '../original/layout';
 import { buildOriginal } from '../original/layout';
 import type { Track } from '../track/track';
@@ -37,6 +45,8 @@ export interface CourseSpec {
   readonly code?: string;
   /** Con esto se reparte el decorado de una pista que no tiene uno propio. */
   readonly seed?: string;
+  /** Lo que se ve desde toda la vuelta y la distingue de las demás. */
+  readonly monument?: MonumentKind;
   readonly theme: Theme;
   /** Con qué aspecto se ve si se elige el fiel al original: solo lo tienen las pistas leídas del cartucho. */
   readonly look?: ClassicLook;
@@ -97,6 +107,31 @@ export const COURSES: readonly HandmadeSpec[] = [
     id: 'puerto', name: 'Catapult Bay',
     about: 'A ramp full of boost pads, a huge jump and one long banked left', neon: 0xffd23c,
     circuit: PORT_CIRCUIT, theme: PORT_NIGHT, music: 'portTown', pace: 1.04, lapKey: 'mejor-vuelta.puerto', raceKey: 'mejor-carrera.puerto',
+  },
+  {
+    id: 'placa', name: 'Dark Mainframe',
+    about: 'Nothing but right angles: a square spiral, a tunnel and a staircase, all dead flat', neon: 0x3dffa0,
+    circuit: MAINFRAME_CIRCUIT, theme: MAINFRAME_NIGHT, seed: 'placa', monument: 'core', music: 'devilsForest', lapKey: 'mejor-vuelta.placa', raceKey: 'mejor-carrera.placa',
+  },
+  {
+    id: 'duna', name: 'Hourglass Dunes',
+    about: 'The road swells to twenty ships wide, then squeezes down to three', neon: 0xffc866,
+    circuit: HOURGLASS_CIRCUIT, theme: DUNE_DUSK, seed: 'duna', monument: 'hourglass', music: 'sandOcean', pace: 1.06, lapKey: 'mejor-vuelta.duna', raceKey: 'mejor-carrera.duna',
+  },
+  {
+    id: 'puente', name: 'Broken Causeway',
+    about: 'A storm tore five spans out of the bridge. Fly over the gaps', neon: 0x9fd8d0,
+    circuit: CAUSEWAY_CIRCUIT, theme: STORM_NIGHT, seed: 'puente', monument: 'spans', music: 'bigBlue', pace: 1.04, lapKey: 'mejor-vuelta.puente', raceKey: 'mejor-carrera.puente',
+  },
+  {
+    id: 'helice', name: 'Twin Helix',
+    about: 'Two strands around one axis: race inside it, on edge and over the outside', neon: 0x3de0ff,
+    circuit: HELIX_CIRCUIT, theme: HELIX_NIGHT, seed: 'helice', monument: 'axis', music: 'sector', pace: 1.08, lapKey: 'mejor-vuelta.helice', raceKey: 'mejor-carrera.helice',
+  },
+  {
+    id: 'caldera', name: 'Ember Caldera',
+    about: 'A bobsleigh run down a crater, out through a lava tube and back up the outside', neon: 0xff5a1e,
+    circuit: CALDERA_CIRCUIT, theme: CALDERA_NIGHT, seed: 'caldera', monument: 'crater', music: 'redCanyon', pace: 1.08, lapKey: 'mejor-vuelta.caldera', raceKey: 'mejor-carrera.caldera',
   },
 ];
 /** La de Death Race: como en el original, es solo suya y no se elige (main_menu.c, COURSE_DEATH_RACE). */

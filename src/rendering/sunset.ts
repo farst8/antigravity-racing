@@ -3,7 +3,7 @@ import { valueNoise } from '../math/noise';
 import { seededRandom } from '../math/random';
 import { clamp } from '../math/vec3';
 import { draw } from './canvas';
-import type { Theme } from './palette';
+import type { DuskSky, Theme } from './palette';
 import { glowTexture } from './textures';
 
 /** Color en valores de pantalla, de 0 a 255. */
@@ -16,6 +16,9 @@ const css = ([r, g, b]: Tone, a = 1): string => `rgba(${Math.round(r)},${Math.ro
 const smooth = (a: number, b: number, v: number): number => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 const ZENITH = hex(0x1a1c4c);
+/** Grados sobre el horizonte a los que va cada color de un cielo propio (palette.ts, DuskSky). */
+const STOPS = [3, 9, 18, 32, 52] as const;
+const ramp = (colors: DuskSky['away'], zenith: number): Ramp => [...colors.map((c, i) => [STOPS[i], hex(c)] as const), [90, hex(zenith)]];
 /** Cielo del lado del sol, por grados sobre el horizonte. El primer color es el de la bruma del tema. */
 const SUNWARD: Ramp = [[3, hex(0xff9a50)], [9, hex(0xf8704e)], [18, hex(0xd24e62)], [32, hex(0x86407e)], [52, hex(0x3e2f6e)], [90, ZENITH]];
 /** El lado contrario: la sombra de la Tierra, azulada, y encima el cinturón rosa. */
@@ -43,7 +46,9 @@ const clouds = (x: number, z: number): number => {
 /** Bóveda: degradado de naranja a añil y bancos de nubes encendidos por debajo, con el canto que mira al sol en llamas. */
 function vaultTexture(theme: Theme, sun: THREE.Vector3): THREE.CanvasTexture {
   const W = 2048, H = 1024, bottom = H / 2 + 24, haze = hex(theme.haze), glow = hex(theme.dusk?.glow ?? theme.haze);
-  const flat = new THREE.Vector2(sun.x, sun.z).normalize();
+  const flat = new THREE.Vector2(sun.x, sun.z).normalize(), own = theme.dusk?.sky;
+  const sunward = own ? ramp(own.sunward, own.zenith) : SUNWARD, away = own ? ramp(own.away, own.zenith) : AWAY, flare = own ? hex(own.sun[1]) : [255, 214, 142] as const;
+  const [litAway, litSun] = own ? own.clouds.lit.map(hex) : [[214, 104, 132], [255, 176, 96]] as const, [shadeAway, shadeSun] = own ? own.clouds.shade.map(hex) : [[84, 62, 116], [150, 62, 84]] as const;
   const texture = draw(W, H, (g) => {
     const image = g.createImageData(W, bottom), { data } = image;
     for (let j = 0, i = 0; j < bottom; j++) {
@@ -52,16 +57,16 @@ function vaultTexture(theme: Theme, sun: THREE.Vector3): THREE.CanvasTexture {
         // La esfera de Three.js coloca la dirección (-cos u, y, sen u) en la columna u de la textura.
         const around = ((k + 0.5) / W) * Math.PI * 2, dx = -Math.cos(around), dz = Math.sin(around);
         const cos = dx * flat.x + dz * flat.y, toward = facing(cos), near = dx * level * sun.x + y * sun.y + dz * level * sun.z;
-        let color = mix(along(AWAY, haze, degrees), along(SUNWARD, glow, degrees), toward);
+        let color = mix(along(away, haze, degrees), along(sunward, glow, degrees), toward);
         // Resplandor amplio alrededor del disco.
-        color = mix(color, [255, 214, 142], 0.75 * Math.max(0, near) ** 60 + 0.3 * Math.max(0, near) ** 12);
+        color = mix(color, flare, 0.75 * Math.max(0, near) ** 60 + 0.3 * Math.max(0, near) ** 12);
         // Las nubes son un techo plano: hacia el horizonte se aprietan en bandas.
         if (degrees > 1) {
           const reach = 1 / (y + 0.09), x = dx * level * reach, z = dz * level * reach, d = clouds(x + 9, z + 5);
           const cover = smooth(0.47, 0.7, d) * smooth(1, 7, degrees) * smooth(78, 40, degrees);
           if (cover > 0) {
             const rim = clamp((d - clouds(x + 9 + flat.x * 0.13, z + 5 + flat.y * 0.13)) * 7 + 0.42, 0, 1), thick = smooth(0.52, 0.76, d);
-            const lit = mix([214, 104, 132], [255, 176, 96], toward), shade = mix([84, 62, 116], [150, 62, 84], toward);
+            const lit = mix(litAway, litSun, toward), shade = mix(shadeAway, shadeSun, toward);
             color = mix(color, mix(shade, lit, clamp(rim * 1.15 - thick * 0.25, 0, 1)), cover * 0.86);
           }
         }
@@ -107,7 +112,7 @@ function buttesTexture(theme: Theme, sun: THREE.Vector3): THREE.CanvasTexture {
         // El cilindro de Three.js coloca la dirección (sen, cos) en la columna u.
         const air = mix(haze, glow, facing(Math.sin(a) * flat.x + Math.cos(a) * flat.y));
         const h = base + profile(row, u, 14 * rough(u * 64, 3)) + 5 * rough((u * 512) % 64, 9);
-        const body = mix(hex(0x3c2038), air, veil), fill = g.createLinearGradient(0, H - h, 0, H - base + 20);
+        const body = mix(hex(theme.dusk?.sky?.buttes ?? 0x3c2038), air, veil), fill = g.createLinearGradient(0, H - h, 0, H - base + 20);
         fill.addColorStop(0, css(body)); fill.addColorStop(0.55, css(mix(body, air, 0.35))); fill.addColorStop(1, css(air));
         g.fillStyle = fill;
         g.fillRect(x, H - h, 1, h);
@@ -121,8 +126,8 @@ const FLAT = { fog: false, depthWrite: false } as const;
 /** Cielo del atardecer: bóveda, sol enorme a ras de horizonte y mesetas en silueta. @param radius el de la bóveda */
 export function createSunset(theme: Theme, sun: THREE.Vector3, radius: number): THREE.Object3D[] {
   const vault = new THREE.Mesh(new THREE.SphereGeometry(radius, 32, 24), new THREE.MeshBasicMaterial({ map: vaultTexture(theme, sun), side: THREE.BackSide, ...FLAT }));
-  const place = sun.clone().multiplyScalar(radius * 0.9), out: THREE.Object3D[] = [vault];
-  for (const [size, color, opacity] of [[15000, 0xff7a38, 0.5], [6200, 0xffc878, 0.75]] as const) {
+  const place = sun.clone().multiplyScalar(radius * 0.9), out: THREE.Object3D[] = [vault], [wide, close, face] = theme.dusk?.sky?.sun ?? [0xff7a38, 0xffc878, 0xfff0c4];
+  for (const [size, color, opacity] of [[15000, wide, 0.5], [6200, close, 0.75]] as const) {
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color, transparent: true, opacity, blending: THREE.AdditiveBlending, ...FLAT }));
     halo.position.copy(place);
     halo.scale.setScalar(size);
@@ -130,7 +135,7 @@ export function createSunset(theme: Theme, sun: THREE.Vector3, radius: number): 
     out.push(halo);
   }
   // En la pasada transparente aunque sea opaco: así se dibuja después de la bóveda, que va la última.
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(1250, 64), new THREE.MeshBasicMaterial({ color: 0xfff0c4, transparent: true, ...FLAT }));
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(1250, 64), new THREE.MeshBasicMaterial({ color: face, transparent: true, ...FLAT }));
   disc.position.copy(place);
   disc.lookAt(0, 0, 0);
   disc.renderOrder = -9;

@@ -1,6 +1,6 @@
 import type { Layer, Mark, Workbench } from '../editor/workbench';
 import { isRound } from '../editor/sketch';
-import type { Track, TrackZone } from '../track/track';
+import type { LeapPad, Track, TrackZone } from '../track/track';
 import { createFrame } from '../track/track';
 import { UNITS_PER_KM, fitCanvas } from './courseArt';
 
@@ -9,7 +9,7 @@ export type Tool = Layer | 'course';
 
 /** Colores de lo que se pone en la pista, en la planta y en el perfil. */
 export const INKS = {
-  boost: '#ffd640', energy: '#ff7abe', ice: '#96e2ff', mud: '#b8713c', jump: '#ffffff', loop: '#ffffff', tube: '#b79bff', cylinder: '#b79bff', 'half pipe': '#b79bff', tunnel: '#8fa3c8', open: '#ff8a5c',
+  boost: '#ffd640', leap: '#4dff8e', energy: '#ff7abe', ice: '#96e2ff', mud: '#b8713c', jump: '#ffffff', loop: '#ffffff', tube: '#b79bff', cylinder: '#b79bff', 'half pipe': '#b79bff', tunnel: '#8fa3c8', open: '#ff8a5c',
 } as const;
 export const HELD = '#ffc61a', WRONG = '#ff4b3a';
 const FONT = 'system-ui, sans-serif';
@@ -40,7 +40,7 @@ function captionOf({ sketch }: Workbench, layer: Layer, index: number): string {
   }
 }
 export const NAMES = {
-  jump: 'Jump', loop: 'Loop', tube: 'Tube', cylinder: 'Cylinder', 'half pipe': 'Half pipe', tunnel: 'Tunnel', open: 'Open edges', boost: 'Boost pad', energy: 'Recharge strip', ice: 'Ice', mud: 'Mud',
+  jump: 'Jump', loop: 'Loop', tube: 'Tube', cylinder: 'Cylinder', 'half pipe': 'Half pipe', tunnel: 'Tunnel', open: 'Open edges', boost: 'Boost pad', leap: 'Leap band', energy: 'Recharge strip', ice: 'Ice', mud: 'Mud',
 } as const;
 
 /** La pista vista desde arriba, a escala, con todo lo que se puede coger. */
@@ -198,7 +198,7 @@ export class PlanView {
   }
 
   private drawThings(c: CanvasRenderingContext2D, track: Track): void {
-    const { zones: { boostPads, pits, grounds, jumps } } = track;
+    const { zones: { boostPads, pits, grounds, jumps, leaps } } = track;
     const paint = (list: readonly TrackZone[], ink: string, alpha: number): void => {
       for (const { start, length, lateral, halfWidth } of list) {
         this.strip(c, track, start, length, () => [lateral + halfWidth, lateral - halfWidth]);
@@ -216,11 +216,34 @@ export class PlanView {
     paint(grounds.filter(({ kind }) => kind === 'mud'), INKS.mud, 0.85);
     paint(pits, INKS.energy, 0.8);
     paint(boostPads, INKS.boost, 1);
+    paint(leaps, INKS.leap, 1);
+    for (const leap of leaps) this.drawFlight(c, track, leap);
     for (const { start, end } of jumps) {
       this.strip(c, track, start, end - start, (half) => [half, -half]);
       c.fillStyle = 'rgba(255, 255, 255, 0.16)';
       c.fill();
     }
+  }
+
+  /** Por dónde se ataja con una banda de salto: de ella al tramo en el que se cae. */
+  private drawFlight(c: CanvasRenderingContext2D, track: Track, { start, lateral, landing }: LeapPad): void {
+    if (!landing) return;
+    const frame = createFrame(), at = (s: number, aside: number): Pixel => { const { pos, basis: { left } } = track.sample(s, frame); return this.toPage(pos.x + left.x * aside, pos.z + left.z * aside); };
+    const [ax, ay] = at(start, lateral), [bx, by] = at(landing.s, landing.lateral), long = Math.max(1, Math.hypot(bx - ax, by - ay)), ux = (bx - ax) / long, uy = (by - ay) / long, tip = Math.min(11, long * 0.3);
+    c.strokeStyle = c.fillStyle = INKS.leap;
+    c.lineWidth = 2;
+    c.setLineDash([7, 5]);
+    c.beginPath();
+    c.moveTo(ax, ay);
+    c.lineTo(bx - ux * tip, by - uy * tip);
+    c.stroke();
+    c.setLineDash([]);
+    c.beginPath();
+    c.moveTo(bx, by);
+    c.lineTo(bx - ux * tip - uy * tip * 0.55, by - uy * tip + ux * tip * 0.55);
+    c.lineTo(bx - ux * tip + uy * tip * 0.55, by - uy * tip - ux * tip * 0.55);
+    c.closePath();
+    c.fill();
   }
 
   /** Línea de salida, con una flecha hacia donde se corre. */

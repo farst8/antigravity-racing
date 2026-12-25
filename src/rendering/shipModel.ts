@@ -70,6 +70,8 @@ const toScale = (d: ShipDesign, scale: number): ShipDesign => ({
   bar: d.bar && resize(d.bar, scale),
   rotors: d.rotors && resize(d.rotors, scale, 'tilt'),
   arc: d.arc && resize(d.arc, scale),
+  flame: d.flame,
+  under: d.under,
   paint: d.paint,
   build: (livery) => d.build(livery).scale(scale, scale, scale),
 });
@@ -99,7 +101,7 @@ const built = new Map<string, ShipDesign>();
 const MOST_BUILT = 48;
 
 /** Con qué se distingue una nave de otra: las del astillero, por cómo son y no por su número, que puede pasar a ser de otra. */
-const keyOf = (ship: number): string => {
+export const keyOf = (ship: number): string => {
   const own = designOfShip(ship);
   return own ? `${own.code}/${own.name}` : String(ship);
 };

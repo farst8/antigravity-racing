@@ -1,39 +1,16 @@
-import { Vec3, clamp } from '../../math/vec3';
+import { clamp } from '../../math/vec3';
+import type { Vec3 } from '../../math/vec3';
 import { SIZE_FACTORS } from '../../shipyard/catalogue';
 import { slab } from '../ships/forms';
 import type { Panel } from '../ships/parts';
 import { blade, patch } from '../ships/parts';
 import { v } from '../ships/shipBuilder';
+import type { Tail, Wings } from './airfoil';
+import { fin } from './airfoil';
 import type { Works } from './frame';
 import { COAL, LIFT, metal, metalDark } from './frame';
-import type { Wings } from './wings';
-
-interface Tail extends Works {
-  readonly k: number;
-  readonly wings: Wings;
-  /** Popa del casco, y dónde se apoya algo en ella: altura de la cubierta en ese punto. */
-  readonly z: number;
-  readonly deck: (x: number, z: number) => number;
-}
-
-/** Deriva: dónde nace, cuánto sube, cuánto se abre hacia fuera y lo que mide de raíz y de punta. */
-interface Fin { readonly x: number; readonly z: number; readonly high: number; readonly lean?: number; readonly root: number; readonly tip: number; readonly sweep: number; readonly thick?: number }
-
-/** Placa con el canto de color, una franja en la punta y el timón marcado. Con `x` a cero va una sola. */
-function fin({ b, hues, deck }: Tail, { x, z, high, lean = 0, root, tip, sweep, thick = 1.1 }: Fin): Panel {
-  const foot = (dz: number): Vec3 => v(x, deck(x, z + dz) - 0.8, z + dz), head = (dz: number): Vec3 => v(x + lean * high, deck(x, z + root) + high, z + dz), single = x === 0 && lean === 0, off = single ? thick / 2 : 0;
-  const face: Panel = [foot(0), foot(root), head(sweep + tip), head(sweep)], shifted = face.map((p) => v(p.x + off, p.y, p.z)) as unknown as Panel;
-  slab(b, shifted, v(-thick, 0, 0), [hues.hull, single ? hues.hull : hues.deep, hues.trim], single);
-  const paint = (area: readonly [number, number, number, number], color: number): void => {
-    patch(b, shifted, area, color, LIFT.line);
-    // Con una sola, `patch` ya pinta la otra cara; con dos, falta la de dentro.
-    if (!single) patch(b, shifted, area, color, -thick - LIFT.line);
-  };
-  paint([0.02, 0.74, 0.98, 0.9], hues.second);
-  paint([0.7, 0.14, 0.75, 0.7], COAL);
-  paint([0.1, 0.2, 0.5, 0.26], hues.trim);
-  return shifted;
-}
+import { LEGEND_FINS } from './legends/fins';
+import { WARPLANE_FINS } from './warplanes/surfaces';
 
 export const FINS: ReadonlyArray<(tail: Tail) => void> = [
   () => undefined,
@@ -94,6 +71,8 @@ export const FINS: ReadonlyArray<(tail: Tail) => void> = [
   },
   // Cresta: tres hojas en fila.
   (t) => { const { k, z } = t; for (const [i, high] of [12, 9.4, 7].entries()) fin(t, { x: 0, z: z - (9 + i * 9) * k, high: high * k, root: 7.4 * k, tip: 2.6 * k, sweep: 7.6 * k, thick: 0.9 }); },
+  ...LEGEND_FINS,
+  ...WARPLANE_FINS,
 ];
 
 export function buildFins(works: Works, wings: Wings): void {

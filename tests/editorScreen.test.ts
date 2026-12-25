@@ -20,14 +20,14 @@ Object.defineProperties(HTMLElement.prototype, { clientWidth: { value: 900 }, cl
 const hand = { pressed: new Set<string>(), look: { x: 0, y: 0 }, anyPressed: false, wasPressed(action: Action) { return this.pressed.has(action); }, isDown: () => false };
 const pad = hand as unknown as Controller;
 
-interface Bout { readonly screen: EditorScreen; readonly press: (...actions: string[]) => void; readonly root: HTMLElement; tried: number }
+interface Bout { readonly screen: EditorScreen; readonly press: (...actions: string[]) => void; readonly root: HTMLElement; tried: number; ship: number; picked: number }
 let bout: Bout, seconds = 0;
 beforeEach(() => {
   localStorage.clear();
   document.body.replaceChildren();
-  const quiet = (): void => undefined, screen = new EditorScreen(document.body, { tryOut: () => { bout.tried++; }, back: quiet, sound: quiet });
+  const quiet = (): void => undefined, screen = new EditorScreen(document.body, { tryOut: () => { bout.tried++; }, back: quiet, sound: quiet, ship: { name: () => `Ship ${bout.ship}`, step: (d) => { bout.ship += d; }, pick: () => { bout.picked++; } } });
   bout = {
-    screen, tried: 0, root: document.body.querySelector<HTMLElement>('.editor')!,
+    screen, tried: 0, ship: 1, picked: 0, root: document.body.querySelector<HTMLElement>('.editor')!,
     press: (...actions) => {
       hand.pressed = new Set(actions);
       screen.step(pad);
@@ -108,16 +108,30 @@ describe('la pantalla del editor', () => {
     visitEverything();
   });
 
-  it('aguanta mucho rato de cambios al azar', () => {
-    for (let seed = 1; seed <= 10; seed++) {
-      const random = seededRandom(seed * 31), sketch = seed % 3 === 0 ? plainOval('Óvalo') : sketchFrom(generatedCourse(findCode({}, random)));
-      bout.screen.open(addOwn(sketch, null)!);
-      fumble(random, 300);
-      bout.screen.close();
-    }
+  it.each(Array.from({ length: 10 }, (_, i) => i + 1))('aguanta mucho rato de cambios al azar, tanda %i', (seed) => {
+    const random = seededRandom(seed * 31), sketch = seed % 3 === 0 ? plainOval('Óvalo') : sketchFrom(generatedCourse(findCode({}, random)));
+    bout.screen.open(addOwn(sketch, null)!);
+    fumble(random, 300);
+    bout.screen.close();
     // Y lo que queda guardado se puede volver a abrir.
     for (const { id } of ownCourses()) expect(bout.screen.open(id)).toBe(true);
   }, 60000);
+});
+
+describe('la nave con la que se prueba', () => {
+  it('se cambia sin salir del editor, o se va a elegirla y se vuelve a lo mismo', () => {
+    bout.screen.open(addOwn(plainOval('Óvalo'), null)!);
+    bout.press('next');
+    const held = shown().children[1].textContent;
+    while (focused() !== 'Ship') bout.press('menuDown');
+    bout.press('menuRight');
+    expect([bout.ship, shown().querySelector('.focused .value')?.textContent]).toEqual([2, 'Ship 2']);
+    bout.press('accept');
+    expect(bout.picked).toBe(1);
+    bout.screen.close();
+    bout.screen.reopen();
+    expect([bout.root.hidden, focused(), shown().children[1].textContent]).toEqual([false, 'Ship', held]);
+  });
 });
 
 describe('un menú', () => {

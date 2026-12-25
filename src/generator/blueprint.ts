@@ -7,6 +7,9 @@ import type { Span } from './lap';
 import { Lap } from './lap';
 import type { Brief, Coil, Ramp } from './layout';
 import { FALL, LENGTHS, RUN, drawLayout, roomFor } from './layout';
+import type { Bands } from './bands';
+import { layBands } from './bands';
+import { PAD, PIT, layPads, layStops, strips } from './supplies';
 import type { Amount, Place, Size, Speed, Traits } from './traits';
 
 export type Section = Exclude<Traits['section'], 'none' | 'many'>;
@@ -24,12 +27,18 @@ export interface Features {
   /** Manchas de cada suelo difícil. */
   readonly ice: number;
   readonly mud: number;
+  /** Bandas de salto. En las pistas que no las piden no se apunta nada. */
+  readonly leaps?: number;
+  /** Zonas de recarga, si se han pedido unas cuantas. */
+  readonly stops?: number;
 }
 export interface Blueprint {
   readonly circuit: CircuitSpec;
   readonly features: Features;
   /** Cuánto de lo pedido no ha cabido. */
   readonly missing: number;
+  /** Bandas de salto con las que se da por bueno. */
+  readonly leapsWanted: number;
 }
 
 /** Tramo que se queda a la misma altura, porque algo lo pide: la salida, un vuelo, un looping o un cruce. */
@@ -139,12 +148,12 @@ const KNOTS = [4200, 8200] as const, ROLLER_KNOTS = [3400, 6400] as const;
 /** Parte de la cuesta posible que se usa: lo que sobra asegura llegar a la altura siguiente. */
 const EASE = 0.88;
 
-export const PAD = { length: 170, halfWidth: 70, edge: 75 } as const;
 const PAD_SPACING: Readonly<Record<Speed, readonly [number, number]>> = { fast: [2800, 5600], balanced: [4800, 9500], twisty: [5600, 10500] };
 /** Antes de una curva más cerrada que esto no se ponen turbos: se llegaría sin poder girar. */
 const PAD_ROUND = 1900;
 const PAD_SIGHT = 1700;
-export const PIT = { halfWidth: 92, edge: 10, before: 900, longest: 4200, /** Lo que se corre, más o menos, de una recarga a la siguiente. */ every: 50000 } as const;
+/** Dónde pueden ir las bandas de salto: ni en la salida ni en la recta de la recarga. */
+const BANDS_FROM = START_HOLD + 1600, BANDS_TO = 1800;
 
 /** Vuelta más corta en la que cabe cada dibujo: lo que mide de por sí, y lo que crece por cada unidad de semiancho. */
 const ROOMY: Partial<Readonly<Record<Traits['shape'], readonly [number, number]>>> = { knot: [38000, 55], hairpins: [24000, 60] };
@@ -292,9 +301,11 @@ function choose(random: Random, runs: readonly Span[], shortest: number, longest
 
 /**
  * Plano completo de una pista: el dibujo en planta y todo lo que va encima. Nada si con estos números no sale.
+ * @param extra azar de lo que se añadió después (traits.ts, EXTRAS): aparte, para que lo demás salga como si no estuviera
  * @param stretch cuánto más larga de lo pedido se deja que sea la vuelta: con mezclas muy difíciles, algo más larga sí sale
+ * @param lenient cuántas cosas de las pedidas se perdona ya que falten
  */
-export function drawBlueprint(random: Random, traits: Traits, stretch = 1): Blueprint | null {
+export function drawBlueprint(random: Random, extra: Random, traits: Traits, stretch = 1, lenient = 0): Blueprint | null {
   const { place, size, speed, hills } = traits, brief = briefOf(random, traits, stretch), { half, lengths: [shortest, longest] } = brief;
   const layout = drawLayout(random, brief);
   if (!layout) return null;
@@ -386,6 +397,21 @@ export function drawBlueprint(random: Random, traits: Traits, stretch = 1): Blue
   const heights = heightsOf(random, holds, relief, start, hills === 'extreme' ? ROLLER_KNOTS : KNOTS);
   if (!heights) return null;
 
+  // Bandas de salto, y las recargas que se hayan pedido, antes que lo demás: necesitan sitios que no abundan.
+  const { corners, startAt } = layout, [gentlest, steepest] = BANK[traits.banks], shape = { corners, startAt, heights: toProfile(heights, total), bends: bulges(total, 0, bends), byPlan: true, tight: true, clearance: CLEARANCE[place] } as const;
+  let bands: Bands | null = null;
+  const absent = Math.max(0, (knot ? FLYOVERS[size] : 0) - crossings.length) + traits.jumps - jumps.length + traits.loops - coils + Math.max(0, Math.ceil(rounds * 0.6) - sections.length);
+  if (traits.bands !== 'none') {
+    // Cuestan más que todo lo demás junto: no se buscan en un plano al que ya le falta algo.
+    if (absent > lenient) return null;
+    const bare: CircuitSpec = { ...shape, halfWidths: bulges(total, half, wide), maxBank: (gentlest + steepest) / 2, jumps: [...jumps].sort((a, b) => a.at - b.at), boostPads: [], pits: [], open: [] };
+    bands = layBands(extra, traits.bands, traits, lap, bare, half, BANDS_FROM, behind.from - BANDS_TO);
+    if (!bands) return null;
+    for (const [d, lateral] of bands.pads) pad(d, lateral);
+    wide.push(...bands.wide);
+  }
+  const asked = traits.pits === 'usual' ? null : layStops(extra, traits.pits - 1, lap);
+
   const tunnels: Array<[number, number]> = [], open: Array<[number, number]> = [];
   for (let i = 0; i < (size === 'long' || size === 'marathon' ? 2 : 1); i++) if (chance(random, TUNNEL_ODDS)) {
     const span = choose(random, lap.runs(3600, (d) => lap.isFree(d) && lap.radiusAt(d) >= 1400), 3600, 7500);
@@ -408,7 +434,7 @@ export function drawBlueprint(random: Random, traits: Traits, stretch = 1): Blue
   }
 
   // En el primer tramo aún van todas juntas, a empujones: ahí, solo en recta. Y nunca nada más salir de una curva, sin haberse colocado.
-  const drops = DROPS[traits.drops][size], bare = (d: number): boolean => lap.isFree(d) && lap.radiusAt(d) >= (d < CROWDED ? Infinity : DROP_ROUND[traits.drops]) && lap.radiusAt(d - SETTLE) >= SETTLED && lap.radiusAt(d + SETTLE / 2) >= SETTLED;
+  const drops = DROPS[traits.drops][size], flats = bands?.flats ?? [], bare = (d: number): boolean => (lap.isFree(d) || flats.some(([from, to]) => d >= from && d <= to)) && lap.radiusAt(d) >= (d < CROWDED ? Infinity : DROP_ROUND[traits.drops]) && lap.radiusAt(d - SETTLE) >= SETTLED && lap.radiusAt(d + SETTLE / 2) >= SETTLED;
   while (open.length < drops) {
     const [least, most] = DROP_LENGTH[traits.drops], span = choose(random, lap.runs(least, bare), least, most);
     if (!span) break;
@@ -428,22 +454,30 @@ export function drawBlueprint(random: Random, traits: Traits, stretch = 1): Blue
 
   // Turbos sueltos: donde la pista no cambia de forma y se ve venir lo que sigue (course.c: solo si los tramos vecinos son iguales).
   const calm = (d: number): boolean => { for (let k = 0; k <= PAD_SIGHT; k += 200) if (lap.radiusAt(d + k) < PAD_ROUND) return false; return true; };
-  const placed = pads.map((p) => p.at * total);
+  const placed = pads.map((p) => p.at * total), loose: Array<readonly [d: number, lateral: number]> = [];
   for (let d = between(random, 1500, 5000); d < behind.from - 400; d += 200) {
     if (!lap.isFree(d) && d > START_HOLD) continue;
     if (!calm(d) || placed.some((p) => Math.abs(p - d) < PAD_SPACING[speed][0] * 0.6)) continue;
-    pad(d, pick(random, [-1, 0, 1]) * (half - PAD.halfWidth - PAD.edge));
+    loose.push([d, pick(random, [-1, 0, 1]) * (half - PAD.halfWidth - PAD.edge)]);
     placed.push(d);
     d += between(random, ...PAD_SPACING[speed]);
   }
 
   // Recarga a los dos lados al final de la vuelta, siempre (course.c: «Ensure there are pit zones»). En las vueltas largas, otras por el camino.
-  const pits: ZoneSpec[] = [], long = Math.min(PIT.longest, total - behind.from - PIT.before - 300), side = half - PIT.halfWidth - PIT.edge;
-  for (const lateral of [side, -side]) pits.push({ at: at(total - PIT.before - long), length: long, lateral, halfWidth: PIT.halfWidth });
-  const stops = Math.floor(total / PIT.every);
+  const long = Math.min(PIT.longest, total - behind.from - PIT.before - 300), usual: Array<{ readonly span: Span; readonly side: number }> = [], stops = Math.floor(total / PIT.every);
   for (let i = 1; i < stops; i++) {
     const near = (total * i) / stops, runs = lap.runs(2600, (d) => Math.abs(d - near) < (total / stops) * 0.4 && lap.isFree(d) && lap.radiusAt(d) >= 2400), span = choose(random, runs, 2600, 3800);
-    if (span) pits.push({ at: at(span[0]), length: span[1] - span[0], lateral: (chance(random, 0.5) ? 1 : -1) * side, halfWidth: PIT.halfWidth });
+    if (span) usual.push({ span, side: chance(random, 0.5) ? 1 : -1 });
+  }
+  const places = asked ?? usual, pits: ZoneSpec[] = [...strips(traits.pitWidth, half, at(total - PIT.before - long), long, [1, -1]), ...places.flatMap(({ span, side }) => strips(traits.pitWidth, half, at(span[0]), span[1] - span[0], [side]))];
+
+  // Los turbos, como siempre o como se hayan pedido.
+  if (traits.pads === 'normal' && traits.chain === 'mixed') for (const [d, lateral] of loose) pad(d, lateral);
+  else {
+    const near = PAD_SPACING.fast[0] * 0.4, over = (d: number, lateral: number): boolean =>
+      pads.some((p) => Math.abs(p.at * total - d) < near) || (traits.pitWidth !== 'full' && pits.some((pit) => d + PAD.length > pit.at * total && d < pit.at * total + pit.length && Math.abs(pit.lateral - lateral) < pit.halfWidth + PAD.halfWidth * 0.8));
+    if (traits.pads === 'none') pads.length = 0;
+    for (const { d, lateral } of layPads(extra, traits, lap, () => half, START_HOLD * 0.4, behind.from - 400, over)) pad(d, lateral);
   }
 
   // Las curvas amplias se abren un poco más.
@@ -451,13 +485,15 @@ export function drawBlueprint(random: Random, traits: Traits, stretch = 1): Blue
 
   // De las manchas basta con que se note lo pedido: con la mitad vale.
   const lacking = (kind: 'ice' | 'mud'): number => Math.max(0, Math.ceil(wanted[kind] * 0.5) - laid[kind]);
-  const missing = Math.max(0, (knot ? FLYOVERS[size] : 0) - crossings.length) + traits.jumps - jumps.length + traits.loops - coils + Math.max(0, Math.ceil(rounds * 0.6) - sections.length) + Math.max(0, Math.ceil(drops * (traits.drops === 'all' ? 0.5 : 1)) - open.length) + lacking('ice') + lacking('mud');
+  const missing = absent + Math.max(0, Math.ceil(drops * (traits.drops === 'all' || bands ? 0.5 : 1)) - open.length) + lacking('ice') + lacking('mud')
+    + (asked && traits.pits !== 'usual' ? traits.pits - 1 - asked.length : 0);
   return {
     circuit: {
-      corners: layout.corners, startAt: layout.startAt, heights: toProfile(heights, total), halfWidths: bulges(total, half, wide), bends: bulges(total, 0, bends),
-      maxBank: between(random, ...BANK[traits.banks]), byPlan: true, tight: true, jumps: jumps.sort((a, b) => a.at - b.at), boostPads: pads.sort((a, b) => a.at - b.at), pits, grounds, open, tunnels, clearance: CLEARANCE[place],
+      corners, startAt, heights: shape.heights, halfWidths: bulges(total, half, wide), bends: shape.bends,
+      maxBank: between(random, gentlest, steepest), byPlan: true, tight: true, jumps: jumps.sort((a, b) => a.at - b.at), boostPads: pads.sort((a, b) => a.at - b.at), pits, grounds, open, tunnels, clearance: shape.clearance,
+      ...(bands ? { leaps: bands.leaps } : {}),
     },
-    features: { jumps: jumps.length, loops: coils, sections: sections.sort((a, b) => a.from - b.from).map(({ kind }) => kind), tunnel: tunnels.length > 0, drops: open.length, crossings: crossings.length, ...laid },
-    missing,
+    features: { jumps: jumps.length, loops: coils, sections: sections.sort((a, b) => a.from - b.from).map(({ kind }) => kind), tunnel: tunnels.length > 0, drops: open.length, crossings: crossings.length, ...laid, ...(bands ? { leaps: bands.leaps.length } : {}), ...(asked ? { stops: asked.length + 1 } : {}) },
+    missing, leapsWanted: bands ? Math.ceil(bands.wanted * 0.4) : 0,
   };
 }

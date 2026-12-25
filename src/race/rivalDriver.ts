@@ -68,6 +68,10 @@ const LEAP_SIGHT = 3600;
 const LEAP_CHECK = 1700;
 const LEAP_KMH = 700;
 const LEAP_ASIDE = 80;
+/** Lo que le puede faltar entonces para la velocidad que pide la banda: aún queda recta para cogerla, y casi siempre un turbo. */
+const LEAP_SLACK = 60;
+/** Y lo que tiene que faltarle para la que lo haría pasarse de largo: de ahí a la banda aún se acelera. */
+const LEAP_SPARE = 90;
 /** Potencia mínima con la que se ataca el salto. */
 const LEAP_POWER = 1.08;
 /** Desde dónde se coge carrera para un hueco. */
@@ -248,7 +252,7 @@ export class RivalDriver {
     }
     if (!this.leaping || !band) return;
     const ahead = this.track.wrap(band.start - s);
-    if (ahead < LEAP_CHECK && ahead > LEAP_CHECK - 2 * DECISION_STEPS * v.speed && (v.kmh < LEAP_KMH || Math.abs(lateral - LeapPilot.lane(band)) > LEAP_ASIDE)) this.leaping = false;
+    if (ahead < LEAP_CHECK && ahead > LEAP_CHECK - 2 * DECISION_STEPS * v.speed && (v.kmh < Math.max(LEAP_KMH, (band.landing?.kmh ?? 0) - LEAP_SLACK) || v.kmh > (band.landing?.most ?? Infinity) - LEAP_SPARE || Math.abs(lateral - LeapPilot.lane(band)) > LEAP_ASIDE)) this.leaping = false;
   }
 
   private decide(me: Racer, field: RaceField, level: Difficulty): void {

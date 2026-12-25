@@ -170,7 +170,7 @@ export function ownCourse(course: string): CourseSpec | null {
 
 function describe({ pieces, items }: Sketch): string {
   const count = (kind: string): number => pieces.filter((piece) => piece.kind === kind).length, spots = (kind: string): number => items.filter((item) => item.kind === kind).length;
-  const has = thingsOf({ jumps: count('jump'), loops: count('loop'), sections: pieces.filter(isRound).map(({ kind }) => kind), tunnel: count('tunnel') > 0, drops: count('open'), crossings: 0, ice: spots('ice'), mud: spots('mud') });
+  const has = thingsOf({ jumps: count('jump'), loops: count('loop'), sections: pieces.filter(isRound).map(({ kind }) => kind), tunnel: count('tunnel') > 0, drops: count('open'), crossings: 0, ice: spots('ice'), mud: spots('mud'), leaps: spots('leap') });
   return `Your own course, with ${has.length > 0 ? listOf(has) : 'nothing but corners'}`;
 }
 

@@ -107,3 +107,6 @@ export const cell = (rows: ReadonlyArray<readonly Vec3[]>, i: number, k: number)
 export const at = (panel: Panel, u: number, w: number, lift: number): Vec3 => onPanel(panel, clamp(u, 0, 1), clamp(w, 0, 1), lift);
 export const { metal, metalDark, dark, hullDark, white } = PALETTE;
 export const COAL = 0x20242f;
+
+/** Lo más que puede sobresalir una nave por cada lado: más allá ya no se parecería a la caja con la que choca. */
+export const REACH = 28.5;

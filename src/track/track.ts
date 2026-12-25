@@ -67,10 +67,12 @@ export function padSize(halfRoad: number): Pick<TrackZone, 'length' | 'halfWidth
 export interface TrackSpan { readonly start: number; readonly length: number }
 /** Rampa de salto: dónde empieza a subir, dónde está el filo y dónde termina el escalón, en unidades. */
 export interface JumpZone { readonly start: number; readonly lip: number; readonly end: number }
+/** Dónde se cae al atajar con una banda: el tramo de más adelante, su carril y, si se sabe, desde qué velocidad se llega y con cuál se pasa uno de largo, en km/h. */
+export interface LeapLanding { readonly s: number; readonly lateral: number; readonly kmh?: number; readonly most?: number }
 /** Banda que lanza la nave por el aire (course_gadgets.c, Course_JumpsInit). */
 export interface LeapPad extends TrackZone {
-  /** Dónde se cae si se usa para atajar: el tramo de más adelante y su carril. Sin él, solo es un salto. */
-  readonly landing: { readonly s: number; readonly lateral: number } | null;
+  /** Dónde se cae si se usa para atajar. Sin él, solo es un salto. */
+  readonly landing: LeapLanding | null;
 }
 /** Suelo especial: el hielo desliza y el barro frena (fzx_course.h, ICE_* y DIRT_*). */
 export type GroundKind = 'ice' | 'mud';

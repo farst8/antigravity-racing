@@ -1,5 +1,6 @@
 import type { RaceTheme } from '../audio/localAudio';
 import type { Place } from '../generator/traits';
+import { LEAP_PAD_LENGTH } from '../physics/constants';
 import type { GroundKind } from '../track/track';
 
 /**
@@ -23,7 +24,7 @@ export type Piece =
 export type PieceKind = Piece['kind'];
 
 /** Lo que va pintado en la calzada. En la recarga, el sitio y el largo son los de la franja. */
-export interface Item extends Spot { kind: 'boost' | 'energy' | GroundKind; length: number; lateral: number; half: number }
+export interface Item extends Spot { kind: 'boost' | 'leap' | 'energy' | GroundKind; length: number; lateral: number; half: number }
 export type ItemKind = Item['kind'];
 
 /** Una pista mientras se edita: pocos datos, fáciles de cambiar y de guardar. compile.ts la convierte en un circuito. */
@@ -44,7 +45,7 @@ export interface Sketch {
 }
 
 export const PIECE_KINDS: readonly PieceKind[] = ['jump', 'loop', 'tube', 'cylinder', 'half pipe', 'tunnel', 'open'];
-export const ITEM_KINDS: readonly ItemKind[] = ['boost', 'energy', 'ice', 'mud'];
+export const ITEM_KINDS: readonly ItemKind[] = ['boost', 'leap', 'energy', 'ice', 'mud'];
 
 export type Range = readonly [least: number, most: number];
 /** Entre qué valores se puede mover cada cosa. Lo leen el editor y quien abre un archivo de fuera. */
@@ -53,8 +54,8 @@ export const LIMITS = {
   reach: [-90000, 90000], corners: [3, 40], radius: [860, 9000], bank: [0, 0.8], y: [-3000, 9000], half: [150, 800],
   loop: [900, 2400], shift: [-1700, 1700], rise: [40, 420], drop: [0, 1500],
   tube: [6200, 16000], tunnel: [800, 14000], open: [600, 14000],
-  boost: [170, 170], energy: [900, 7000], ground: [400, 5000], lateral: [-800, 800], spot: [40, 800],
-  points: [0, 120], things: [0, 90],
+  boost: [170, 170], leap: [LEAP_PAD_LENGTH, LEAP_PAD_LENGTH], energy: [900, 7000], ground: [400, 5000], lateral: [-800, 800], spot: [40, 800],
+  points: [0, 200], things: [0, 200],
 } as const satisfies Record<string, Range>;
 /** Semiancho de una sección redonda: lo que mide su arco. */
 export const ROUND_HALF = { tube: [700, 1100], cylinder: [600, 1100], 'half pipe': [420, 800] } as const satisfies Record<string, Range>;

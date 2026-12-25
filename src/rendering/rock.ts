@@ -160,11 +160,11 @@ function groundTexture(): THREE.CanvasTexture {
 
 export interface RockMaterials { readonly wall: THREE.Material; readonly top: THREE.Material }
 
-/** La luz ya va en los vértices: solo queda multiplicarla por el grano. @param tint para que la roca no sea roja */
-export function rockMaterials(tint: Theme['rock'] = [1, 1, 1]): RockMaterials {
-  const [wall, top] = [wallTexture(), groundTexture()].map((map) => {
+/** La luz ya va en los vértices: solo queda multiplicarla por el grano. @param tint para que la roca no sea roja; @param soil lo mismo para lo alto de las mesetas */
+export function rockMaterials(tint: Theme['rock'] = [1, 1, 1], soil = tint): RockMaterials {
+  const [wall, top] = [wallTexture(), groundTexture()].map((map, i) => {
     const material = new THREE.MeshBasicMaterial({ vertexColors: true, map });
-    material.color.setRGB(...tint);
+    material.color.setRGB(...(i ? soil : tint));
     // Las paredes lejanas se siguen leyendo a través de la bruma.
     material.defines = { ...material.defines, HAZE: '0.8' };
     return material;

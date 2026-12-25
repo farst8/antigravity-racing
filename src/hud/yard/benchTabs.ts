@@ -1,7 +1,10 @@
 import type { Slot } from '../../shipyard/catalogue';
-import { COLOURS, EXTRAS, GLASSES, NOTCHES, PARTS, PATTERNS, SIZES } from '../../shipyard/catalogue';
+import { COLOURS, EMBLEMS, EXTRAS, FINISHES, FLAMES, GLASSES, NOTCHES, PARTS, PATTERNS, SIZES } from '../../shipyard/catalogue';
 import type { Blueprint, Rated, Trait } from '../../shipyard/blueprint';
 import { BALLASTS, COSTS, GRADES, NO_NUMBER, hasExtra, isSound, kilosOf } from '../../shipyard/blueprint';
+import { emblemPicture } from '../../rendering/shipyard/emblems';
+import type { Shot } from '../../rendering/showroom';
+import { REAR_YAW } from '../../rendering/showroom';
 import { hex } from '../shipCard';
 import type { BoardLine, Choice, Grid, Strip } from './pickBoard';
 
@@ -9,6 +12,8 @@ import type { BoardLine, Choice, Grid, Strip } from './pickBoard';
 export interface Bench {
   readonly plan: () => Blueprint;
   readonly change: (next: Partial<Blueprint>) => void;
+  /** Enseña cómo quedaría, sin cambiar la nave; con nada, la nave tal como está. */
+  readonly tryOn: (next: Partial<Blueprint> | null) => void;
   /** Los puntos no llegan para esa letra. */
   readonly refuse: (trait: Rated, grade: number) => void;
   readonly name: () => string;
@@ -31,6 +36,17 @@ export interface Tab {
 const PLACES = ['Far back', 'Back', 'Middle', 'Forward', 'Far forward'] as const satisfies { readonly length: typeof NOTCHES };
 const TILTS = ['Down', 'Drooping', 'Level', 'Raised', 'Up'] as const satisfies { readonly length: typeof NOTCHES };
 
+// Las miniaturas enseñan la pieza, no la nave: se acercan a ella y dejan fuera lo que la tapa. La nave entera, con la pieza puesta, ya está al lado y en grande.
+const NO_WINGS = { wings: 0 } as const satisfies Partial<Blueprint>;
+const BARE = { ...NO_WINGS, extras: 0 } as const satisfies Partial<Blueprint>;
+const bare = (slot: Slot): Partial<Blueprint> => (slot === 'hull' ? { ...BARE, fins: 0 } : slot === 'wings' ? { extras: 0 } : BARE);
+const CLOSE_UPS: Partial<Record<Slot, Shot>> = {
+  nose: { zoom: 2.1, aim: [1, -17] },
+  cockpit: { zoom: 2.3, aim: [6, 0] },
+  fins: { zoom: 1.9, aim: [6, 15], yaw: REAR_YAW },
+  engines: { zoom: 1.9, aim: [3, 18], yaw: REAR_YAW },
+};
+
 const plain = (labels: readonly string[]) => (): readonly Choice[] => labels.map((label) => ({ label }));
 const signed = (part: number): string => (part === 0 ? 'None' : `${part > 0 ? '+' : '\u2212'}${Math.abs(Math.round(part * 100))}%`);
 const kilos = (weight: number): string => (weight < 1 ? '0 kg' : `${Math.round(weight)} kg`);
@@ -38,8 +54,8 @@ const kilos = (weight: number): string => (weight < 1 ? '0 kg' : `${Math.round(w
 /** Las secciones del banco, en el orden en el que se monta una nave: las piezas de proa a popa, la pintura y, con el peso ya a la vista, las características. */
 export function benchTabs(bench: Bench): readonly Tab[] {
   const { plan, change } = bench;
-  const parts = (slot: Slot, rear = false): Grid => ({
-    kind: 'grid', label: slot, rear, value: () => plan()[slot], choose: (i) => change({ [slot]: i }), sample: (i) => ({ ...plan(), [slot]: i }),
+  const parts = (slot: Slot): Grid => ({
+    kind: 'grid', label: slot, shot: CLOSE_UPS[slot], value: () => plan()[slot], choose: (i) => change({ [slot]: i }), tryOn: (i) => bench.tryOn(i === null ? null : { [slot]: i }), sample: (i) => ({ ...plan(), ...bare(slot), [slot]: i }),
     choices: () => PARTS[slot].map(({ name }, i) => ({ label: name, detail: kilos(kilosOf({ ...plan(), [slot]: i }, slot)) })),
   });
   const strip = (label: string, trait: Trait, labels: readonly string[], rest: Pick<Strip, 'hidden' | 'note'> = {}): Strip =>
@@ -56,6 +72,8 @@ export function benchTabs(bench: Bench): readonly Tab[] {
       else bench.refuse(trait, i);
     },
   });
+  const fires = FLAMES.map(({ name, value }) => ({ label: name, swatch: value === null ? 'linear-gradient(135deg, #5fa4ff 48%, #ff7a4d 52%)' : hex(value) }));
+  const flames: Strip = { kind: 'strip', label: 'Engine fire', choices: () => fires, value: () => plan().flame, choose: (flame) => change({ flame }), note: () => FLAMES[plan().flame].name };
   const wingless = { hidden: () => plan().wings === 0 }, numberless = (): boolean => plan().number === NO_NUMBER;
   const noteOf = (slot: Slot) => (p: Blueprint): string => PARTS[slot][p[slot]].note;
   return [
@@ -64,19 +82,25 @@ export function benchTabs(bench: Bench): readonly Tab[] {
     { name: 'Cockpit', slot: 'cockpit', about: noteOf('cockpit'), lines: [parts('cockpit'), strip('Position', 'seat', PLACES)] },
     { name: 'Wings', slot: 'wings', about: noteOf('wings'), lines: [parts('wings'), strip('Span', 'span', SIZES, wingless), strip('Position', 'wingPlace', PLACES, wingless), strip('Angle', 'wingTilt', TILTS, wingless)] },
     { name: 'Fins', slot: 'fins', about: noteOf('fins'), lines: [parts('fins'), strip('Size', 'finSize', SIZES, { hidden: () => plan().fins === 0 })] },
-    { name: 'Engines', slot: 'engines', rear: true, about: (p) => `${noteOf('engines')(p)}. They also change how it sounds`, lines: [parts('engines', true), strip('Size', 'engineSize', SIZES)] },
+    { name: 'Engines', slot: 'engines', rear: true, about: (p) => `${noteOf('engines')(p)}. They also change how it sounds`, lines: [parts('engines'), strip('Size', 'engineSize', SIZES), flames] },
     {
       name: 'Extras', slot: 'extras', about: () => 'Put on as many as you like, or none',
       lines: [{
-        kind: 'grid', label: 'extra', value: () => -1, on: (i) => hasExtra(plan(), i), choose: (i) => change({ extras: plan().extras ^ (1 << i) }), sample: (i) => ({ ...plan(), extras: plan().extras | (1 << i) }),
+        kind: 'grid', label: 'extra', value: () => -1, on: (i) => hasExtra(plan(), i), choose: (i) => change({ extras: plan().extras ^ (1 << i) }), sample: (i) => ({ ...plan(), ...NO_WINGS, extras: 1 << i }),
         choices: () => EXTRAS.map(({ name, kilos: weight }) => ({ label: name, detail: kilos(weight) })),
       }],
     },
     {
-      name: 'Paint', about: () => 'A pattern, and four colours',
+      name: 'Paint', about: () => 'A pattern, four colours and how it shines',
       lines: [
-        { kind: 'grid', label: 'pattern', value: () => plan().pattern, choose: (pattern) => change({ pattern }), sample: (pattern) => ({ ...plan(), pattern }), choices: plain(PATTERNS) },
-        colours('Main colour', 'paint'), colours('Second colour', 'second'), colours('Details', 'trim'), colours('Glass', 'glass'),
+        { kind: 'grid', label: 'pattern', value: () => plan().pattern, choose: (pattern) => change({ pattern }), tryOn: (pattern) => bench.tryOn(pattern === null ? null : { pattern }), sample: (pattern) => ({ ...plan(), pattern }), choices: plain(PATTERNS) },
+        colours('Main colour', 'paint'), colours('Second colour', 'second'), colours('Details', 'trim'), colours('Glass', 'glass'), strip('Finish', 'finish', FINISHES),
+      ],
+    },
+    {
+      name: 'Emblem', about: () => 'On the sides, on the back and on the wings',
+      lines: [
+        { kind: 'grid', label: 'emblem', value: () => plan().emblem, choose: (emblem) => change({ emblem }), tryOn: (emblem) => bench.tryOn(emblem === null ? null : { emblem }), sample: () => null, picture: emblemPicture, choices: plain(EMBLEMS) },
       ],
     },
     {
