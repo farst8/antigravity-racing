@@ -41,6 +41,12 @@ export class MeshBuilder {
   tri(a: Vec3, b: Vec3, c: Vec3, color: number): void {
     this.vertex(a, color); this.vertex(b, color); this.vertex(c, color);
   }
+  /** Añade una copia de otra malla de colores planos, movida `dx` hacia un lado. */
+  graft({ positions, colors }: MeshBuilder, dx: number): void {
+    positions.forEach((value, i) => this.positions.push(i % 3 === 0 ? value + dx : value));
+    for (const value of colors) this.colors.push(value);
+    for (let i = 0; i < positions.length / 3; i++) this.uvs.push(0, 0);
+  }
   /** Vértices en sentido antihorario vistos desde la cara visible. Con `normals`, la luz es continua entre caras. */
   quad(a: Vec3, b: Vec3, c: Vec3, d: Vec3, color: number, uvs?: Quad<UV>, normals?: Quad<Vec3>): void {
     const [ua, ub, uc, ud] = uvs ?? [NO_UV, NO_UV, NO_UV, NO_UV];

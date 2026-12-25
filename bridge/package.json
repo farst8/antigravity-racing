@@ -1,0 +1,15 @@
+{
+  "name": "antigravity-bridge",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Passes the messages of an online race between two players whose networks refuse direct connections",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  }
+}

@@ -11,6 +11,8 @@ export interface CodeEntryActions {
   /** Está entero. */
   readonly done: (code: string) => void;
   readonly cancel: () => void;
+  /** Están todas las letras, pero no es ninguno. */
+  readonly wrong?: () => void;
   readonly sound: (sound: 'move' | 'accept') => void;
 }
 
@@ -101,6 +103,7 @@ export class CodeEntry {
       this.finish();
       return;
     }
+    if (this.at === length - 1) this.actions.wrong?.();
     this.at = Math.min(length - 1, this.at + 1);
     this.refresh();
   }
@@ -133,7 +136,10 @@ export class CodeEntry {
 
   private finish(): void {
     const { text } = this;
-    if (!this.shape.whole(text)) return;
+    if (!this.shape.whole(text)) {
+      if (text.length === this.shape.length) this.actions.wrong?.();
+      return;
+    }
     this.at = -1;
     this.refresh();
     this.actions.sound('accept');

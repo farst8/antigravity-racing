@@ -10,7 +10,7 @@ import { ROOM_CODE_LENGTH } from '../net/meeting';
 import type { NetPilot, Room, Whereabouts } from '../net/room';
 import { cleanName } from '../net/room';
 import { DIFFICULTIES } from '../race/difficulty';
-import { SHIPS } from '../race/roster';
+import { shipAt } from '../shipyard/fleet';
 import { CodeEntry } from './codeEntry';
 import { drawModel, fitCanvas, lengthOf, modelOf } from './courseArt';
 import './courses.css';
@@ -49,7 +49,6 @@ const TITLES: Record<OnlineStep, string> = {
 const STEPS: Record<OnlineStep, readonly string[]> = {
   start: [
     'One of you creates a room and sends its code to the other, on WhatsApp or however you like. The other one types it, and that is all.',
-    'There is no server: your two devices talk to each other directly. Because of that, each of you could find out the other one’s IP address.',
   ],
   host: ['Send it to your friend, who has to choose “Join with a code”. Leave this screen open until they arrive.'],
   seek: ['Your friend’s game has to be waiting on the screen that shows the code.'],
@@ -57,6 +56,9 @@ const STEPS: Record<OnlineStep, readonly string[]> = {
   answer: ['Paste the invitation you were sent.', 'Copy the answer and send it back.', 'When your friend pastes it, you are both in.'],
   room: [],
 };
+/** Por dónde van a hablarse, y qué se puede llegar a saber del otro. */
+const DIRECTLY = 'There is no server: your two devices talk to each other directly. Because of that, each of you could find out the other one’s IP address.';
+const BY_BRIDGE = 'Your two devices talk to each other directly, so each of you could find out the other one’s IP address. If your networks refuse that, a small bridge passes the race along.';
 const PASTE_HELP = 'The browser will not let the game read it. Press Ctrl+V, or ⌘V on a Mac';
 const PLACES: Record<Whereabouts, string> = { room: 'Not ready yet', ship: 'Choosing', race: 'Racing' };
 
@@ -83,7 +85,7 @@ class PilotCard {
     this.element.classList.toggle('ready', ready);
     if (!pilot) return;
     const { ship, livery, engine } = pilot, key = `${ship}.${livery}`;
-    this.ship.textContent = `${SHIPS[ship].name}, engine ${Math.round(engine * 100)}% top speed`;
+    this.ship.textContent = `${shipAt(ship).name}, engine ${Math.round(engine * 100)}% top speed`;
     this.element.style.setProperty('--paint', hex(this.paints.of({ ship, livery }).accent));
     if (key === this.drawn) return;
     this.drawn = key;
@@ -254,7 +256,7 @@ export class OnlineScreen {
     this.root.style.setProperty('--neon', '#3cffc8');
     this.root.style.setProperty('--sky', '#10203a');
     this.title.textContent = typing ? 'Type the room code' : TITLES[step];
-    this.steps.replaceChildren(...(typing ? ['Six letters and numbers. You can also paste it.'] : STEPS[step]).map((text) => make('li', '', text)));
+    this.steps.replaceChildren(...(typing ? ['Six letters and numbers. You can also paste it.'] : step === 'start' ? [...STEPS.start, online.bridge ? BY_BRIDGE : DIRECTLY] : STEPS[step]).map((text) => make('li', '', text)));
     this.steps.classList.toggle('numbered', step === 'offer' || step === 'answer');
     this.entry.element.hidden = !typing;
     this.code.hidden = step !== 'host' && step !== 'seek';
@@ -293,7 +295,8 @@ export class OnlineScreen {
     if (seconds > this.nextPing) {
       this.nextPing = seconds + PING_EVERY;
       const { delay } = room, [, text] = DISTANCES.find(([ms]) => delay < ms) ?? DISTANCES[DISTANCES.length - 1];
-      this.link.textContent = delay > 0 ? `Connected directly. ${Math.max(1, Math.round(delay))} ms away, ${text}` : 'Connected directly';
+      const how = room.link.bridged ? 'Connected through the bridge' : 'Connected directly';
+      this.link.textContent = delay > 0 ? `${how}. ${Math.max(1, Math.round(delay))} ms away, ${text}` : how;
     }
     fitCanvas(model);
     const course = this.courseOf(room), shown = clamp((seconds - this.since) / SWEEP, 0, 1);

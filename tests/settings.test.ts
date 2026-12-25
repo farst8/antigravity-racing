@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CHANNELS, DEFAULT_VOLUMES, nudge, readVolumes, volumeGain } from '../src/audio/volumes';
 import { loadSettings, saveSettings } from '../src/game/settings';
+import { SHIPS } from '../src/race/roster';
+import { MODELS } from '../src/shipyard/drafts';
+import { addShip, dropShip } from '../src/shipyard/fleet';
 
 beforeEach(() => {
   const store = new Map<string, string>();
-  Object.assign(globalThis, { localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v); } } });
+  Object.assign(globalThis, { localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v); }, removeItem: (k: string) => { store.delete(k); } } });
 });
 
 describe('volúmenes', () => {
@@ -48,5 +51,16 @@ describe('jugadores', () => {
     expect(two).toMatchObject({ ship: 7, livery: 0, view: 2 });
     expect(two.engines[7]).toBe(0.1);
     expect(one.engines[7]).not.toBe(0.1);
+  });
+
+  it('la nave propia que llevaba, con su motor, también; y si ya no está, vuelve a una de serie', () => {
+    const settings = loadSettings(9), ship = addShip(MODELS[0])!;
+    settings.pilots[0].ship = ship;
+    settings.pilots[0].engines[ship] = 0.8;
+    saveSettings(settings);
+    expect(loadSettings(9).pilots[0].ship).toBe(ship);
+    expect(loadSettings(9).pilots[0].engines[ship]).toBe(0.8);
+    dropShip(ship);
+    expect(SHIPS[loadSettings(9).pilots[0].ship]).toBeDefined();
   });
 });

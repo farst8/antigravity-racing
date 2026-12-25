@@ -193,11 +193,16 @@ export const blend = (from: number, to: number, t: number): number =>
 /** Plancha: a (0,0), b (1,0), c (1,1) y d (0,1). */
 export type Panel = readonly [Vec3, Vec3, Vec3, Vec3];
 
+/** Planchas que ya vienen con la cara de fuera a la vista, y no hay que adivinar cuál es. */
+const facing = new WeakSet<Panel>();
+export const faced = (panel: Panel): Panel => { facing.add(panel); return panel; };
+
 /** Punto de una plancha, levantado `lift` hacia fuera de la nave. */
-export function onPanel([a, p, c, d]: Panel, u: number, w: number, lift = 0): Vec3 {
+export function onPanel(panel: Panel, u: number, w: number, lift = 0): Vec3 {
+  const [a, p, c, d] = panel;
   const near = new Vec3().lerpVectors(a, p, u), far = new Vec3().lerpVectors(d, c, u), at = near.lerpVectors(near, far, w);
   const normal = new Vec3().crossVectors(new Vec3().subVectors(c, a), new Vec3().subVectors(d, p)).normalize();
-  const outward = normal.x * at.x + normal.y * (at.y - 3) + normal.z * at.z * 0.12 >= 0 ? 1 : -1;
+  const outward = facing.has(panel) || normal.x * at.x + normal.y * (at.y - 3) + normal.z * at.z * 0.12 >= 0 ? 1 : -1;
   return at.addScaled(normal, lift * outward);
 }
 
@@ -212,12 +217,12 @@ export function patch(b: ShipBuilder, panel: Panel, [u0, w0, u1, w1]: Area, colo
 }
 
 /** Junta: el contorno de un recuadro, con líneas de `width` unidades. */
-export function seam(b: ShipBuilder, panel: Panel, [u0, w0, u1, w1]: Area, width: number, color: number): void {
+export function seam(b: ShipBuilder, panel: Panel, [u0, w0, u1, w1]: Area, width: number, color: number, lift = 0.14): void {
   const du = width / span(panel[0], panel[1]), dw = width / span(panel[0], panel[3]);
-  patch(b, panel, [u0, w0, u1, w0 + dw], color);
-  patch(b, panel, [u0, w1 - dw, u1, w1], color);
-  patch(b, panel, [u0, w0 + dw, u0 + du, w1 - dw], color);
-  patch(b, panel, [u1 - du, w0 + dw, u1, w1 - dw], color);
+  patch(b, panel, [u0, w0, u1, w0 + dw], color, lift);
+  patch(b, panel, [u0, w1 - dw, u1, w1], color, lift);
+  patch(b, panel, [u0, w0 + dw, u0 + du, w1 - dw], color, lift);
+  patch(b, panel, [u1 - du, w0 + dw, u1, w1 - dw], color, lift);
 }
 
 /** Remaches planos por el borde de una plancha: `n` por cada lado largo y `m` por cada corto, a `margin` del canto. */

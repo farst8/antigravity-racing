@@ -24,8 +24,10 @@ const PLANS = {
   trial: { file: 'time-attack', frame: [512, 181, 1042], letters: [{ box: [592, 262, 1500, 725], stroke: 56, gas: 2.3 }, { box: [592, 800, 1500, 1125], stroke: 30, gas: 1.7 }] },
   death: { file: 'death-race', frame: [514, 173, 1036], letters: [{ box: [592, 340, 1470, 1040], stroke: 38, gas: 1.05 }] },
   duel: { file: 'vs-battle', frame: [512, 194, 1064], letters: [{ box: [590, 262, 1500, 858], stroke: 56, gas: 2.1 }, { box: [574, 862, 1512, 1160], stroke: 46, gas: 0.7 }] },
+  online: { file: 'online-race', frame: [512, 181, 1042], letters: [{ box: [590, 500, 1490, 890], stroke: 44, gas: 2.2 }] },
   practice: { file: 'practice', frame: [464, 103, 1143], letters: [{ box: [535, 378, 1525, 912], stroke: 48, gas: 1.4 }] },
   editor: { file: 'course-editor', frame: [512, 181, 1042], letters: [{ box: [590, 262, 1490, 650], stroke: 40, gas: 2 }, { box: [590, 745, 1490, 1125], stroke: 40, gas: 1.75 }] },
+  yard: { file: 'ship-builder', frame: [512, 181, 1042], letters: [{ box: [590, 262, 1490, 762], stroke: 71, gas: 1.75 }, { box: [590, 764, 1490, 1125], stroke: 42, gas: 2.2 }] },
   options: { file: 'options', frame: [492, 102, 1084], letters: [{ box: [555, 440, 1512, 832], stroke: 40, gas: 0.9 }] },
 } as const satisfies Record<string, Plan>;
 export type BoardName = keyof typeof PLANS;

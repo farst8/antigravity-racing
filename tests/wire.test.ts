@@ -20,7 +20,7 @@ function pair({ delay, jitter, loss }: Weather, { rate = [1, 1], late = 0, seeds
   const random = seededRandom(21), post: Array<{ readonly at: number; readonly to: number; readonly packet: ArrayBuffer }> = [], news: string[] = [];
   let now = 0, cut = false;
   const links = [0, 1].map((me): Link => ({
-    delay: delay * 2, onMessage: () => undefined, onPacket: () => undefined, onClose: () => undefined, send: () => undefined, close: () => undefined,
+    bridged: false, delay: delay * 2, onMessage: () => undefined, onPacket: () => undefined, onClose: () => undefined, send: () => undefined, close: () => undefined,
     sendPacket: (packet) => { if (!cut && random() >= loss) post.push({ at: now + delay + random() * jitter, to: 1 - me, packet }); },
   }));
   const sides = [0, 1].map((me) => {

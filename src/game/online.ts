@@ -1,11 +1,14 @@
 import { cleanCode } from '../generator/courseCode';
 import { findInvite, isAddress } from '../net/invite';
+import type { Link } from '../net/link';
 import { PeerLink } from '../net/link';
-import type { Meeting } from '../net/meeting';
-import { ROOM_CODE_LENGTH, meet, newRoomCode, relaysUp } from '../net/meeting';
+import type { Meeting, Places, Trouble } from '../net/meeting';
+import { ROOM_CODE_LENGTH, meet, newRoomCode } from '../net/meeting';
+import type { Outlook } from '../net/outlook';
+import { REASONS, lookOut } from '../net/outlook';
 import type { Match, NetPilot, RoomRules, Terms } from '../net/room';
 import { Room, cleanName } from '../net/room';
-import { pack } from '../pack/pack';
+import { designOfShip } from '../shipyard/fleet';
 import type { Pilot } from './settings';
 
 /**
@@ -52,11 +55,13 @@ export class Online {
   private meeting: Meeting | null = null;
   private link: PeerLink | null = null;
   private since = 0;
+  /** Cómo es la red de este equipo, para saber de quién es la culpa si no hay manera de conectar. */
+  private outlook: Outlook = 'unknown';
   /** Cambia cada vez que se empieza otra cosa: lo que llegue tarde de la anterior no cuenta. */
   private turn = 0;
 
-  /** @param pilot el jugador de este equipo; @param terms con qué se abre una sala; @param relays repetidores propios, en vez de los públicos */
-  constructor(private readonly pilot: Pilot, private readonly terms: () => Terms, private readonly rules: RoomRules, private readonly news: OnlineNews, private readonly relays: readonly string[]) {
+  /** @param pilot el jugador de este equipo; @param terms con qué se abre una sala; @param places dónde se queda, si no es en los repetidores públicos */
+  constructor(private readonly pilot: Pilot, private readonly terms: () => Terms, private readonly rules: RoomRules, private readonly news: OnlineNews, private readonly places: Places) {
     try {
       this.name = cleanName(localStorage.getItem(NAME_KEY) ?? '');
       this.address = localStorage.getItem(ADDRESS_KEY) ?? '';
@@ -86,7 +91,7 @@ export class Online {
   /** Cuenta al otro con qué se va a correr aquí. */
   refreshPilot(): void { this.room?.setPilot(this.me); }
 
-  private get me(): NetPilot { const { name, pilot: { ship, livery, engines } } = this; return { name, ship, livery, engine: engines[ship] }; }
+  private get me(): NetPilot { const { name, pilot: { ship, livery, engines } } = this; return { name, ship, livery, engine: engines[ship], design: designOfShip(ship) ?? undefined }; }
 
   create(): void { this.meetAt(newRoomCode(), true); }
   join(code: string): void { this.meetAt(code, false); }
@@ -96,8 +101,9 @@ export class Online {
     this.code = code;
     this.go(host ? 'host' : 'seek');
     const { turn } = this;
+    this.look();
     try {
-      this.meeting = meet(code, host, (text) => { if (turn === this.turn) this.say(text); }, this.relays);
+      this.meeting = meet(code, host, (what) => { if (turn === this.turn) this.say(this.explain(what)); }, this.places);
     } catch (error) {
       console.error('The room could not be opened:', error);
       this.say('This browser cannot use room codes. Invite with a text message instead');
@@ -106,8 +112,22 @@ export class Online {
     this.meeting.link.then((link) => this.enter(link, host, turn), (error: unknown) => {
       if (turn !== this.turn) return;
       console.error('No connection:', error);
-      this.back(`Your networks do not let you connect directly. ${pack.served ? 'The front page of this site' : 'The README'} explains what you can try`);
+      this.back(this.explain('refused'));
     });
+  }
+
+  /** Hay un puente por el que correr aunque las dos redes no se dejen llamar. */
+  get bridge(): boolean { return Boolean(this.places.bridge); }
+
+  /** Mira cómo es la red de este equipo, sin esperar a que haga falta. */
+  private look(): void { void lookOut().then((outlook) => { this.outlook = outlook; }); }
+
+  private explain(what: Trouble): string {
+    const { outlook } = this;
+    if (what === 'full') return 'There are already two players in that room. Create another one';
+    // Desde una red así no va a salir: se dice cuanto antes, aunque se siga probando.
+    if (what === 'searching' && (this.bridge || outlook === 'open' || outlook === 'unknown')) return 'You found each other. Trying to connect…';
+    return `You found each other, but you cannot connect. ${REASONS[outlook]}`;
   }
 
   /** Quien invita por escrito. */
@@ -128,6 +148,7 @@ export class Online {
   private open(step: 'offer' | 'answer'): PeerLink {
     this.drop();
     this.go(step);
+    this.look();
     return this.link = new PeerLink(this.address);
   }
 
@@ -145,7 +166,7 @@ export class Online {
     }
   }
 
-  private failed(turn: number): void { if (turn === this.turn) this.back('The connection could not be made. Start again with a new invitation'); }
+  private failed(turn: number): void { if (turn === this.turn) this.back(`The connection could not be made. ${REASONS[this.outlook]}`); }
 
   /** Algo pegado: una invitación, una respuesta o un código, cada cosa donde toca. @returns falso si no sirve para nada aquí */
   paste(text: string): boolean {
@@ -167,7 +188,7 @@ export class Online {
   watch(): void {
     if (this.notice || (this.step !== 'host' && this.step !== 'seek')) return;
     const waited = performance.now() - this.since;
-    if (waited > RELAYS_MS && relaysUp() === 0) this.say('The public relays do not answer from here. Go back and invite with a text message');
+    if (waited > RELAYS_MS && !this.meeting?.reachable) this.say('The public relays do not answer from here. Go back and invite with a text message');
     else if (waited > NOBODY_MS && this.step === 'seek') this.say('Nobody there yet. Check the code, and that the other game is still waiting');
   }
 
@@ -178,7 +199,7 @@ export class Online {
     if (notice) this.say(notice);
   }
 
-  private enter(link: PeerLink, host: boolean, turn: number): void {
+  private enter(link: Link, host: boolean, turn: number): void {
     if (turn !== this.turn) {
       link.close();
       return;

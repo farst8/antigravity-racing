@@ -3,6 +3,9 @@ import { findInvite, isAddress, packInvite, unpackInvite } from '../src/net/invi
 import type { Link, Message } from '../src/net/link';
 import type { Match, NetPilot, Terms } from '../src/net/room';
 import { Room, cleanName } from '../src/net/room';
+import { weightOf, writeDesign } from '../src/shipyard/blueprint';
+import { MODELS } from '../src/shipyard/drafts';
+import { shipAt } from '../src/shipyard/fleet';
 
 const FINGERPRINT = Array.from({ length: 32 }, (_, i) => (i * 7 + 3).toString(16).padStart(2, '0').toUpperCase()).join(':');
 /** Como lo escribe Chrome: las claves, dentro del canal, y las direcciones de casa, escondidas. */
@@ -62,7 +65,7 @@ function rooms({ versions = ['1', '1'] }: { versions?: readonly string[] } = {})
   const mail: Array<() => void> = [], links: Link[] = [];
   for (const me of [0, 1]) {
     links.push({
-      delay: 40, onMessage: () => undefined, onPacket: () => undefined, onClose: () => undefined, sendPacket: () => undefined, close: () => undefined,
+      bridged: false, delay: 40, onMessage: () => undefined, onPacket: () => undefined, onClose: () => undefined, sendPacket: () => undefined, close: () => undefined,
       send: (message: Message) => { const text = JSON.stringify(message); mail.push(() => links[1 - me].onMessage(JSON.parse(text) as Message)); },
     });
   }
@@ -149,6 +152,22 @@ describe('la sala', () => {
     deliver();
     expect(a.closed).toHaveBeenCalledWith('Player 2 has left the room');
     expect(b.closed).not.toHaveBeenCalled();
+  });
+
+  it('una nave hecha por el otro llega con su plano, y si el plano hace trampa no llega', () => {
+    const { host, guest, news: [a, b], deliver, links } = rooms(), [{ about, ...plan }] = MODELS, design = { code: writeDesign(plan), name: plan.name };
+    expect(about).toBeTruthy();
+    guest.setPilot({ ...LEO, ship: 100, design });
+    deliver();
+    const { ship } = host.other!;
+    // El número es el que le da este equipo, y no el que tiene en el suyo.
+    expect([ship >= 200, shipAt(ship).name, shipAt(ship).weight]).toEqual([true, plan.name, weightOf(plan)]);
+    for (const room of [host, guest]) { room.setReady(true); deliver(); }
+    const [[mine]] = a.start.mock.calls, [[theirs]] = b.start.mock.calls;
+    expect(mine.pilots[1].ship).toBe(ship);
+    expect([shipAt(mine.pilots[1].ship), shipAt(theirs.pilots[1].ship)]).toEqual([shipAt(ship), shipAt(ship)]);
+    for (const wrong of [{ ...design, code: writeDesign({ ...plan, body: 4, boost: 4, grip: 4 }) }, { ...design, code: 'ABCD' }, { code: design.code }, 'x', null]) links[0].onMessage({ type: 'pilot', ...LEO, ship: 3, ready: 0, where: 'room', design: wrong } as unknown as Message);
+    expect(host.other!.ship).toBe(ship);
   });
 
   it('no hace caso a nada que no cuadre', () => {

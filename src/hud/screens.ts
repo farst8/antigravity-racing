@@ -98,6 +98,7 @@ const CONTROLS: ReadonlyArray<readonly [string, string, string]> = [
   ['Pause', 'P or Esc', 'Start'],
   ['Mute, and music on or off', 'M and N', ''],
   ['Stutter meter, and copy its log', 'T and L', ''],
+  ['Ship Builder: sections, undo, test drive', 'Q and E, U (Y redoes), G', 'LB and RB, X, Y'],
 ];
 
 const touchTable = (): string => `<table class="fingers"><tr><th></th><th>Touch screen</th></tr>${TOUCH_CONTROLS.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join('')}</tr>`).join('')}</table>

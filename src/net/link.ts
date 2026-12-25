@@ -2,7 +2,7 @@ import type { Side } from './invite';
 import { packInvite, unpackInvite } from './invite';
 
 /** Servicios públicos y gratuitos que solo dicen a cada equipo con qué dirección se le ve desde fuera (STUN). Por ellos no pasa nada del juego. */
-const STUN = ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'];
+export const STUN = ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'];
 /** Lo que se espera a tener todas las direcciones propias. Con las que haya entonces se sigue. */
 const GATHER_MS = 2500;
 /** Cada cuánto se mide lo que tarda un mensaje en ir y volver. */
@@ -24,6 +24,8 @@ export type Message = { readonly type: string; readonly [key: string]: unknown }
 
 /** Lo que se necesita de un enlace con otro equipo, para poder probarlo todo sin red. */
 export interface Link {
+  /** Los mensajes no van directos, sino por el puente (bridge.ts). */
+  readonly bridged: boolean;
   /** Ida y vuelta, en ms. */
   readonly delay: number;
   onMessage: (message: Message) => void;
@@ -36,57 +38,24 @@ export interface Link {
   close(): void;
 }
 
-/** Conexión directa entre dos navegadores. Se establece intercambiando dos textos: la invitación de uno y la respuesta del otro. */
-export class PeerLink implements Link {
+/** Lo que tienen en común los enlaces, vayan por donde vayan: medir lo que tardan los mensajes, darse cuenta de que se ha cortado y repartir lo que llega. */
+export abstract class Line implements Link {
+  abstract readonly bridged: boolean;
   delay = 0;
   onPacket: (packet: DataView<ArrayBuffer>) => void = () => undefined;
+  protected closed = false;
   private hear: ((message: Message) => void) | null = null;
   private fallen: (() => void) | null = null;
   /** Mensajes que han llegado antes de que hubiera quien los escuchara. */
   private readonly early: Message[] = [];
-  /** Se cumple cuando se puede hablar, y falla si no se consigue. */
-  readonly ready: Promise<void>;
-  private readonly peer = new RTCPeerConnection({ iceServers: [{ urls: STUN }] });
-  private readonly talk = this.peer.createDataChannel('talk', { negotiated: true, id: 1 });
-  private readonly race = this.peer.createDataChannel('race', { negotiated: true, id: 2, ordered: false, maxRetransmits: 0 });
-  private closed = false;
   private lost = false;
-  private opened = false;
   private timer = 0;
   private heardAt = 0;
-  private knocking = 0;
-  private refuse: (error: Error) => void = () => undefined;
 
-  /** @param address otra dirección de este equipo, en una red privada, por la que también se le puede llamar */
-  constructor(private readonly address = '') {
-    const { peer, talk, race } = this;
-    race.binaryType = 'arraybuffer';
-    this.ready = new Promise((resolve, reject) => {
-      this.refuse = reject;
-      const check = (): void => {
-        if (this.opened || talk.readyState !== 'open' || race.readyState !== 'open') return;
-        this.opened = true;
-        window.clearInterval(this.knocking);
-        this.heardAt = performance.now();
-        this.timer = window.setInterval(() => this.beat(), PING_MS);
-        this.ping(PING, performance.now());
-        resolve();
-      };
-      talk.onopen = race.onopen = check;
-      peer.onconnectionstatechange = () => {
-        // Antes de haber hablado nunca no es definitivo: se sigue llamando.
-        if (peer.connectionState === 'failed' && this.opened) this.fall();
-      };
-    });
-    this.ready.catch(() => undefined);
-    talk.onclose = () => this.fall();
-    talk.onmessage = ({ data }) => {
-      let message: unknown = null;
-      try { message = JSON.parse(String(data)); } catch { return; }
-      if (typeof message === 'object' && message !== null && typeof (message as Message).type === 'string') this.deliver(message as Message);
-    };
-    race.onmessage = ({ data }) => { if (data instanceof ArrayBuffer && data.byteLength > 0) this.take(new DataView(data)); };
-  }
+  abstract send(message: Message): void;
+  abstract sendPacket(packet: ArrayBuffer): void;
+  /** Cuelga de verdad. */
+  protected abstract hangUp(): void;
 
   set onMessage(hear: (message: Message) => void) {
     this.hear = hear;
@@ -98,9 +67,100 @@ export class PeerLink implements Link {
     if (this.lost) queueMicrotask(fallen);
   }
 
-  private deliver(message: Message): void {
-    if (this.hear) this.hear(message);
-    else this.early.push(message);
+  /** Ya se puede hablar. */
+  protected begin(): void {
+    this.heardAt = performance.now();
+    this.timer = window.setInterval(() => this.beat(), PING_MS);
+    this.ping(PING, performance.now());
+  }
+
+  /** Ha llegado un mensaje suelto. */
+  protected hearText(data: unknown): void {
+    let message: unknown = null;
+    try { message = JSON.parse(String(data)); } catch { return; }
+    if (typeof message !== 'object' || message === null || typeof (message as Message).type !== 'string') return;
+    if (this.hear) this.hear(message as Message);
+    else this.early.push(message as Message);
+  }
+
+  /** Ha llegado un paquete. */
+  protected hearPacket(data: unknown): void {
+    if (!(data instanceof ArrayBuffer) || data.byteLength === 0) return;
+    const packet = new DataView(data), kind = packet.getUint8(0);
+    this.heardAt = performance.now();
+    if (kind === RACE_PACKET) this.onPacket(packet);
+    else if (packet.byteLength !== 9) return;
+    else if (kind === PING) this.ping(PONG, packet.getFloat64(1));
+    else if (kind === PONG) {
+      const took = performance.now() - packet.getFloat64(1);
+      if (took >= 0 && took < 10_000) this.delay = this.delay === 0 ? took : this.delay + (took - this.delay) * 0.15;
+    }
+  }
+
+  private beat(): void {
+    const now = performance.now();
+    if (now - this.heardAt > SILENCE_MS) this.fall();
+    else this.ping(PING, now);
+  }
+
+  private ping(kind: number, stamp: number): void {
+    const packet = new DataView(new ArrayBuffer(9));
+    packet.setUint8(0, kind);
+    packet.setFloat64(1, stamp);
+    this.sendPacket(packet.buffer);
+  }
+
+  close(): void {
+    this.closed = true;
+    window.clearInterval(this.timer);
+    this.hangUp();
+  }
+
+  /** Se ha cortado sin que nadie lo pidiera. */
+  protected fall(): void {
+    if (this.closed) return;
+    this.close();
+    this.lost = true;
+    this.fallen?.();
+  }
+}
+
+/** Conexión directa entre dos navegadores. Se establece intercambiando dos textos: la invitación de uno y la respuesta del otro. */
+export class PeerLink extends Line {
+  readonly bridged = false;
+  /** Se cumple cuando se puede hablar, y falla si no se consigue. */
+  readonly ready: Promise<void>;
+  private readonly peer = new RTCPeerConnection({ iceServers: [{ urls: STUN }] });
+  private readonly talk = this.peer.createDataChannel('talk', { negotiated: true, id: 1 });
+  private readonly race = this.peer.createDataChannel('race', { negotiated: true, id: 2, ordered: false, maxRetransmits: 0 });
+  private opened = false;
+  private knocking = 0;
+  private refuse: (error: Error) => void = () => undefined;
+
+  /** @param address otra dirección de este equipo, en una red privada, por la que también se le puede llamar */
+  constructor(private readonly address = '') {
+    super();
+    const { peer, talk, race } = this;
+    race.binaryType = 'arraybuffer';
+    this.ready = new Promise((resolve, reject) => {
+      this.refuse = reject;
+      const check = (): void => {
+        if (this.opened || talk.readyState !== 'open' || race.readyState !== 'open') return;
+        this.opened = true;
+        window.clearInterval(this.knocking);
+        this.begin();
+        resolve();
+      };
+      talk.onopen = race.onopen = check;
+      peer.onconnectionstatechange = () => {
+        // Antes de haber hablado nunca no es definitivo: se sigue llamando.
+        if (peer.connectionState === 'failed' && this.opened) this.fall();
+      };
+    });
+    this.ready.catch(() => undefined);
+    talk.onclose = () => this.fall();
+    talk.onmessage = ({ data }) => this.hearText(data);
+    race.onmessage = ({ data }) => this.hearPacket(data);
   }
 
   /** Quien invita: el texto que hay que hacer llegar al otro. */
@@ -149,47 +209,12 @@ export class PeerLink implements Link {
     return packInvite(side, peer.localDescription?.sdp ?? '', this.address);
   }
 
-  private beat(): void {
-    const now = performance.now();
-    if (now - this.heardAt > SILENCE_MS) this.fall();
-    else this.ping(PING, now);
-  }
-
-  private ping(kind: number, stamp: number): void {
-    const packet = new DataView(new ArrayBuffer(9));
-    packet.setUint8(0, kind);
-    packet.setFloat64(1, stamp);
-    this.sendPacket(packet.buffer);
-  }
-
-  private take(packet: DataView<ArrayBuffer>): void {
-    const kind = packet.getUint8(0);
-    this.heardAt = performance.now();
-    if (kind === RACE_PACKET) this.onPacket(packet);
-    else if (packet.byteLength !== 9) return;
-    else if (kind === PING) this.ping(PONG, packet.getFloat64(1));
-    else if (kind === PONG) {
-      const took = performance.now() - packet.getFloat64(1);
-      if (took >= 0 && took < 10_000) this.delay = this.delay === 0 ? took : this.delay + (took - this.delay) * 0.15;
-    }
-  }
-
   send(message: Message): void { if (this.talk.readyState === 'open') this.talk.send(JSON.stringify(message)); }
 
   sendPacket(packet: ArrayBuffer): void { if (this.race.readyState === 'open') this.race.send(packet); }
 
-  close(): void {
-    this.closed = true;
-    window.clearInterval(this.timer);
+  protected hangUp(): void {
     window.clearInterval(this.knocking);
     this.peer.close();
-  }
-
-  /** Se ha cortado sin que nadie lo pidiera. */
-  private fall(): void {
-    if (this.closed) return;
-    this.close();
-    this.lost = true;
-    this.fallen?.();
   }
 }

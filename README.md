@@ -23,6 +23,7 @@ Nothing to install. On a computer, play with a keyboard or a controller. On a ph
 - **VS Battle:** two players on a split screen, with 28 rivals.
 - **Online Race:** make a room, send its six-letter code to a friend and race. The two devices talk to each other directly, with no game server.
 - **Course Generator and Course Editor:** a new course every time, shared with an eight-letter code, or one built by you.
+- **Ship Builder:** your own ship, part by part, to race in any mode.
 
 | | |
 | --- | --- |
@@ -34,6 +35,10 @@ Nothing to install. On a computer, play with a keyboard or a controller. On a ph
 There are 50 ships to choose from. Each has its own body, boost, grip and weight, and you set the engine before every race.
 
 ![The ship picker: the Bison, a freighter with one huge engine, and the other 49](docs/img/ships.jpg)
+
+You can also build your own in the Ship Builder: ten hulls, twelve noses, and cockpits, wings, fins, engines, extras and paint to match, all mixed as you like. The weight comes from the parts, and there are only so many points for body, boost and grip, so nothing gets an A in everything. A short code is all it takes to share one.
+
+![The Ship Builder: a blue fighter and the twelve kinds of wings it could wear](docs/img/builder.jpg)
 
 ## Controls
 

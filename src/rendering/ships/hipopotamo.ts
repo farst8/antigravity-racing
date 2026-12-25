@@ -1,142 +1,93 @@
 import type * as THREE from 'three';
-import type { Vec3 } from '../../math/vec3';
 import type { Paint } from '../palette';
 import { PALETTE } from '../palette';
-import { grille, vent } from './decals';
-import type { Panel } from './parts';
-import { between, drumNozzle, frame, mark, onPanel, patch, seam, shade, skin } from './parts';
+import { fang, slats } from './decals';
+import { body, cell, glazing, stripe } from './forms';
+import { darkNozzle, mark, patch, rivets, seam, shade } from './parts';
 import type { Nozzle, ShipDesign } from './shipBuilder';
 import { ShipBuilder, v } from './shipBuilder';
 
 const NOZZLES: readonly Nozzle[] = [
-  { x: -7.6, y: 10, z: 45, radius: 4.8 },
-  { x: 7.6, y: 10, z: 45, radius: 4.8 },
+  { x: -11.3, y: 5.3, z: 37.8, radius: 2.7 },
+  { x: 11.3, y: 5.3, z: 37.8, radius: 2.7 },
+  { x: -3.8, y: 5.3, z: 37.8, radius: 2.7 },
+  { x: 3.8, y: 5.3, z: 37.8, radius: 2.7 },
 ];
 
-/** Violeta el casco; patines, cuna de la cabina y toma de aire en azul marino. */
-const PAINT: Paint = { hull: 0x8f4fc8, hullDeep: 0x3c3f86, hullLight: 0xd9c6f4, accent: 0xffd21e };
-const SOOT = 0x17161c;
+/** Violeta con un cinturón azul noche. */
+const PAINT: Paint = { hull: 0x8a48d0, hullDeep: 0x4c2488, hullLight: 0xe6dff2, accent: 0xffd21e };
 
 /**
- * Hipopótamo: una caja alta sobre dos patines anchos. La cabina cuelga por delante, el casco se abre hacia la popa y encima
- * lleva una toma de aire como la joroba de un camión.
+ * Hipopótamo: un cuerpo alto sobre dos patines anchos y largos, como un trineo. El cinturón azul noche rodea el casco y se
+ * afila hacia el morro; encima van la cabina y una joroba con rejilla que acaba cortada a popa.
  */
 function build(livery: Paint): THREE.BufferGeometry {
   const b = new ShipBuilder(), { hull, hullDeep, hullLight, accent } = livery;
-  const { hullDark, metal, metalDark, dark } = PALETTE;
-  const navy = hullDeep, navyLit = shade(hullDeep, 1.3), night = shade(hullDeep, 0.6), wear = shade(hullLight, 0.92);
-  const lit = shade(hull, 1.14), dusk = shade(hull, 0.76), plum = shade(hull, 0.54);
-  const GLASS = 0xb98f8c, GLASS_FRONT = 0xb0825e, GLASS_SIDE = 0xaaa37c;
+  const { metal, metalDark, dark, hullDark } = PALETTE;
+  const lit = shade(hull, 1.14), navy = 0x1d1c52;
 
-  // Patines: tapa plana, chaflán por fuera y proa en rampa.
-  const ski = [
-    [v(11, 0.6, -45), v(21, 0.8, -46), v(24.6, 0.2, -44.6), v(24.4, -2, -44), v(11.4, -2, -43)],
-    [v(10.4, 5, -36), v(21.4, 5, -36), v(27, 1.6, -36), v(26, -3, -35), v(11, -3, -35)],
-    [v(10.4, 5.6, 6), v(22.4, 5.6, 6), v(28, 2, 6), v(27, -3, 6), v(11, -3, 6)],
-    [v(10.4, 5.4, 36), v(21.6, 5.4, 36), v(26.8, 2, 36), v(25.8, -2.6, 36), v(11, -2.6, 36)],
-    [v(11, 4, 43), v(20.4, 4, 43), v(24.6, 1.6, 42), v(23.6, -1.4, 42), v(11.6, -1.4, 43)],
-  ];
-  skin(b, ski, (i, k) => (k === 0 ? (i === 0 ? navyLit : navy) : k === 1 ? navyLit : k === 2 ? navy : night));
-  for (const i of [0, 4]) {
-    const r = ski[i];
-    b.both(r[0], r[1], r[3], r[4], i ? hullDark : night);
-    b.both(r[1], r[2], r[3], r[3], i ? hullDark : night);
+  const skid = body(b, [
+    [-39.6, [12.6, 1.4], [21.6, 1.4], [21.8, 1.1], [12.6, 1.1], [12.6, 1.4]],
+    [-27, [12.6, 1.4], [21.6, 1.4], [25, -4], [12.6, -4], [12.6, 1.4]],
+    [6, [12.6, 1.4], [21.6, 1.4], [25, -4], [12.6, -4], [12.6, 1.4]],
+    [39, [12.6, 1.4], [21.6, 1.4], [25, -4], [12.6, -4], [12.6, 1.4]],
+  ], (i, k) => (k === 0 ? (i % 2 ? hull : lit) : k === 1 ? hull : k === 3 ? hullDeep : hullDark), hullDeep, 0x33363f);
+  stripe(b, skid, 1, 0.5, 1, navy, 0);
+  stripe(b, skid, 1, 0.1, 0.22, navy, 0);
+  for (const i of [1, 2]) {
+    seam(b, cell(skid, i, 0), [0.04, 0.12, 0.96, 0.88], 0.32, hullDeep);
+    for (let j = 0; j < 3; j++) patch(b, cell(skid, i, 0), [0.16 + j * 0.3, 0.36, 0.3 + j * 0.3, 0.64], j % 2 ? metalDark : dark, 0.18);
   }
-  for (let i = 0; i < 4; i++) b.both(ski[i][0], ski[i + 1][0], ski[i + 1][4], ski[i][4], night);
-  frame(b, ski.map((r) => r[1]), 0.36, wear);
-  frame(b, ski.map((r) => r[2]), 0.36, shade(wear, 0.8));
-  frame(b, [ski[0][0], ski[1][0], ski[2][0]], 0.36, wear);
-  frame(b, [ski[2][0], ski[2][1], ski[2][2]], 0.26, night);
-  // Malla de la toma sobre cada proa y dorsal en el chaflán de popa.
-  const lid: Panel = [ski[1][0], ski[2][0], ski[2][1], ski[1][1]], bevel: Panel = [ski[2][1], ski[3][1], ski[3][2], ski[2][2]];
-  grille(b, lid, [0.02, 0.14, 0.24, 0.86], 8, 9);
-  seam(b, lid, [0.36, 0.5, 0.86, 0.86], 0.26, night);
-  seam(b, [ski[2][0], ski[3][0], ski[3][1], ski[2][1]], [0.12, 0.5, 0.84, 0.86], 0.26, night);
-  mark(b, '29', bevel, [0.7, 0.5], v(0, 0, -1), 1.35, 0xf4f4fa);
+  for (let i = 0; i < 4; i++) b.boxes(18, -3 + i * 1.2, 39.1, 9.6 - i * 0.6, 0.5, 0.5, i % 2 ? metal : metalDark);
+  b.lamp(22.4, 0.4, -36, 0.6, 0.6, 1.6, 0xffd070);
+  for (const z of [-14, 24]) b.boxes(14, 1.8, z, 3.2, 1.2, 9, metalDark, metal);
 
-  // Cuna azul de la cabina: frente inclinado con dorsal y costados que bajan hasta los patines.
-  const cradle = [
-    [v(0, 13, -37), v(6, 12.8, -36.6), v(9.4, 4.4, -36), v(7, 1.6, -34), v(0, 1.2, -34)],
-    [v(0, 13.2, -24), v(7.2, 13, -24), v(12.6, 4.6, -24), v(10, 1, -24), v(0, 0.6, -24)],
-    [v(0, 13.8, -8), v(8.6, 13.4, -8), v(14.2, 5, -8), v(12, 0.8, -8), v(0, 0.4, -8)],
-  ];
-  skin(b, cradle, (i, k) => (k === 1 ? (i ? navy : navyLit) : k === 0 ? navy : night));
-  const chinTop = v(4.8, 4.2, -40.4), chinMid = v(0, 4.2, -40.8);
-  b.both(cradle[0][0], cradle[0][1], chinTop, chinMid, navy);
-  b.both(cradle[0][1], cradle[0][2], chinTop, chinTop, navyLit);
-  b.both(chinMid, chinTop, cradle[0][3], cradle[0][4], night);
-  b.both(chinTop, cradle[0][2], cradle[0][3], cradle[0][3], night);
-  mark(b, '29', [v(-5.4, 12.4, -37.4), v(5.4, 12.4, -37.4), v(4.4, 4.6, -40.4), v(-4.4, 4.6, -40.4)], [0.5, 0.42], v(-1, 0, 0), 1.05, 0xf4f4fa, [1]);
-  frame(b, [cradle[0][1], cradle[0][2], cradle[1][2], cradle[2][2]], 0.36, wear);
-  frame(b, [chinMid, chinTop, cradle[0][2]], 0.36, wear);
+  // Casco, del cinturón a los bajos.
+  const hullRows = body(b, [
+    [-27.4, [0, 6.5], [9, 6.4], [9.8, 6.1], [9.8, 5.8], [0, 5.7]],
+    [-18, [0, 8.4], [8, 8.8], [12, 7.4], [14.6, 1.4], [0, 1.3]],
+    [0, [0, 11.8], [8.9, 12.1], [14.7, 10.7], [15, 1.4], [0, 1.3]],
+    [18, [0, 12.7], [9, 12.9], [15, 11.4], [15.2, 1.4], [0, 1.3]],
+    [36, [0, 12.1], [8.9, 12.2], [15.4, 10.7], [15.6, 1.4], [0, 1.3]],
+  ], (i, k) => (k === 3 ? (i ? hullDark : hullLight) : k === 2 ? (i === 0 ? hullLight : i % 2 ? hull : shade(hull, 0.92)) : k === 1 ? navy : i === 0 ? navy : hullDeep), navy, 0x23252b);
+  patch(b, cell(hullRows, 0, 3), [0.42, 0, 0.6, 1], hull, 0.18);
+  stripe(b, hullRows, 2, 0, 0.1, navy);
+  fang(b, cell(hullRows, 1, 2), [0.02, 0.98], [0.5, 0.1], 0.9, hullLight);
+  mark(b, 'HIPPO', cell(hullRows, 2, 2), [0.52, 0.56], v(0, 0, -1), 1.15, accent);
+  mark(b, '29', cell(hullRows, 1, 2), [0.74, 0.62], v(0, 0, -1), 1, hullLight);
+  for (const w of [0.44, 0.74]) for (let i = 0; i < 6; i++) patch(b, cell(hullRows, 3, 2), [0.42 + i * 0.09, w, 0.47 + i * 0.09, w + 0.2], dark, 0.2);
+  rivets(b, cell(hullRows, 2, 1), 7, 1, 0.14, hullDeep);
 
-  // Cabina: parabrisas tostado, techo malva y ventanas laterales oliva.
-  const base = [v(0, 13.2, -37), v(5.8, 13, -36.4), v(8.4, 13.6, -9)], roofLine = [v(0, 19.6, -28), v(4.6, 19.2, -27.6), v(6.4, 20.6, -9), v(0, 21, -9)];
-  b.both(base[0], base[1], roofLine[1], roofLine[0], GLASS_FRONT);
-  b.both(roofLine[0], roofLine[1], roofLine[2], roofLine[3], GLASS);
-  b.both(base[1], base[2], roofLine[2], roofLine[1], GLASS_SIDE);
-  const windshield: Panel = [base[0], base[1], roofLine[1], roofLine[0]], window: Panel = [base[1], base[2], roofLine[2], roofLine[1]];
-  patch(b, windshield, [0, 0.16, 0.7, 0.62], shade(GLASS_FRONT, 0.78), 0.12);
-  patch(b, window, [0.5, 0.2, 0.92, 0.66], shade(GLASS_SIDE, 0.74), 0.12);
-  patch(b, window, [0.12, 0.62, 0.44, 0.9], shade(GLASS_SIDE, 1.24), 0.12);
-  frame(b, [base[0], base[1], base[2], roofLine[2], roofLine[1], roofLine[0]], 0.6, SOOT);
-  frame(b, [base[1], roofLine[1]], 0.6, SOOT);
-  frame(b, [roofLine[3], roofLine[2]], 0.6, SOOT);
+  glazing(b, [
+    [-22.4, [0, 9], [6.6, 8.8], [7, 8.5]],
+    [-13.6, [0, 15.9], [5.2, 15.6], [8.1, 9.8]],
+    [-6, [0, 16.5], [5.6, 16.2], [8.6, 11]],
+    [0.2, [0, 17], [6, 16.7], [8.9, 12.2]],
+  ], { tint: 0x2f7cc0, frame: 0x24223c, posts: [1, 2, 3] });
 
-  // Casco: caja que se ensancha hacia abajo y hacia la popa.
-  const hullRows = [
-    [v(0, 21, -9), v(6.6, 20.6, -9), v(12.6, 9, -12), v(15.4, 5.4, -16), v(12, 1, -8)],
-    [v(0, 22, 8), v(8, 21.4, 8), v(15, 9.6, 8), v(18.4, 5.6, 8), v(13, 1, 8)],
-    [v(0, 21.4, 38), v(9, 20.6, 38), v(16.4, 10, 38), v(18.8, 5.6, 39), v(14, 1, 38)],
-  ];
-  skin(b, hullRows, (i, k) => (k === 0 ? (i ? dusk : lit) : k === 1 ? (i ? hull : lit) : k === 2 ? (i ? dusk : hull) : plum));
-  frame(b, hullRows.map((r) => r[1]), 0.36, wear);
-  frame(b, hullRows.map((r) => r[3]), 0.4, wear);
-  frame(b, [hullRows[2][1], hullRows[2][2], hullRows[2][3]], 0.36, wear);
-  const flank: Panel = [hullRows[1][1], hullRows[2][1], hullRows[2][2], hullRows[1][2]], fore: Panel = [hullRows[0][1], hullRows[1][1], hullRows[1][2], hullRows[0][2]];
-  const skirt: Panel = [hullRows[1][2], hullRows[2][2], hullRows[2][3], hullRows[1][3]];
-  patch(b, flank, [0.06, 0.4, 0.98, 0.5], navy, 0.16);
-  patch(b, flank, [0.2, 0.6, 0.98, 0.65], navy, 0.16);
-  for (let i = 0; i < 4; i++) patch(b, skirt, [0.72 + i * 0.06, 0.12, 0.75 + i * 0.06, 0.88], dark, 0.2);
-  seam(b, [hullRows[0][0], hullRows[1][0], hullRows[1][1], hullRows[0][1]], [0.2, 0.2, 0.8, 0.8], 0.26, plum);
-  seam(b, fore, [0.2, 0.12, 0.84, 0.46], 0.26, plum);
-  mark(b, 'HIPPO', [hullRows[1][1], hullRows[2][1], hullRows[2][2], hullRows[1][2]], [0.24, 0.84], v(0, 0, -1), 0.78, accent);
-  // Emblema propio: tres gotas que saltan delante del nombre.
-  for (const [u, w, s] of [[0.6, 0.74, 1], [0.76, 0.62, 0.72], [0.88, 0.52, 0.5]] as const) {
-    const at = (du: number, dw: number): Vec3 => onPanel(fore, u + du * s, w + dw * s, 0.2);
-    b.both(at(0, -0.16), at(0.07, 0.02), at(0, 0.1), at(-0.07, 0.02), accent);
-  }
-
-  // Joroba: toma de aire en cuña con la rejilla al frente y un respiradero redondo a cada lado.
-  const hump = [
-    [v(0, 27, 6), v(7, 26.6, 6), v(9.4, 20.8, 4)],
-    [v(0, 28.2, 20), v(7.8, 27.6, 20), v(11, 19.2, 20)],
-    [v(0, 25.6, 40), v(7.4, 25, 40), v(11, 18.6, 40)],
-  ];
-  skin(b, hump, (i, k) => (k ? (i ? navy : navyLit) : i ? navyLit : navy));
-  b.both(hump[0][0], hump[0][1], hump[0][2], v(0, 21.4, 4), dark);
+  // Techo, joroba con rejilla y popa acanalada.
+  const roof = body(b, [
+    [0.2, [0, 17], [6, 16.7], [8.9, 12.2]],
+    [14.6, [0, 17.7], [6.6, 17.4], [9, 12.9]],
+    [19, [0, 21], [5.5, 20.8], [9, 12.9]],
+    [33, [0, 19.9], [5.7, 19.6], [8.9, 12.3]],
+    [36, [0, 12.4], [8.8, 12.3], [8.9, 12.2]],
+  ], (i, k) => (i === 3 ? metalDark : i === 1 && k === 0 ? dark : k === 0 ? (i ? lit : hull) : i === 0 ? hullLight : i === 2 ? hull : hullDeep));
+  slats(b, cell(roof, 1, 0), [0.06, 0, 0.96, 0.9], 4, false, hull);
+  patch(b, cell(roof, 0, 1), [0.34, 0.16, 0.74, 0.8], hull, 0.18);
+  patch(b, cell(roof, 0, 1), [0.42, 0.34, 0.66, 0.5], hullDeep, 0.26);
+  seam(b, cell(roof, 0, 0), [0.1, 0.14, 0.9, 0.84], 0.3, hullDeep);
+  seam(b, cell(roof, 2, 0), [0.1, 0.14, 0.9, 0.84], 0.3, hullDeep);
+  mark(b, '29', cell(roof, 2, 1), [0.48, 0.5], v(0, 0, -1), 1.45, hullLight);
   for (let i = 0; i < 5; i++) {
-    const t = 0.16 + i * 0.17, edge = between(hump[0][1], hump[0][2], t);
-    b.boxes(0, edge.y, edge.z - 0.3, edge.x * 2 - 1.4, 0.44, 0.7, i % 2 ? metalDark : shade(metalDark, 1.4));
+    const t = (i + 0.5) / 5, w = 5.7 + 3.1 * t;
+    b.beam(v(-w, 19.8 - 7.4 * t, 33.2 + 3 * t), v(w, 19.8 - 7.4 * t, 33.2 + 3 * t), 0.7, 0.8, metal, metal, false);
   }
-  frame(b, [hump[0][0], hump[0][1], hump[0][2], v(0, 21.4, 3.8)], 0.7, wear);
-  frame(b, hump.map((r) => r[1]), 0.36, wear);
-  frame(b, hump.map((r) => r[2]), 0.36, wear);
-  seam(b, [hump[1][0], hump[2][0], hump[2][1], hump[1][1]], [0.16, 0.2, 0.84, 0.8], 0.26, night);
-  const cheek: Panel = [hump[1][1], hump[2][1], hump[2][2], hump[1][2]];
-  vent(b, cheek, [0.36, 0.5], 1.8);
+  b.lamp(5.2, 21.3, 31.6, 0.9, 0.7, 1.4, 0xff3a2a);
 
-  // Popa: portón oscuro con costillas, luces y dos reactores.
-  b.both(hump[2][0], hump[2][1], v(9, 20.6, 39.8), v(0, 21.4, 39.8), hullDark);
-  b.both(hump[2][1], hump[2][2], v(9, 20.6, 39.8), v(9, 20.6, 39.8), night);
-  b.both(hullRows[2][0], hullRows[2][1], hullRows[2][2], v(0, 10, 38), hullDark);
-  b.both(v(0, 10, 38), hullRows[2][2], hullRows[2][4], v(0, 1, 38), hullDark);
-  b.both(hullRows[2][2], hullRows[2][3], hullRows[2][4], hullRows[2][4], plum);
-  for (let i = 0; i < 4; i++) b.boxes(0, 17 + i * 1, 38.6, 12 - i, 0.44, 0.8, i % 2 ? metalDark : dark);
-  b.boxes(0, 9.6, 38.8, 3.4, 11, 1.4, metalDark, metal);
-  b.lamp(13.6, 9.4, 38.8, 2, 2.4, 0.8, 0xff3a2a);
-
-  for (const { x, y, z, radius } of NOZZLES) drumNozzle(b, x, y, z, radius);
+  for (const x of [7.5]) b.boxes(x, 5.6, 36.4, 0.8, 8, 0.8, metalDark);
+  b.boxes(0, 10.4, 36.4, 26, 0.7, 0.8, metal);
+  for (const { x, y, z, radius } of NOZZLES) darkNozzle(b, x, y, z, radius);
   return b.finish();
 }
 

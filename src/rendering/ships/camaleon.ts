@@ -2,106 +2,74 @@ import type * as THREE from 'three';
 import type { Paint } from '../palette';
 import { PALETTE } from '../palette';
 import { blotches, slats } from './decals';
+import { body, cell, glazing, slab } from './forms';
 import type { Panel } from './parts';
-import { drumNozzle, frame, mark, patch, rivets, seam, shade, skin } from './parts';
+import { drumNozzle, frame, mark, seam, shade } from './parts';
 import type { Nozzle, ShipDesign } from './shipBuilder';
 import { ShipBuilder, v } from './shipBuilder';
 
 const NOZZLES: readonly Nozzle[] = [
-  { x: -8, y: 5.4, z: 47, radius: 4.8 },
-  { x: 8, y: 5.4, z: 47, radius: 4.8 },
+  { x: -4.6, y: 2, z: 40, radius: 3.4 },
+  { x: 4.6, y: 2, z: 40, radius: 3.4 },
 ];
 
-/** Camuflaje de bosque; el bloque motor y las aletas, en verde botella. */
-const PAINT: Paint = { hull: 0x7d8540, hullDeep: 0x10463c, hullLight: 0xe8ead8, accent: 0x5a3c1e };
+/** Camuflaje de selva, con la espina y las aletas en verde botella. */
+const PAINT: Paint = { hull: 0x73801a, hullDeep: 0x3a450e, hullLight: 0xe9e6d6, accent: 0x124a30 };
 
 /**
- * Camaleón: blindado bajo y muy ancho, con la rejilla del radiador por morro, una cabina de invernadero y, detrás, el bloque
- * motor entre dos aletas rematadas por una barra.
+ * Camaleón: caparazón ancho y bajo, pintado de camuflaje y partido a lo largo por una espina verde que empieza en rejilla,
+ * sigue en cabina y termina en la tapa del motor. Dos aletas abiertas hacia fuera detrás de la cabina.
  */
 function build(livery: Paint): THREE.BufferGeometry {
   const b = new ShipBuilder(), { hull, hullDeep, hullLight, accent } = livery;
-  const { hullDark, metal, metalDark, dark } = PALETTE;
-  const bottle = hullDeep, bottleLit = shade(hullDeep, 1.5), moss = shade(hull, 0.52), sand = shade(hull, 1.26), low = shade(hull, 0.34);
-  const CAMO = [moss, accent, sand, moss, shade(accent, 1.2)];
+  const { metal, metalDark, dark, hullDark } = PALETTE;
+  const lit = shade(hull, 1.1), leaf = [shade(hull, 1.56), shade(hullDeep, 0.92), shade(hull, 0.72)] as const, moss = shade(accent, 0.74);
 
-  // Casco: cubierta, hombro, borda y panza.
-  const body = [
-    [v(5.6, 7, -30), v(8, 5.8, -31.4), v(17.6, -1, -36), v(18.4, -3.4, -36), v(0, -3.4, -40)],
-    [v(8.4, 10, -14), v(15.6, 9, -16), v(27, 1.4, -20), v(28, -3.6, -20), v(0, -3.8, -20)],
-    [v(8.8, 11.2, 6), v(19, 10.4, 4), v(28.6, 3, 2), v(29.4, -3.4, 2), v(0, -3.8, 2)],
-    [v(8.8, 11.2, 26), v(18.6, 10, 26), v(27, 3.8, 26), v(27.4, -2.8, 26), v(0, -3.4, 26)],
-    [v(8, 9.4, 43), v(15, 8, 43), v(19.6, 3.6, 42), v(20, -1.6, 42), v(0, -2.4, 43)],
-  ];
-  skin(b, body, (i, k) => (k === 3 ? low : k === 2 ? shade(hull, 0.72) : k === 1 ? (i === 1 ? shade(hull, 1.08) : hull) : shade(hull, i % 2 ? 1.06 : 0.94)));
-  for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) {
-    if (k === 2 && i === 0) continue;
-    blotches(b, [body[i][k], body[i + 1][k], body[i + 1][k + 1], body[i][k + 1]], k === 1 ? 6 : k ? 5 : 3, 71 + i * 13 + k * 101, k === 1 ? 4 : 2.8, CAMO);
+  const shell = body(b, [
+    [-44, [5.3, -2.5], [5.5, -2.6], [5.6, -2.9], [0, -2.9]],
+    [-41.2, [5.3, -1.2], [9, -2], [14, -2.9], [0, -3]],
+    [-28, [5.3, 5.6], [12, 3.2], [17.3, -2.9], [0, -3]],
+    [-16.8, [6.4, 9.3], [15.6, 5.2], [22, -2.9], [0, -3]],
+    [-10.8, [6.5, 9.6], [16.9, 5.7], [23.8, -2.9], [0, -3]],
+    [2, [6.5, 9.7], [17.6, 5.8], [23.8, -2.9], [0, -3]],
+    [15.3, [6.6, 9.8], [18.4, 6], [23.8, -2.9], [0, -3]],
+    [27.4, [8.1, 8], [18.6, 5.6], [23.8, -2.9], [0, -3]],
+    [37, [9.3, 6.4], [17.2, 3.4, 1.2], [10, -2.9, -1], [0, -3, -1]],
+  ], (i, k) => (k === 2 ? hullDark : k === 1 ? (i % 2 ? shade(hull, 0.86) : hull) : i % 2 ? hull : lit), undefined, 0x24262c);
+  for (let i = 1; i < 8; i++) {
+    blotches(b, cell(shell, i, 0), i === 1 || i > 2 ? 3 : 2, 11 + i, 3, leaf);
+    blotches(b, cell(shell, i, 1), i === 4 ? 2 : 3, 37 + i, 2.8, leaf);
   }
-  frame(b, body.map((r) => r[2]), 0.44, sand);
-  frame(b, [body[1][1], body[1][2], body[1][3]], 0.4, moss);
-  // Escotillas de proa con marco.
-  const bow: Panel = [body[0][1], body[1][1], body[1][2], body[0][2]], mid: Panel = [body[1][1], body[2][1], body[2][2], body[1][2]];
-  seam(b, bow, [0.1, 0.12, 0.92, 0.88], 0.6, moss);
-  seam(b, mid, [0.06, 0.12, 0.62, 0.88], 0.6, moss);
-  seam(b, bow, [0.14, 0.2, 0.88, 0.8], 0.3, sand);
-  mark(b, '95', [body[2][1], body[3][1], body[3][2], body[2][2]], [0.62, 0.5], v(0, 0, -1), 1.6, hullLight);
+  mark(b, 'CHAMELEON', cell(shell, 5, 1), [0.5, 0.56], v(0, 0, -1), 0.85, hullLight);
+  b.lamp(13.2, -0.4, -34, 1.2, 0.6, 1.6, 0xffe6a0);
 
-  // Morro: rejilla inclinada entre montantes de verde botella.
-  const face: Panel = [v(0, 7.6, -30), v(5.8, 7.2, -30), v(8.8, -2.6, -44), v(0, -2.6, -45)];
-  b.both(...face, bottle);
-  slats(b, face, [0, 0.1, 0.84, 0.9], 3, false, 0x8b9094);
-  frame(b, [face[1], face[2]], 1, bottleLit);
-  b.both(face[1], body[0][1], v(9.6, -3.2, -43.4), face[2], bottle);
-  b.both(body[0][1], body[0][2], v(9.6, -3.2, -43.4), v(9.6, -3.2, -43.4), shade(hull, 0.82));
-  b.both(body[0][2], body[0][3], v(9.6, -3.4, -43.4), v(9.6, -3.2, -43.4), low);
-  b.both(face[3], face[2], v(9.6, -3.4, -43.4), body[0][4], low);
-  b.both(v(9.6, -3.4, -43.4), body[0][3], body[0][4], body[0][4], low);
-  blotches(b, [body[0][1], body[0][2], v(9.6, -3.2, -43.4), v(9.2, 0, -39)], 3, 977, 2.4, CAMO);
+  // Espina: rejilla del morro, cabina y tapa.
+  b.both(v(0, -2.4, -44.1), v(5.3, -2.4, -44.1), v(5.3, 5.7, -28), v(0, 5.8, -28), accent);
+  const grate: Panel = [v(0, -2.4, -44.1), v(0, 5.8, -28), v(5.3, 5.7, -28), v(5.3, -2.4, -44.1)];
+  slats(b, grate, [0.06, 0, 0.92, 0.66], 6, false, dark);
+  frame(b, [v(5.3, -2.4, -44.1), v(5.3, 5.7, -28)], 0.4, moss);
+  glazing(b, [
+    [-28, [0, 5.9], [5.1, 5.9], [5.4, 5.5]], [-16.8, [0, 12.4], [4, 12.2], [6.5, 9.4]], [-3, [0, 12.7], [4, 12.5], [6.6, 9.7]], [11.2, [0, 13], [4, 12.8], [6.6, 9.8]], [15.4, [0, 10.2], [6.4, 10.1], [6.7, 9.8]],
+  ], { tint: 0x2a7cc0, frame: 0x16261c, posts: [1, 2, 3] });
+  const deck = body(b, [
+    [15.4, [0, 10], [6.5, 9.9], [6.7, 9.7]], [27.4, [0, 9.8], [6.9, 9.7], [8.2, 8]], [37, [0, 9.7, 1.9], [7.2, 9.6, 1.9], [9.3, 6.4]],
+  ], (i, k) => (k ? moss : i ? accent : shade(accent, 1.16)));
+  slats(b, cell(deck, 1, 0), [0.1, 0, 0.92, 0.7], 6, false, moss);
+  seam(b, cell(deck, 0, 0), [0.12, 0.14, 0.9, 0.86], 0.3, moss);
+  mark(b, '95', cell(deck, 0, 0), [0.5, 0], v(-1, 0, 0), 1, hullLight, [1]);
+  b.boxes(0, 8.6, 38.4, 13, 0.9, 0.6, hullLight);
 
-  // Cabina de invernadero: marco remachado y cristal malva.
-  const GLASS = 0xa886b0, STEEL = 0x8d9490;
-  const sill = [v(5.6, 7.8, -29.6), v(8.6, 11.2, -8), v(8.8, 12, 7)], eave = [v(4.6, 14.8, -19), v(5.2, 16, -6), v(5.2, 15.8, 6)], crown = [v(0, 8, -30), v(0, 15.4, -19.4), v(0, 16.6, -6), v(0, 16.4, 6)];
-  b.both(crown[0], sill[0], eave[0], crown[1], shade(GLASS, 0.84));
-  b.both(crown[1], eave[0], eave[1], crown[2], shade(GLASS, 1.12));
-  b.both(crown[2], eave[1], eave[2], crown[3], GLASS);
-  b.both(sill[0], sill[1], eave[1], eave[0], shade(GLASS, 0.94));
-  b.both(sill[1], sill[2], eave[2], eave[1], shade(GLASS, 0.78));
-  patch(b, [sill[0], sill[1], eave[1], eave[0]], [0.4, 0.2, 0.86, 0.7], shade(GLASS, 0.72), 0.12);
-  patch(b, [crown[1], eave[0], eave[1], crown[2]], [0.1, 0.2, 0.84, 0.5], shade(GLASS, 1.3), 0.12);
-  frame(b, [crown[0], sill[0], sill[1], sill[2], eave[2], crown[3]], 0.6, STEEL);
-  frame(b, [sill[0], eave[0], eave[1], eave[2]], 0.5, STEEL);
-  frame(b, [crown[1], eave[0]], 0.5, STEEL);
+  // Aletas abiertas, con el dorsal.
+  const fin: Panel = [v(11.7, 8.1, 11.9), v(11.7, 6, 34.6), v(15.2, 15.7, 22.8), v(15.2, 16.2, 11.9)];
+  slab(b, fin, v(-0.7, 0.2, 0), [accent, accent, hullLight]);
+  mark(b, '95', fin, [0.36, 0.52], v(0, 0, -1), 1.25, hullLight);
+  b.lamp(15, 16.4, 13, 0.6, 0.5, 1.4, 0xff3a2a);
 
-  // Bloque motor con dos filas de branquias.
-  const block = [[v(0, 17.6, 7), v(5.6, 17.4, 7), v(8.6, 11, 7)], [v(0, 18.4, 26), v(6.2, 18, 26), v(8.8, 11, 26)], [v(0, 17, 44), v(5.8, 16.6, 44), v(8, 9, 44)]];
-  skin(b, block, (i, k) => (k ? bottle : i ? shade(bottle, 1.2) : bottleLit));
-  b.both(block[0][0], block[0][1], block[0][2], v(0, 11, 7), shade(bottle, 0.6));
-  const lid: Panel = [block[1][0], block[2][0], block[2][1], block[1][1]];
-  for (let i = 0; i < 7; i++) patch(b, lid, [0.12 + i * 0.11, 0.18, 0.18 + i * 0.11, 0.84], dark, 0.22);
-  frame(b, block.map((r) => r[1]), 0.4, bottleLit);
-  for (const z of [16, 30]) frame(b, [v(0, 18.3, z), v(6.1, 18, z), v(8.8, 11.2, z)], 0.36, shade(bottle, 0.6));
-
-  // Aletas: dos paños que suben desde el bloque hasta una barra en punta.
-  for (const [z, deep] of [[10, 9.6], [21.4, 13]] as const) {
-    const fin = [v(8, 12.6, z), v(18.4, 18.8, z - 3), v(18.8, 18.4, z - 3 + deep), v(8, 12.4, z + deep)] as const;
-    b.plate(fin, 0.7, bottleLit, bottle, shade(bottle, 0.7));
-    seam(b, fin, [0.14, 0.14, 0.86, 0.86], 0.3, bottle);
-  }
-  b.beam(v(18.8, 19.2, 0), v(19.4, 18.4, 38), 1.3, 1.3, bottle, bottleLit);
-  b.beam(v(18.7, 19.3, -5), v(18.8, 19.2, 0), 0.6, 0.6, metalDark);
-  b.beam(v(19.4, 18.4, 38), v(19.5, 18.3, 42), 0.6, 0.6, metalDark);
-  b.lamp(19.5, 18.3, 42.4, 0.9, 0.9, 0.7, 0xff3a2a);
-  b.beam(v(12, 11.6, -4), v(12, 21.4, 0), 0.4, 0.4, metal, metal, false);
-
-  // Popa.
-  b.both(block[2][0], block[2][1], block[2][2], v(0, 9, 44), hullDark);
-  b.both(v(0, 9.6, 43), body[4][0], body[4][3], body[4][4], hullDark);
-  b.both(body[4][0], body[4][1], body[4][2], body[4][3], hullDark);
-  const gate: Panel = [v(0, 16, 44.4), v(5, 15.6, 44.4), v(6.4, 10, 44.4), v(0, 10, 44.4)];
-  rivets(b, gate, 4, 1, 0.12, metalDark, 0.6);
-  b.boxes(0, 4, 43.8, 4, 8, 1, metalDark);
-
+  // Popa negra bajo la tapa.
+  b.both(v(0, 6.6, 38.2), v(9, 6.5, 38.2), v(17, 3.4, 38.2), v(10, -2.8, 36.4), 0x24262c);
+  b.both(v(0, 6.6, 38.2), v(10, -2.8, 36.4), v(0, -2.8, 36.4), v(0, -2.8, 36.4), 0x24262c);
+  for (let i = 0; i < 3; i++) b.boxes(10.8, 1.6 + i * 1.3, 38.2, 4 - i * 0.6, 0.5, 0.6, i % 2 ? metal : metalDark);
+  b.boxes(0, 2, 38.2, 0.8, 8, 0.7, dark);
   for (const { x, y, z, radius } of NOZZLES) drumNozzle(b, x, y, z, radius);
   return b.finish();
 }

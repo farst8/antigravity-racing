@@ -2,98 +2,101 @@ import type * as THREE from 'three';
 import type { Vec3 } from '../../math/vec3';
 import type { Paint } from '../palette';
 import { PALETTE } from '../palette';
-import { grille, vent } from './decals';
+import { slats } from './decals';
+import { body, cell, machinery, patchThrough, slab } from './forms';
 import type { Panel } from './parts';
-import { between, darkNozzle, frame, mark, patch, seam, shade, skin } from './parts';
+import { between, drumNozzle, frame, mark, patch, seam, shade } from './parts';
 import type { Nozzle, ShipDesign } from './shipBuilder';
 import { ShipBuilder, v } from './shipBuilder';
 
 const NOZZLES: readonly Nozzle[] = [
-  { x: -8, y: 9.4, z: 36, radius: 4 },
-  { x: 8, y: 9.4, z: 36, radius: 4 },
+  { x: -5.8, y: 2, z: 36.6, radius: 3.9 },
+  { x: 5.8, y: 2, z: 36.6, radius: 3.9 },
 ];
 
-/** Cuerpo rosa sobre un disco verde agua. */
-const PAINT: Paint = { hull: 0x2b9e98, hullDeep: 0x175d5e, hullLight: 0xd6f0ec, accent: 0xee2f62 };
+/** Verde agua con el lomo rojo y ribetes en la popa. */
+const PAINT: Paint = { hull: 0x35ada4, hullDeep: 0x1f6f6c, hullLight: 0xdcf0ec, accent: 0xe0222e };
 
 /**
- * Ajolote: medio disco de borde redondo por delante, un cuerpo alto en medio con el parabrisas en la frente y un arco de alerón
- * que se levanta sobre los dos reactores.
+ * Ajolote: casco ancho de aletas facetadas, con un caparazón rojo en punta sobre el lomo y la cabina en la frente. La popa se
+ * abre en dos colas y, entre ellas, un arco echado hacia atrás se levanta sobre los dos reactores.
  */
 function build(livery: Paint): THREE.BufferGeometry {
   const b = new ShipBuilder(), { hull, hullDeep, hullLight, accent } = livery;
-  const { hullDark, metalDark, dark } = PALETTE;
-  const lit = shade(hull, 1.16), dusk = shade(hull, 0.8), low = shade(hullDeep, 0.66);
-  const rose = accent, blush = shade(accent, 1.16), wine = shade(accent, 0.66), chalk = shade(hullLight, 0.96);
+  const { metalDark, dark, hullDark } = PALETTE;
+  const lit = shade(hull, 1.14), low = shade(hullDeep, 0.74), wine = shade(accent, 0.7);
 
-  // Disco: del cuerpo al borde, y el canto vertical que lo rodea.
-  const root = [v(0, 2.4, -38), v(7.6, 4, -32), v(9, 7.6, -14), v(9.4, 9, 4), v(9.4, 9.6, 14), v(9, 9, 34)];
-  const rim = [v(0, 1.4, -39), v(14, 1.8, -34.6), v(26, 2.8, -20), v(31, 4.6, -1), v(30.4, 5.6, 11), v(25, 7.6, 34)];
-  const crown = root.map((p, i) => { const m = between(p, rim[i], 0.5); m.y += i && i < 5 ? 1.8 : 0.8; return m; });
-  const foot = rim.map((p) => v(p.x * 0.97, p.y - 4.2, p.z + (p.z < 0 ? 0.6 : 0))), keel = rim.map((p) => v(0, -2.8, p.z));
-  // El último tramo se parte en tres para que la franja roja siga la curva por las tres caras.
-  const cuts = rim.map((_, i) => [root[i], crown[i], rim[i], foot[i], keel[i]]), sternAt = (t: number): Vec3[] => cuts[4].map((p, k) => between(p, cuts[5][k], t));
-  const hide = (i: number, k: number): number => (k === 3 ? low : k === 2 ? (i % 2 ? hullDeep : shade(hullDeep, 1.16)) : i === 3 ? hullDeep : k ? (i === 2 ? dusk : hull) : i % 2 ? lit : hull);
-  skin(b, [...cuts.slice(0, 5), sternAt(0.42), sternAt(0.64), cuts[5]], (i, k) => (i === 5 && k < 3 ? (k === 2 ? wine : k ? rose : blush) : hide(Math.min(i, 4), k)));
-  frame(b, rim, 0.44, chalk);
-  frame(b, [root[3], crown[3], rim[3]], 0.4, chalk);
-  frame(b, [root[4], crown[4], rim[4]], 0.4, chalk);
-  for (let i = 0; i < 2; i++) grille(b, [rim[i], rim[i + 1], foot[i + 1], foot[i]], i ? [0.1, 0.26, 0.42, 0.78] : [0.5, 0.26, 0.92, 0.78], 6, 4);
-  seam(b, [rim[2], rim[3], foot[3], foot[2]], [0.12, 0.2, 0.88, 0.8], 0.26, low);
-  mark(b, '41', [rim[4], rim[5], foot[5], foot[4]], [0.2, 0.48], v(0, 0, -1), 0.8, hullLight);
-  b.both(root[5], crown[5], rim[5], foot[5], hullDark);
-  b.both(root[5], foot[5], keel[5], v(0, 9, 34), hullDark);
+  const hump = body(b, [
+    [-46.4, [0, 3.8], [3.5, 3.6], [3.7, 3.3]],
+    [-42.6, [0, 8.6], [3, 8.4], [6.4, 4]],
+    [-33, [0, 14.2], [4.2, 14], [13.4, 5.8]],
+    [-30, [0, 15.9], [4.7, 15.6], [14.8, 6.4]],
+    [-18, [0, 17.2], [6.9, 17], [17.8, 8]],
+    [-14, [0, 17.4], [7.2, 17.2], [17.9, 8.2]],
+    [9.6, [0, 16.1], [7.6, 15.9], [18, 9.3]],
+    [22, [0, 11.9], [8.9, 11.7], [17.2, 7.6]],
+    [34, [0, 8.4], [10.8, 8.1], [17.6, 5.6]],
+  ], (i, k) => (i < 5 ? (k ? (i % 2 ? accent : shade(accent, 0.86)) : i % 2 ? shade(accent, 1.12) : accent) : i === 5 ? (k ? hull : accent) : k ? hullDeep : i % 2 ? hull : lit));
+  // El caparazón rojo se cierra en punta contra el lomo verde.
+  const red = (p: Vec3): Vec3 => v(p.x + 0.12, p.y + 0.16, p.z);
+  b.both(red(hump[5][1]), red(hump[6][1]), red(hump[5][2]), red(hump[5][2]), shade(accent, 0.9));
+  frame(b, [red(hump[1][2]), red(hump[3][2]), red(hump[5][2]), red(hump[6][1])], 0.6, wine);
+  b.beam(v(-7.7, 16.2, 9.7), v(7.7, 16.2, 9.7), 0.6, 0.6, wine, wine, false);
+  seam(b, cell(hump, 5, 0), [0.1, 0.12, 0.6, 0.8], 0.3, wine);
 
-  // Cuerpo: frente con dorsal, parabrisas, techo abombado y grupa.
-  const trunk = [
-    [v(0, 4.4, -37.4), v(6.4, 4.2, -37), v(7.6, 1.6, -36.6)],
-    [v(0, 6.6, -31), v(7.4, 6.2, -31), v(8.6, 2.4, -30)],
-    [v(0, 13.4, -22), v(6.4, 12.4, -22), v(9.8, 6, -15)],
-    [v(0, 16.8, -8), v(7.2, 15.2, -8), v(10.6, 7.8, -6)],
-    [v(0, 17.6, 6), v(7.4, 16, 6), v(10.8, 9, 6)],
-    [v(0, 14.6, 20), v(8.4, 13.4, 20), v(11.4, 9.2, 20)],
-    [v(0, 12.8, 33), v(9.6, 11.8, 33), v(11.8, 9, 33)],
-  ];
-  skin(b, trunk, (i, k) => (i === 1 ? wine : k ? (i === 0 || i === 5 ? wine : i % 2 ? rose : shade(rose, 0.88)) : i === 3 ? blush : i > 3 ? rose : blush));
-  b.both(trunk[0][0], trunk[0][1], trunk[0][2], v(0, 1, -36.6), wine);
-  mark(b, '41', [v(-6, 6.2, -31.4), v(6, 6.2, -31.4), v(6, 4.4, -37), v(-6, 4.4, -37)], [0.5, 0.5], v(-1, 0, 0), 0.92, hullLight, [1]);
-  frame(b, [trunk[0][0], trunk[0][1], trunk[1][1]], 0.4, chalk);
+  // Aletas: costado casi a plomo y borde alto.
+  const fin = body(b, [
+    [-46.4, [3.6, 3.4], [3.7, 3.3], [3.5, 2.9], [0, 2.9]],
+    [-30, [14.6, 6.4], [17, 5.4], [14.6, -3.2], [0, -3.4]],
+    [-21, [17.2, 7.8], [25.4, 6.8], [26.8, -3.9], [0, -4]],
+    [-8, [17.9, 8.6], [26.6, 8], [28, -3.9], [0, -4]],
+    [5.6, [18, 9.3], [27.8, 9.4], [29.1, -3.9], [0, -4]],
+    [20, [17.4, 7.7], [26.4, 7], [27.4, -3.9], [0, -4]],
+    [34, [17.6, 5.6], [24.8, 4.5], [25.6, -3.9], [0, -4]],
+  ], (i, k) => (k === 2 ? hullDark : k === 1 ? (i === 0 ? hullDeep : i % 2 ? hullDeep : shade(hullDeep, 1.16)) : i % 2 ? hull : lit), low);
+  body(b, [
+    [34, [10.9, 8.1], [17.6, 5.6], [24.8, 4.5], [25.6, -3.9], [11, -4], [10.9, 8.1]],
+    [43.6, [22.2, 3], [22.6, 2.9], [23.8, 2.6], [24.1, -3.9], [22.4, -4], [22.2, 3]],
+  ], (_, k) => (k === 4 ? 0x1f2126 : k === 3 ? hullDark : k === 2 ? hullDeep : k ? hull : lit), undefined, 0x1f2126);
+  // Franjas blancas del lomo, ribetes rojos de popa, rejillas y dorsal.
+  for (const z of [-4, 1]) {
+    patch(b, cell(hump, 5, 1), [(z + 14) / 23.6, 0.6, (z + 16.5) / 23.6, 1], hullLight, 0.2);
+    patch(b, cell(fin, 3, 0), [(z + 8) / 13.6, 0, (z + 10.5) / 13.6, 1], hullLight, 0.2);
+  }
+  for (const [u0, u1] of [[0.24, 0.44], [0.52, 0.62], [0.7, 0.8]] as const) {
+    patch(b, cell(hump, 7, 1), [u0, 0, u1, 1], accent, 0.2);
+    for (const k of [0, 1]) patch(b, cell(fin, 5, k), [u0, 0, u1, 1], accent, 0.2);
+  }
+  for (const i of [6, 7]) slats(b, cell(hump, i, 0), [0.26, 0, 0.84, 0.66], 6, true, hull);
+  patch(b, cell(fin, 1, 0), [0.2, 0, 0.62, 1], hullLight, 0.18);
+  for (const [w0, w1] of [[0.02, 0.24], [0.34, 0.52], [0.62, 0.78]] as const) patch(b, cell(fin, 0, 2), [0.5, w0, 0.98, w1], dark, 0.2);
+  mark(b, '41', cell(fin, 3, 1), [0.5, 0.52], v(0, 0, -1), 1.7, hullLight);
+  mark(b, 'AXOLOTL', cell(fin, 4, 1), [0.5, 0.5], v(0, 0, -1), 0.72, hullLight);
+  for (const i of [2, 4]) seam(b, cell(fin, i, 0), [0.08, 0.14, 0.92, 0.86], 0.3, hullDeep);
+  b.lamp(28.4, 9.2, 4.6, 0.6, 0.6, 1.6, 0xffd070);
 
-  // Parabrisas envolvente: frente malva y ventana lateral.
-  const GLASS = 0x8a86a8, GLASS_SIDE = 0xa9a890, SOOT = 0x18181e;
-  const sill = [v(0, 7, -31.4), v(7.6, 6.6, -31), v(10, 8.6, -14)], brow = [v(0, 13.6, -22.6), v(6.8, 12.6, -22), v(9.2, 12.6, -12.6)];
-  b.both(sill[0], sill[1], brow[1], brow[0], GLASS);
-  b.both(sill[1], sill[2], brow[2], brow[1], GLASS_SIDE);
-  patch(b, [sill[0], sill[1], brow[1], brow[0]], [0.2, 0.1, 0.56, 0.9], shade(GLASS, 1.26), 0.12);
-  patch(b, [sill[1], sill[2], brow[2], brow[1]], [0.3, 0.16, 0.62, 0.86], shade(GLASS_SIDE, 1.2), 0.12);
-  frame(b, [sill[0], sill[1], sill[2], brow[2], brow[1], brow[0]], 0.56, SOOT);
+  // Cabina en la frente: luna y dos cristales en ala.
+  const lens = (p: Vec3, k = 0.3): Vec3 => v(p.x + k * 0.5, p.y + k, p.z - k * 0.3), [a, c] = [lens(hump[1][1]), lens(hump[3][1])], [d, e] = [v(9.4, 9.7, -33), v(10.6, 14.4, -20.4)];
+  b.both(v(0, 9, -42.8), v(0, 16.2, -30), c, a, 0x2c4290);
+  b.both(v(0, 12.6, -36.4), v(0, 16.2, -30), c, between(a, c, 0.5), 0x3a56a6);
+  b.both(a, c, e, d, 0x1c2a62);
+  frame(b, [v(0, 9, -42.8), a, d, e, c, v(0, 16.2, -30)], 0.7, 0x26282f);
+  frame(b, [a, c], 0.5, 0x26282f);
 
-  // Registros del techo, branquias, respiradero redondo y rejillas de la grupa.
-  const roof: Panel = [trunk[3][0], trunk[4][0], trunk[4][1], trunk[3][1]], side: Panel = [trunk[3][1], trunk[4][1], trunk[4][2], trunk[3][2]];
-  seam(b, roof, [0.1, 0.12, 0.9, 0.72], 0.26, wine);
-  for (let i = 0; i < 4; i++) patch(b, side, [0.12 + i * 0.09, 0.24, 0.16 + i * 0.09, 0.7], dark, 0.2);
-  vent(b, [trunk[4][1], trunk[5][1], trunk[5][2], trunk[4][2]], [0.62, 0.5], 1.5);
-  const back: Panel = [trunk[5][0], trunk[6][0], trunk[6][1], trunk[5][1]];
-  for (let i = 0; i < 5; i++) patch(b, back, [0.1 + i * 0.15, 0.18, 0.18 + i * 0.15, 0.78], dark, 0.2);
-  frame(b, [trunk[3][1], trunk[4][1], trunk[5][1], trunk[6][1]], 0.34, chalk);
-  b.both(trunk[6][0], trunk[6][1], trunk[6][2], v(0, 9, 33), hullDark);
+  // Arco sobre los motores: dos patas inclinadas y el travesaño.
+  const leg: Panel = [v(9.6, 11.4, 22), v(11, 8, 34.6), v(8, 21.3, 45.6), v(8, 22, 37)];
+  slab(b, leg, v(-0.9, -0.2, 0), [hull, hullDeep, hullLight]);
+  for (const u of [0.3, 0.56]) patchThrough(b, leg, [u, 0, u + 0.14, 1], accent, 0.9);
+  const bar: Panel = [v(0, 22.2, 37), v(0, 21.5, 45.6), v(8, 21.5, 45.6), v(8, 22.2, 37)];
+  slab(b, bar, v(0, -0.8, 0), [hull, hullDeep, hullLight]);
+  for (const u of [0.3, 0.56]) patch(b, bar, [u, 0, u + 0.14, 1], accent, 0.18);
+  b.lamp(0, 21.4, 45.8, 5, 0.7, 0.5, 0xff3a2a);
 
-  // Arco del alerón: dos patas inclinadas y la plancha de arriba, con franja roja.
-  const leg: readonly [Vec3, Vec3, Vec3, Vec3] = [v(10.6, 11, 13), v(12, 20.6, 28), v(12.6, 22, 38), v(11.4, 10.8, 24)];
-  const inner = leg.map((p) => v(p.x - 1.6, p.y, p.z)) as unknown as Panel;
-  b.both(...leg, hull);
-  b.both(...inner, hullDeep);
-  for (let k = 0; k < 4; k++) b.both(leg[k], leg[(k + 1) % 4], inner[(k + 1) % 4], inner[k], k ? hullDeep : lit);
-  patch(b, leg, [0.52, 0, 0.7, 1], rose, 0.18);
-  const bridge: readonly [Vec3, Vec3, Vec3, Vec3] = [v(0, 21.6, 27.4), v(12, 20.8, 28), v(12.6, 22.2, 38), v(0, 23.2, 37.6)];
-  b.plate(bridge, 1.5, lit, hullDeep, low);
-  patch(b, bridge, [0, 0.24, 1, 0.5], rose, 0.18);
-  for (let i = 0; i < 4; i++) patch(b, bridge, [0.06 + i * 0.14, 0.62, 0.11 + i * 0.14, 0.92], low, 0.2);
-  frame(b, [bridge[0], bridge[1], bridge[2], bridge[3]], 0.4, chalk);
-  b.lamp(11, 21, 38.4, 2.4, 0.8, 0.8, 0xff3a2a);
-  b.boxes(0, 6, 34.6, 6, 5, 1, metalDark);
-
-  for (const { x, y, z, radius } of NOZZLES) darkNozzle(b, x, y, z, radius);
+  // Popa negra a lo ancho, con maquinaria a los lados.
+  b.both(v(0, 8.4, 34), v(10.8, 8.1, 34), v(11, -4, 34), v(0, -4, 34), 0x202228);
+  slats(b, [v(0, 7.6, 34.2), v(9.8, 7.4, 34.2), v(9.8, 6.2, 34.2), v(0, 6.2, 34.2)], [0, 0, 1, 1], 5, false, metalDark);
+  machinery(b, [v(12, -3, 35), v(21.4, -3, 43), v(21.4, 2, 43), v(12, 5.4, 35)], 3, 1);
+  for (const { x, y, z, radius } of NOZZLES) drumNozzle(b, x, y, z, radius);
   return b.finish();
 }
 

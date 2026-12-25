@@ -57,3 +57,10 @@ export function blotches(b: ShipBuilder, panel: Panel, count: number, seed: numb
     b.both(rim[3], rim[4], rim[5], rim[0], colors[i % colors.length]);
   }
 }
+
+/** Zarpa: cuña curva que nace con su base de `size` a lo largo de `u` y se afila hasta la punta. Repetida, atigra una plancha. */
+export function fang(b: ShipBuilder, panel: Panel, [u0, w0]: Spot, [u1, w1]: Spot, size: number, color: number, lift = 0.18): void {
+  const at = (t: number, side: number): Vec3 => onPanel(panel, clamp(u0 + (u1 - u0) * t * t + side * size * 0.5 * (1 - t), 0, 1), clamp(w0 + (w1 - w0) * t, 0, 1), lift);
+  b.both(at(0, -1), at(0, 1), at(0.5, 1), at(0.5, -1), color);
+  b.both(at(0.5, -1), at(0.5, 1), at(1, 0), at(1, 0), color);
+}

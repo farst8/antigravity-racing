@@ -139,8 +139,8 @@ export const SHIPS: readonly ShipClass[] = [
     description: 'A flat beak, a long neck and three blades behind. Lives on its boost and hates being touched.',
   },
   { // F-Zero X, n.º 12.
-    name: 'Axolotl', role: 'Round hull', body: 'B', boost: 'C', grip: 'B', weight: 1010, engine: 0.4,
-    description: 'Friendly face, half a flying saucer around it. Light, balanced and never lets you down.',
+    name: 'Axolotl', role: 'Broad shell', body: 'B', boost: 'C', grip: 'B', weight: 1010, engine: 0.4,
+    description: 'A red shell, wide flanks and a hoop over the engines. Light, balanced and never lets you down.',
   },
   { // F-Zero X, n.º 13.
     name: 'Barracuda', role: 'Three-plane tail', body: 'E', boost: 'A', grip: 'C', weight: 1620, engine: 0.7,
@@ -151,12 +151,12 @@ export const SHIPS: readonly ShipClass[] = [
     description: 'A racing car that lost its wheels and never missed them. Light and glued to the road, with a modest boost.',
   },
   { // F-Zero X, n.º 15.
-    name: 'Stag Beetle', role: 'Steel jaws', body: 'B', boost: 'D', grip: 'A', weight: 1520, engine: 0.5,
-    description: 'Two steel jaws under a green shell. Holds the tightest line in the pack and lets the others waste their boost.',
+    name: 'Stag Beetle', role: 'Ivory jaws', body: 'B', boost: 'D', grip: 'A', weight: 1520, engine: 0.5,
+    description: 'Two ivory jaws under an olive shell. Holds the tightest line in the pack and lets the others waste their boost.',
   },
   { // F-Zero X, n.º 16.
     name: 'Hammerhead', role: 'Ribs and arrows', body: 'C', boost: 'A', grip: 'D', weight: 1010, engine: 0.6,
-    description: 'White ribs, one arrow on the nose and another on the tail. Goes off like a shot, and not always where you look.',
+    description: 'White ribs, small fins on the nose and a wing on the tail. Goes off like a shot, and not always where you look.',
   },
   { // F-Zero X, n.º 17.
     name: 'Chameleon', role: 'Armoured scout', body: 'A', boost: 'B', grip: 'D', weight: 2060, engine: 0.45,
@@ -164,11 +164,11 @@ export const SHIPS: readonly ShipClass[] = [
   },
   { // F-Zero X, n.º 18.
     name: 'Osprey', role: 'Old fighter', body: 'C', boost: 'C', grip: 'A', weight: 1460, engine: 0.65,
-    description: 'Three tails, painted teeth and a long list of victories. Won most of them on the inside of a corner.',
+    description: 'Three tails, painted claws and a long list of victories. Won most of them on the inside of a corner.',
   },
   { // F-Zero X, n.º 19.
-    name: 'Narwhal', role: 'Deep hull', body: 'C', boost: 'C', grip: 'A', weight: 910, engine: 0.45,
-    description: 'A round belly and two long tusks behind. Light as a cork and glued to its line.',
+    name: 'Narwhal', role: 'Tower wedge', body: 'C', boost: 'C', grip: 'A', weight: 910, engine: 0.45,
+    description: 'A wedge with a tower on its back and two rudders behind. Light as a cork and glued to its line.',
   },
   { // F-Zero X, n.º 20.
     name: 'Fox', role: 'Winged twin', body: 'E', boost: 'B', grip: 'B', weight: 860, engine: 0.55,
@@ -196,11 +196,11 @@ export const SHIPS: readonly ShipClass[] = [
   },
   { // F-Zero X, n.º 26.
     name: 'Water Strider', role: 'Long skis', body: 'D', boost: 'A', grip: 'D', weight: 900, engine: 0.5,
-    description: 'A drop of glass between two endless skis. Skims over the course on boost, and skids just as easily.',
+    description: 'A cabin perched high on two endless skis. Skims over the course on boost, and skids just as easily.',
   },
   { // F-Zero X, n.º 28.
-    name: 'Kingfisher', role: 'Twin lances', body: 'E', boost: 'B', grip: 'B', weight: 1780, engine: 0.65,
-    description: 'Two engines as long as the ship, one on each side. Holds its speed and its line, but dreads a collision.',
+    name: 'Kingfisher', role: 'Walled needle', body: 'E', boost: 'B', grip: 'B', weight: 1780, engine: 0.65,
+    description: 'A long beak between two walls as long as the ship. Holds its speed and its line, but dreads a collision.',
   },
   { // F-Zero GX, n.º 37.
     name: 'Pufferfish', role: 'Angry balloon', body: 'D', boost: 'B', grip: 'A', weight: 1414, engine: 0.45,

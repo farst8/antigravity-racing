@@ -25,10 +25,11 @@ import type { Difficulty } from '../race/difficulty';
 import { DIFFICULTIES, HUNTED } from '../race/difficulty';
 import type { RaceEvent, RaceView } from '../race/race';
 import { COUNTDOWN_STEPS, Race } from '../race/race';
-import { RIVALS, SHIPS } from '../race/roster';
+import { RIVALS } from '../race/roster';
 import { arrivalsOf } from '../race/standings';
 import { GameRenderer } from '../rendering/gameRenderer';
 import { ARRIVAL_STEPS, DEPARTURE, LIFT_OFF } from '../rendering/startScreen';
+import { shipAt } from '../shipyard/fleet';
 import type { Landmark } from '../track/landmarks';
 import { placeLandmarks } from '../track/landmarks';
 import type { Championship, TimedArrival } from './championship';
@@ -211,7 +212,7 @@ export class RaceSession {
   /** Forma la carrera del plan: sus naves y nada más. @param match lo acordado con el otro equipo, si es una carrera a distancia; @param dice su azar */
   private gather(match?: Match, dice?: Dice): Race {
     const { course, renderer, plan: { mode, from }, desk: { settings, rivals } } = this, rules = match ? RULES[match.physics] : this.rules;
-    const stats = match ? match.pilots.map(({ ship, engine }) => computeStats(SHIPS[ship], engine)) : settings.pilots.slice(0, this.plan.players).map(({ ship, engines }) => computeStats(SHIPS[ship], engines[ship]));
+    const stats = match ? match.pilots.map(({ ship, engine }) => computeStats(shipAt(ship), engine)) : settings.pilots.slice(0, this.plan.players).map(({ ship, engines }) => computeStats(shipAt(ship), engines[ship]));
     const race = new Race(course.track, stats, match ? DIFFICULTIES[match.difficulty] : this.level, {
       rules, ...(dice ? { random: dice } : {}),
       rivals: mode === 'trial' || from !== undefined ? 0 : Math.max(0, rivals + 1 - stats.length), pace: course.pace, ...(course.laps && mode !== 'practice' && mode !== 'death' ? { laps: course.laps } : {}), endless: mode === 'practice' || mode === 'death', hunt: mode === 'death',
@@ -288,7 +289,7 @@ export class RaceSession {
         return;
       }
       this.seats[i].chase.view = players > 1 ? view % SHARED_VIEWS : view;
-      sim.ships[i].stats = computeStats(SHIPS[ship], engines[ship]);
+      sim.ships[i].stats = computeStats(shipAt(ship), engines[ship]);
       renderer.setLook(i, { ship, livery });
       audio.setShip(i, ship, false);
     });

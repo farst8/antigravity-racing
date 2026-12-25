@@ -2,6 +2,7 @@ import { Basis, Vec3, clamp, lerp } from '../math/vec3';
 import { RULES } from '../physics/rules';
 import type { Vehicle } from '../physics/vehicle';
 import type { ShipLook } from '../rendering/shipModel';
+import { admitShip, designOfShip, frozen } from '../shipyard/fleet';
 import { keyUnder } from './records';
 
 /**
@@ -23,7 +24,11 @@ const FORMAT = 1;
 export interface GhostPose { readonly pos: Vec3; readonly basis: Basis; boosting: boolean }
 export const createGhostPose = (): GhostPose => ({ pos: new Vec3(), basis: new Basis(), boosting: false });
 
-interface Saved { readonly format: number; readonly steps: number; readonly laps: readonly number[]; readonly ship: number; readonly livery: number; readonly data: string }
+interface Saved {
+  readonly format: number; readonly steps: number; readonly laps: readonly number[]; readonly ship: number; readonly livery: number; readonly data: string;
+  /** Con una nave del astillero, cómo era: puede haber cambiado desde entonces, o no estar ya. */
+  readonly design?: { readonly code: string; readonly name: string };
+}
 
 function toBase64(bytes: Uint8Array): string {
   let text = '';
@@ -109,14 +114,15 @@ export class Ghost {
 
   encode(): string {
     const { steps, laps, look: { ship, livery }, bytes } = this;
-    return JSON.stringify({ format: FORMAT, steps, laps, ship, livery, data: toBase64(bytes) } satisfies Saved);
+    return JSON.stringify({ format: FORMAT, steps, laps, ship, livery, design: designOfShip(ship) ?? undefined, data: toBase64(bytes) } satisfies Saved);
   }
 
   /** @param known si existe ese aspecto de nave. @returns nada si lo guardado no se entiende */
   static decode(text: string | null, known: (look: ShipLook) => boolean): Ghost | null {
     if (!text) return null;
     try {
-      const { format, steps, laps, ship, livery, data } = JSON.parse(text) as Saved, bytes = fromBase64(data), look = { ship, livery };
+      const { format, steps, laps, ship, livery, design, data } = JSON.parse(text) as Saved, bytes = fromBase64(data);
+      const look = { ship: design ? admitShip(design.code, design.name) ?? -1 : ship, livery };
       const sound = format === FORMAT && steps > 0 && Array.isArray(laps) && bytes.length >= 2 * SAMPLE_BYTES && bytes.length % SAMPLE_BYTES === 0 && known(look);
       return sound ? new Ghost(steps, laps, look, bytes) : null;
     } catch { return null; }
@@ -178,7 +184,8 @@ export class GhostRecorder {
   /** La carrera ha terminado: su fantasma, si se ha podido grabar entera. */
   finish(steps: number, laps: readonly number[], look: ShipLook): Ghost | null {
     if (this.broken || this.count < 2) return null;
-    return new Ghost(steps, [...laps], { ship: look.ship, livery: look.livery }, this.bytes.slice(0, this.count * SAMPLE_BYTES));
+    // Se queda con la nave como era en esta carrera, haga lo que haga después su dueño con ella en el astillero.
+    return new Ghost(steps, [...laps], { ship: frozen(look.ship), livery: look.livery }, this.bytes.slice(0, this.count * SAMPLE_BYTES));
   }
 }
 

@@ -1,119 +1,93 @@
 import type * as THREE from 'three';
-import type { Vec3 } from '../../math/vec3';
 import type { Paint } from '../palette';
 import { PALETTE } from '../palette';
-import { grille, slats, vent } from './decals';
+import { slats } from './decals';
+import { body, cell, glazing, machinery, slab } from './forms';
 import type { Panel } from './parts';
-import { drumNozzle, frame, mark, patch, rivets, seam, shade, skin } from './parts';
+import { between, drumNozzle, mark, patch, seam, shade } from './parts';
 import type { Nozzle, ShipDesign } from './shipBuilder';
 import { ShipBuilder, v } from './shipBuilder';
 
 const NOZZLES: readonly Nozzle[] = [
-  { x: -8.4, y: 7, z: 43, radius: 4.8 },
-  { x: 8.4, y: 7, z: 43, radius: 4.8 },
+  { x: -5.2, y: 1.6, z: 41.6, radius: 3.6 },
+  { x: 5.2, y: 1.6, z: 41.6, radius: 3.6 },
 ];
 
-/** Azul de competición con una franja amarilla de proa a popa. */
-const PAINT: Paint = { hull: 0x1a46b8, hullDeep: 0x0e2468, hullLight: 0xdce6fa, accent: 0xffd400 };
+/** Azul añil con las aletas y las franjas amarillas. */
+const PAINT: Paint = { hull: 0x4552b4, hullDeep: 0x2a3070, hullLight: 0xf0f2f8, accent: 0xffe20e };
 
 /**
- * Tejón: coche de carreras sin ruedas. Capó corto con toma de aire, parabrisas curvo, dos cajones anchos a los lados y un
- * alerón de dos planchas entre pletinas.
+ * Tejón: morro ancho en cuña, cabina acristalada de lado a lado y dos aletas gruesas amarillas con las tomas de aire en el
+ * canto delantero. Sobre la cola, un alerón alto entre dos derivas.
  */
 function build(livery: Paint): THREE.BufferGeometry {
   const b = new ShipBuilder(), { hull, hullDeep, hullLight, accent } = livery;
-  const { hullDark, metalDark, dark } = PALETTE;
-  const lit = shade(hull, 1.2), dusk = shade(hull, 0.78), low = shade(hullDeep, 0.7), wear = shade(hullLight, 0.84), gold = shade(accent, 1.06);
+  const { metal, metalDark, dark, hullDark } = PALETTE;
+  const lit = shade(hull, 1.18), low = shade(hullDeep, 0.76), amber = shade(accent, 0.82);
 
-  // Carrocería: parachoques, capó, techo y caída hasta la popa.
-  const body = [
-    [v(0, 2.4, -41), v(5.2, 2.3, -41), v(9.6, 2, -40), v(11, -1.6, -39), v(0, -2, -39)],
-    [v(0, 4.8, -38), v(5.4, 4.7, -38), v(10, 4, -37), v(12, -2.2, -36), v(0, -2.6, -36)],
-    [v(0, 9.4, -20), v(5.8, 9.2, -20), v(11.4, 7.8, -18), v(14.6, -2.4, -18), v(0, -3, -18)],
-    [v(0, 12, -6), v(6, 12, -6), v(12.4, 10.6, -4), v(15.4, -2.4, -4), v(0, -3, -4)],
-    [v(0, 17.4, 0), v(6, 17.2, 0), v(9.6, 15.8, 0), v(15.4, 4, 2), v(0, -3, 2)],
-    [v(0, 18.4, 12), v(6.2, 18.2, 12), v(10.4, 16.6, 12), v(15.4, 5, 12), v(0, -3, 12)],
-    [v(0, 20, 18), v(6.2, 19.8, 18), v(10.8, 17.4, 19), v(15, 5, 20), v(0, -2.8, 20)],
-    [v(0, 17.2, 37), v(6, 17, 37), v(10.4, 14.6, 37), v(13.4, 3.6, 37), v(0, -1.6, 37)],
-  ];
-  skin(b, body, (i, k) => (k === 3 ? low : k === 0 ? gold : k === 1 ? (i % 2 ? hull : lit) : i === 0 ? hullDeep : i % 2 ? dusk : hull));
-  b.both(...([body[0][0], body[0][2], body[0][3], body[0][4]] as unknown as Panel), hullDeep);
-  grille(b, [body[0][0], body[0][2], body[0][3], body[0][4]], [0.06, 0.2, 0.92, 0.8], 10, 3);
-  // Ribete fino a cada lado de la franja.
-  for (let i = 0; i < 7; i++) if (i !== 3) patch(b, [body[i][1], body[i + 1][1], body[i + 1][2], body[i][2]], [0, 0.14, 1, 0.3], accent, 0.16);
-  const hood: Panel = [v(-4.6, 6.6, -31), v(4.6, 6.6, -31), v(4.4, 4.9, -37.6), v(-4.4, 4.9, -37.6)];
-  mark(b, '72', hood, [0.5, 0.56], v(-1, 0, 0), 1.25, 0xf6f6fa, [1]);
-  frame(b, [body[1][0], body[1][1], body[1][2], body[1][3]], 0.4, wear);
-  frame(b, [body[1][2], body[2][2], body[3][2]], 0.4, wear);
-  // Toma del capó.
-  b.plate([v(0, 10.6, -28), v(3.2, 10.4, -28), v(3.4, 10.6, -21), v(0, 10.8, -21)], 3.4, gold, shade(accent, 0.76));
-  grille(b, [v(0, 10, -28.2), v(3, 9.8, -28.2), v(3, 7.6, -28.2), v(0, 7.6, -28.2)], [0, 0, 1, 1], 5, 3);
-  patch(b, [body[1][2], body[2][2], body[2][3], body[1][3]], [0.5, 0.24, 0.82, 0.62], dark, 0.18);
+  const nose = body(b, [
+    [-52.3, [0, 1.3], [5, 1.3], [7.8, 1.1], [7.2, -0.8], [0, -0.9]],
+    [-46, [0, 5.5], [4.6, 5.5], [9, 0.6], [8.4, -1.4], [0, -1.5]],
+    [-28, [0, 9.3], [9.8, 9.3], [13.4, 5.6], [12.8, -3.4], [0, -3.4]],
+    [-24, [0, 10], [10.2, 10], [14.3, 8], [14.2, -4], [0, -4]],
+  ], (i, k) => (k === 3 ? hullDark : k === 2 ? hullDeep : k === 1 ? (i ? hull : hullDeep) : i ? lit : hull), low);
+  for (const [w0, w1] of [[0, 0.22], [0.34, 0.42], [0.62, 0.7]] as const) for (const i of [0, 1]) patch(b, cell(nose, i, 0), [0, w0, 1, w1], accent, 0.16);
+  seam(b, cell(nose, 1, 1), [0.1, 0.16, 0.92, 0.84], 0.3, hullDeep);
+  mark(b, '72', cell(nose, 1, 2), [0.6, 0.45], v(0, 0, -1), 0.95, hullLight);
+  b.lamp(6.2, 0.2, -52.5, 1.6, 0.5, 0.5, 0xffd070);
 
-  // Parabrisas: tres caras y techo corto de cristal verde agua.
-  const GLASS = 0x7fb0a8, SOOT = 0x0f1218;
-  const base = [v(0, 9.8, -21), v(6.6, 9.8, -19), v(11.6, 10.6, -9), v(11.4, 12, -1)], top = [v(0, 17.4, -9), v(5, 17.2, -8.6), v(8.6, 16.6, -4), v(9.6, 16, 0)];
-  for (let i = 0; i < 3; i++) b.both(base[i], base[i + 1], top[i + 1], top[i], shade(GLASS, [1.06, 0.86, 0.72][i]));
-  b.both(top[0], top[1], v(6, 17.6, 0), v(0, 17.8, 0), shade(GLASS, 1.24));
-  b.both(top[1], top[2], top[3], v(6, 17.6, 0), shade(GLASS, 1.14));
-  patch(b, [base[0], base[1], top[1], top[0]], [0, 0.4, 0.8, 0.72], shade(GLASS, 0.7), 0.12);
-  patch(b, [base[1], base[2], top[2], top[1]], [0.3, 0.3, 0.72, 0.62], shade(GLASS, 1.16), 0.12);
-  frame(b, [base[0], base[1], base[2], base[3], top[3], v(6, 17.7, 0.2), v(0, 17.9, 0.2)], 0.6, SOOT);
+  glazing(b, [[-28, [0, 9.5], [9.6, 9.5], [9.8, 9.2]], [-22.5, [0, 14.8], [6.4, 14.7], [10.6, 10]], [-11, [0, 16.2], [8.3, 16], [11.6, 10.8]]], { tint: 0x2476b8, frame: 0x1d2036, posts: [1, 2] });
+  b.beam(v(0, 9.6, -28), v(0, 14.9, -22.5), 0.7, 0.6, 0x1d2036, 0x1d2036, false);
 
-  // Rejillas del lomo, respiradero y panel del costado.
-  const deck: Panel = [body[6][0], body[7][0], body[7][1], body[6][1]], shoulder: Panel = [body[6][1], body[7][1], body[7][2], body[6][2]];
-  for (let i = 0; i < 6; i++) {
-    patch(b, deck, [0.1 + i * 0.13, 0.24, 0.155 + i * 0.13, 1], dark, 0.24);
-    patch(b, shoulder, [0.1 + i * 0.13, 0, 0.155 + i * 0.13, 0.5], dark, 0.24);
+  // Techo con el dorsal grande, rejilla en la caída y cola plana.
+  const roof = body(b, [
+    [-11, [0, 16.1], [8.3, 16], [11.6, 10.8]],
+    [9.8, [0, 16], [8.3, 15.9], [11.5, 10.6]],
+    [23.6, [0, 8.6], [8.4, 8.4], [12, 7.7]],
+    [40.6, [0, 6.5], [9, 6.4], [9.2, 6.2]],
+  ], (i, k) => (i === 1 && k ? hull : k ? hullDeep : i === 1 ? hull : lit));
+  mark(b, '72', cell(roof, 0, 0), [0.5, 0], v(-1, 0, 0), 1.9, hullLight, [1]);
+  slats(b, cell(roof, 1, 0), [0.14, 0, 0.84, 0.76], 5, false, hullDeep);
+  patch(b, cell(roof, 0, 1), [0.24, 0, 0.42, 1], hullLight, 0.18);
+  patch(b, cell(roof, 0, 1), [0.72, 0, 0.92, 1], hullLight, 0.18);
+  patch(b, cell(roof, 2, 0), [0.02, 0, 0.4, 0.96], hullLight, 0.18);
+  for (const [w0, w1] of [[0, 0.2], [0.36, 0.5], [0.66, 0.8]] as const) patch(b, cell(roof, 2, 0), [0.46, w0, 0.98, w1], accent, 0.18);
+  seam(b, cell(roof, 0, 0), [0.03, 0.08, 0.97, 0.92], 0.3, hullDeep);
+
+  // Aletas gruesas: canto delantero negro, lomo amarillo y costado que se recoge hacia la popa.
+  const wing = body(b, [
+    [-24.2, [10.2, 10], [14.3, 8], [14.4, 7.6], [14.2, -4], [0, -4]],
+    [-19.4, [10.8, 10.4], [20.5, 8.2, 1], [28.8, 1], [17.9, -4, -2], [0, -4, -2]],
+    [7, [11.5, 10.7, 3], [20, 7.6, 2], [28.8, 1, -1], [17.9, -4, 6], [0, -4, 6]],
+    [15.3, [11, 9.6], [17.9, 7.6], [18, 3], [17.9, -4], [0, -4]],
+    [22, [8.4, 8.4, 1.6], [12.9, 7.7], [16.6, 2], [16.6, -3.8], [0, -4]],
+    [39.6, [9, 6.4], [9.4, 6.2], [12.3, -0.4], [12.4, -2.8], [0, -3]],
+  ], (i, k) => (k === 3 ? hullDark : i === 0 ? (k === 2 ? 0x141519 : k ? amber : accent) : i === 1 ? (k === 2 ? hullDeep : k ? amber : accent) : i === 2 ? (k ? hullDeep : lit) : k === 0 ? hull : k === 1 ? (i === 3 ? hull : lit) : hullDeep), undefined, 0x24262c);
+  for (let i = 0; i < 4; i++) {
+    const t = (i + 0.7) / 4.4, p = cell(wing, 0, 2);
+    b.beam(between(p[0], p[3], t), between(p[1], p[2], t), 0.6, 0.7, metalDark, metal);
   }
-  vent(b, [body[5][2], body[6][2], body[6][3], body[5][3]], [0.3, 0.16], 1.4);
-  seam(b, [body[4][2], body[5][2], body[5][3], body[4][3]], [0.1, 0.12, 0.9, 0.5], 0.26, hullDeep);
+  for (const [w0, w1] of [[0.5, 0.64], [0.78, 0.92]] as const) patch(b, cell(wing, 1, 1), [0.24 + w0 * 0.2, w0, 0.99, w1], hullDeep, 0.18);
+  seam(b, cell(wing, 1, 0), [0.08, 0.14, 0.94, 0.9], 0.34, amber);
+  mark(b, 'BADGER', cell(wing, 1, 2), [0.5, 0.34], v(0, 0, -1), 0.95, hullLight);
+  patch(b, cell(wing, 2, 1), [0.3, 0, 0.62, 1], hullLight, 0.18);
+  patch(b, cell(wing, 3, 1), [0.1, 0, 0.46, 1], hullLight, 0.18);
+  patch(b, cell(wing, 4, 1), [0.14, 0.02, 0.42, 0.98], hullLight, 0.18);
+  seam(b, cell(wing, 4, 1), [0.5, 0.12, 0.92, 0.86], 0.3, hullDeep);
 
-  // Cajones: boca en cuña con malla junto a unas láminas, tapa redondeada y costado con el nombre.
-  const pod = [
-    [v(14, 1.4, -21), v(16.6, 2.6, -22), v(26, 1.2, -24), v(27.4, -3, -23.4), v(14, -3, -21)],
-    [v(14, 7.4, -13), v(19, 9.4, -15), v(29.4, 7.4, -17), v(32, -2.6, -18), v(14, -3, -14)],
-    [v(13.6, 9.4, 8), v(20, 11, 8), v(29.8, 9, 8), v(32, -2, 8), v(14, -3, 8)],
-    [v(13, 8.8, 22), v(18, 10.2, 22), v(27, 8.4, 20), v(29.6, -0.6, 19), v(13, -2.4, 22)],
-  ];
-  skin(b, pod, (i, k) => (k === 3 ? low : i === 0 ? (k === 0 ? hullDeep : k === 1 ? dusk : hull) : k === 2 ? dusk : k === 1 ? lit : hull));
-  const mouth: Panel = [pod[0][1], pod[1][1], pod[1][2], pod[0][2]];
-  grille(b, mouth, [0.04, 0.1, 0.96, 0.9], 7, 8);
-  slats(b, [pod[0][0], pod[1][0], pod[1][1], pod[0][1]], [0, 0, 1, 1], 6);
-  b.both(pod[0][0], pod[0][2], pod[0][3], pod[0][4], hullDeep);
-  frame(b, pod.map((r) => r[2]), 0.44, wear);
-  frame(b, [pod[0][1], pod[1][1], pod[1][2], pod[1][3], pod[0][3]], 0.44, wear);
-  frame(b, [pod[3][1], pod[3][2], pod[3][3]], 0.44, wear);
-  const wall: Panel = [pod[1][2], pod[2][2], pod[2][3], pod[1][3]];
-  mark(b, 'BADGER', wall, [0.52, 0.52], v(0, 0, -1), 0.95, accent);
-  rivets(b, [pod[2][2], pod[3][2], pod[3][3], pod[2][3]], 4, 1, 0.14, hullDeep, 0.7);
-  b.both(pod[3][0], pod[3][1], pod[3][3], pod[3][4], hullDark);
-  b.both(pod[3][1], pod[3][2], pod[3][3], pod[3][3], hullDark);
+  // Alerón entre dos derivas.
+  const deriva: Panel = [v(9.5, 8.3, 23.6), v(9.5, 6.4, 39.8), v(9.5, 23, 41.7), v(9.5, 23, 34.7)];
+  slab(b, deriva, v(-0.7, 0, 0), [hull, hullDeep, hullLight]);
+  mark(b, '72', deriva, [0.62, 0.5], v(0, 0, -1), 1.2, hullLight);
+  const top: Panel = [v(0, 23.4, 34.6), v(0, 23.4, 41.8), v(9.6, 23.4, 41.8), v(9.6, 23.4, 34.6)];
+  slab(b, top, v(0, -0.8, 0), [hull, hullDeep, hullLight]);
+  for (const [w0, w1] of [[0, 0.16], [0.34, 0.46], [0.64, 0.8]] as const) patch(b, top, [0, w0, 1, w1], accent, 0.16);
+  b.lamp(0, 22.9, 42, 6, 0.7, 0.5, 0xff3a2a);
 
-  // Popa.
-  b.both(body[7][0], body[7][2], body[7][3], body[7][4], hullDark);
-  b.boxes(0, 6.4, 37.8, 5, 9, 1.4, metalDark);
-  for (let i = 0; i < 4; i++) b.boxes(0, 3.6 + i * 1.9, 38.8, 4, 0.8, 0.7, i % 2 ? dark : shade(metalDark, 1.3));
-
-  // Alerón: dos planchas escalonadas y pletinas que bajan hasta la carrocería.
-  const plank = (y: number, z: number, deep: number, rise: number): void => {
-    const slab: readonly [Vec3, Vec3, Vec3, Vec3] = [v(0, y, z), v(15.4, y, z), v(15.4, y + rise, z + deep), v(0, y + rise, z + deep)];
-    b.plate(slab, 0.9, lit, hullDeep, low);
-    patch(b, slab, [0, 0, 0.36, 1], gold, 0.16);
-    patch(b, slab, [0.42, 0, 0.48, 1], accent, 0.16);
-    frame(b, [slab[0], slab[1]], 0.36, wear);
-  };
-  plank(20.6, 31, 8, 1.4);
-  plank(25, 38, 8, 1.8);
-  const end: Panel = [v(16, 18, 24), v(16.4, 29, 45), v(16.4, 25.4, 47), v(15.2, 9.6, 37)], inner = end.map((p) => v(p.x - 1, p.y, p.z)) as unknown as Panel;
-  b.both(...end, hull);
-  b.both(...inner, dusk);
-  for (let k = 0; k < 4; k++) b.both(end[k], end[(k + 1) % 4], inner[(k + 1) % 4], inner[k], k ? hullDeep : wear);
-  rivets(b, end, 5, 0, 0.12, hullDeep, 0.6);
-  patch(b, end, [0.3, 0.36, 0.74, 0.5], 0xf6f6fa, 0.18);
-  patch(b, end, [0.36, 0.58, 0.62, 0.7], accent, 0.18);
-  b.lamp(13, 26, 46.4, 3, 0.8, 0.7, 0xff3a2a);
-
+  // Popa negra con los dos reactores.
+  b.boxes(0, 5.7, 39.6, 17, 0.8, 1, hullLight);
+  machinery(b, [v(9.8, -2.6, 39.8), v(12, -2.6, 39.8), v(11.4, 0.6, 39.8), v(9.8, 3.6, 39.8)], 1, 4);
+  for (let i = 0; i < 3; i++) b.boxes(0, -3 + i * 0.7, 39.6, 20, 0.3, 0.5, i % 2 ? metal : dark);
   for (const { x, y, z, radius } of NOZZLES) drumNozzle(b, x, y, z, radius);
   return b.finish();
 }

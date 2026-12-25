@@ -1,10 +1,11 @@
 import { clamp } from '../math/vec3';
 import { DIFFICULTIES } from '../race/difficulty';
 import { SHIPS } from '../race/roster';
+import { admitShip } from '../shipyard/fleet';
 import type { Link, Message } from './link';
 
-/** Quién se sienta en cada equipo y con qué corre. */
-export interface NetPilot { readonly name: string; readonly ship: number; readonly livery: number; readonly engine: number }
+/** Quién se sienta en cada equipo y con qué corre. Una nave del astillero viaja entera: su número solo vale en su equipo. */
+export interface NetPilot { readonly name: string; readonly ship: number; readonly livery: number; readonly engine: number; readonly design?: { readonly code: string; readonly name: string } }
 /** Lo que decide quien ha creado la sala. */
 export interface Terms { readonly course: string; readonly difficulty: number; readonly physics: number }
 /** Una carrera acordada: con esto sale la misma en los dos equipos. */
@@ -215,9 +216,19 @@ export class Room {
 
   private pilotFrom(value: unknown): NetPilot | null {
     if (typeof value !== 'object' || value === null) return null;
-    const { name, ship, livery, engine } = value as Record<string, unknown>;
-    if (typeof name !== 'string' || !whole(ship, SHIPS.length) || !whole(livery, this.rules.liveries) || typeof engine !== 'number' || !Number.isFinite(engine)) return null;
-    return { name: cleanName(name), ship, livery, engine: clamp(engine, 0, 1) };
+    const { name, ship, livery, engine, design } = value as Record<string, unknown>;
+    if (typeof name !== 'string' || !whole(livery, this.rules.liveries) || typeof engine !== 'number' || !Number.isFinite(engine)) return null;
+    const pilot = { name: cleanName(name), livery, engine: clamp(engine, 0, 1) };
+    if (design === undefined) return whole(ship, SHIPS.length) ? { ...pilot, ship } : null;
+    // Sus características salen del código, que no admite una nave que se salte el reparto de puntos.
+    const own = this.designFrom(design), here = own && admitShip(own.code, own.name);
+    return own && here !== null ? { ...pilot, ship: here, design: own } : null;
+  }
+
+  private designFrom(value: unknown): NonNullable<NetPilot['design']> | null {
+    if (typeof value !== 'object' || value === null) return null;
+    const { code, name } = value as Record<string, unknown>;
+    return typeof code === 'string' && typeof name === 'string' ? { code, name } : null;
   }
 
   private termsFrom({ course, difficulty, physics }: Message): Terms | null {

@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import { designOfShip, planOf } from '../shipyard/fleet';
 import type { Paint } from './palette';
 import { LIVERIES } from './palette';
 import { ABEJORRO } from './ships/abejorro';
@@ -52,6 +53,7 @@ import { VERBENA } from './ships/verbena';
 import { VIBORA } from './ships/vibora';
 import { ZAPATERO } from './ships/zapatero';
 import { ZORRO } from './ships/zorro';
+import { designFrom } from './shipyard/assembly';
 
 /**
  * Las naves se modelaron de unas 66 unidades de largo y 52 de ancho; las del original miden unas 37 de ancho. Aquí se
@@ -92,15 +94,46 @@ export interface ShipLook { readonly ship: number; readonly livery: number; read
 
 const geometries = new Map<string, THREE.BufferGeometry>();
 
+/** Las naves del astillero que se han montado: cambian a cada pieza que se prueba, y se olvidan las que llevan más tiempo sin verse. */
+const built = new Map<string, ShipDesign>();
+const MOST_BUILT = 48;
+
+/** Con qué se distingue una nave de otra: las del astillero, por cómo son y no por su número, que puede pasar a ser de otra. */
+const keyOf = (ship: number): string => {
+  const own = designOfShip(ship);
+  return own ? `${own.code}/${own.name}` : String(ship);
+};
+
+function sourceOf(ship: number): ShipDesign {
+  const plan = planOf(ship);
+  if (!plan) return DESIGNS[ship];
+  const key = keyOf(ship), design = built.get(key) ?? designFrom(plan);
+  built.delete(key);
+  built.set(key, design);
+  for (const old of built.keys()) {
+    if (built.size <= MOST_BUILT) break;
+    built.delete(old);
+    for (const [name, geometry] of geometries) {
+      if (!name.startsWith(`${old}.`)) continue;
+      // Si aún se está viendo en algún sitio, la tarjeta gráfica la vuelve a cargar sola.
+      geometry.dispose();
+      geometries.delete(name);
+    }
+  }
+  return design;
+}
+
+/** Las piezas del astillero se modelaron un poco más pequeñas que las naves de serie. */
+const YARD_SCALE = 1.08;
 /** De las unidades en que se modeló una nave a las de la pista. */
-export const scaleOf = ({ size = 1 }: ShipLook): number => SHIP_SCALE * size;
-export const designOf = (look: ShipLook): ShipDesign => toScale(DESIGNS[look.ship], scaleOf(look));
+export const scaleOf = ({ ship, size = 1 }: ShipLook): number => SHIP_SCALE * size * (planOf(ship) ? YARD_SCALE : 1);
+export const designOf = (look: ShipLook): ShipDesign => toScale(sourceOf(look.ship), scaleOf(look));
 export const LIVERY_NAMES: readonly string[] = ['Factory', ...LIVERIES.map((l) => l.name)];
-export const liveryOf = ({ ship, livery }: ShipLook): Paint => (livery === 0 ? DESIGNS[ship].paint : LIVERIES[livery - 1]);
+export const liveryOf = ({ ship, livery }: ShipLook): Paint => (livery === 0 ? sourceOf(ship).paint : LIVERIES[livery - 1]);
 
 /** Malla de una nave pintada; se construye una vez y se comparte entre las que coinciden. */
 export function shipGeometry(look: ShipLook): THREE.BufferGeometry {
-  const key = `${look.ship}.${look.livery}.${look.size ?? 1}`;
+  const key = `${keyOf(look.ship)}.${look.livery}.${look.size ?? 1}`;
   let geometry = geometries.get(key);
   if (!geometry) {
     geometry = designOf(look).build(liveryOf(look));

@@ -27,19 +27,22 @@ import { TitleScreen } from '../hud/titleScreen';
 import { TouchBar } from '../hud/touchBar';
 import { markTouch } from '../hud/touchMode';
 import { TouchPad } from '../hud/touchPad';
+import { YardScreen } from '../hud/yardScreen';
 import '../hud/small.css';
 import { Hands } from '../input/hands';
 import { InputManager } from '../input/inputManager';
 import { isHandheld } from '../input/touch';
+import type { Places } from '../net/meeting';
 import type { Match, Terms } from '../net/room';
 import type { PackFile } from '../pack/pack';
 import { chooseFiles, chooseFolder, homeOf, pack, readDropped } from '../pack/pack';
 import { STEPS_PER_SECOND } from '../physics/constants';
 import { computeStats } from '../physics/machine';
 import { RULES } from '../physics/rules';
-import { RIVALS, SHIPS } from '../race/roster';
+import { RIVALS } from '../race/roster';
 import { LIVERY_NAMES, liveryOf } from '../rendering/shipModel';
 import { Showroom } from '../rendering/showroom';
+import { isShip, shipAt } from '../shipyard/fleet';
 import type { CupMark, Mount } from './championship';
 import { Championship, forget, markOf } from './championship';
 import { copyText } from './copyText';
@@ -61,10 +64,10 @@ import { keepEngines, recallEngines } from './tunes';
 
 /**
  * title: portada · menu: menú principal · ships: elección de nave · courses: elección de pista · originals: las del cartucho · generator: pistas generadas · own: las propias ·
- * editor: el editor de una de ellas · setup: con la pista elegida, ajuste de la nave · loading: se está construyendo · race: en ella. En el campeonato, además, cups: elección de
+ * editor: el editor de una de ellas · yard: el astillero, con las naves propias · setup: con la pista elegida, ajuste de la nave · loading: se está construyendo · race: en ella. En el campeonato, además, cups: elección de
  * copa · cup: entre carrera y carrera · standing: la general, después de cada una · podium: el final. A distancia, online: quedar con el otro, y la sala.
  */
-type Stage = 'title' | 'menu' | 'ships' | 'courses' | 'originals' | 'generator' | 'own' | 'editor' | 'setup' | 'cups' | 'cup' | 'loading' | 'race' | 'standing' | 'podium' | 'online';
+type Stage = 'title' | 'menu' | 'ships' | 'yard' | 'courses' | 'originals' | 'generator' | 'own' | 'editor' | 'setup' | 'cups' | 'cup' | 'loading' | 'race' | 'standing' | 'podium' | 'online';
 
 const STEP_MS = 1000 / STEPS_PER_SECOND;
 /**
@@ -84,7 +87,7 @@ const SHOWN = 3;
 /** Cada cuánto se mira, con la ventana tapada, si hay que seguir corriendo, en ms. */
 const HIDDEN_BEAT = 50;
 /** Lo que se juega con cada cartel del menú, y el campeonato para uno o para dos. */
-const PLANS: Record<Exclude<Choice, 'options' | 'editor'> | 'cup' | 'sharedCup', Plan> = {
+const PLANS: Record<Exclude<Choice, 'options' | 'editor' | 'yard'> | 'cup' | 'sharedCup', Plan> = {
   race: { mode: 'race', players: 1 },
   cup: { mode: 'cup', players: 1 },
   sharedCup: { mode: 'cup', players: 2 },
@@ -104,8 +107,8 @@ export interface GameOptions {
   readonly auto: boolean;
   /** Número de rivales. */
   readonly rivals: number;
-  /** Repetidores propios para quedar a distancia, en vez de los públicos. */
-  readonly relays: readonly string[];
+  /** Dónde quedar para correr a distancia. */
+  readonly places: Places;
 }
 
 /** Lleva de la portada a los menús y de ellos a la carrera. Las pistas se cargan al elegirlas; de una en una, para no llenar la memoria. */
@@ -127,15 +130,17 @@ export class Game {
   private readonly drawn = new GeneratorLog();
   private readonly own: OwnScreen;
   private readonly editor: EditorScreen;
-  /** A dónde se vuelve desde las pistas propias, desde el generador y desde las originales. */
+  private readonly yard: YardScreen;
+  /** A dónde se vuelve desde el astillero, desde las pistas propias, desde el generador y desde las originales. */
+  private yardFrom: 'menu' | 'ships' = 'menu';
   private ownFrom: 'menu' | 'courses' = 'courses';
   private generatorFrom: 'courses' | 'own' = 'courses';
   private originalsFrom: 'cups' | 'courses' = 'courses';
   /** La pista que se ha elegido para correr, y a dónde se vuelve desde el ajuste de la nave. */
   private chosen: CourseSpec | null = null;
   private setupBack: () => void = () => this.openCourses();
-  /** A qué se jugaba antes de la vuelta de prueba que se está dando, si se está dando alguna. */
-  private home: Plan | null = null;
+  /** A qué se jugaba antes de la vuelta de prueba que se está dando, si se está dando alguna, y desde dónde se ha salido. */
+  private home: { readonly plan: Plan; readonly from: 'editor' | 'yard'; readonly chosen: CourseSpec | null } | null = null;
   private readonly cups: CupSelect;
   private readonly brief: CupBrief;
   private readonly standing: Standing;
@@ -183,7 +188,7 @@ export class Game {
     this.title = new TitleScreen(container, this.cover);
     this.modes = new ModeMenu(container, (choice) => this.pick(choice), sound);
     const shown = Array.from({ length: SHOWN }, (_, i) => settings.pilots[i % settings.pilots.length]);
-    const showroom = new Showroom(shown, shown.map(({ ship, engines }) => computeStats(SHIPS[ship], engines[ship])));
+    const showroom = new Showroom(shown, shown.map(({ ship, engines }) => computeStats(shipAt(ship), engines[ship])));
     this.hangar = new Hangar(container, showroom, settings, paints, hands, {
       chosen: () => this.leaveShips(),
       ready: () => this.leaveSetup(),
@@ -197,6 +202,7 @@ export class Game {
         this.openMenu();
       },
       back: () => this.setupBack(),
+      build: (ship) => this.openYard('ships', ship),
       help, sound,
       changed: (player, ship) => {
         if (ship) audio.setShip(player, settings.pilots[player].ship, true);
@@ -212,6 +218,9 @@ export class Game {
       ...choosing, back: () => (this.ownFrom === 'menu' ? this.openMenu() : this.openCourses()), generate: () => this.openGenerator('own'), edit: (id) => this.openEditor(id),
     });
     this.editor = new EditorScreen(container, { tryOut: (id, from) => this.tryOut(id, from), back: () => this.openOwn(this.editor.course), sound });
+    this.yard = new YardScreen(container, showroom, settings, paints, {
+      leave: (ship) => this.leaveYard(ship), tryOut: (ship) => this.tryShip(ship), engine: (ship) => audio.setShip(0, ship, true), dropped: (ship) => this.forgetShip(ship), help, sound,
+    });
     this.cups = new CupSelect(container, settings, { start: (cup) => this.startCup(cup), cartridge: () => this.openOriginals('cups'), back: () => this.openShips(), help, changed: () => this.save(), sound });
     this.brief = new CupBrief(container, settings, { race: () => this.nextRound(), back: () => this.openMenu(), help, sound });
     this.standing = new Standing(container, settings, paints, () => (this.cup?.finished ? this.openPodium() : this.openCup()), sound);
@@ -220,7 +229,7 @@ export class Game {
     this.online = new Online(settings.pilots[0], () => this.openingTerms(), rules, {
       changed: () => this.lobby.refresh(), start: (match) => this.startMatch(match), go: () => { if (this.match && this.stage === 'loading') this.startRace(true); },
       quit: () => this.loseOther(''), closed: (reason) => this.loseOther(reason),
-    }, options.relays);
+    }, options.places);
     this.lobby = new OnlineScreen(container, this.online, paints, (ship, livery) => showroom.portrait(ship, livery), (key, to) => this.setTerms({ [key]: to }), {
       back: () => this.openMenu(), ships: () => this.openShips(), courses: () => this.openCourses(), help, sound,
       setup: () => { if (this.online.room) this.openSetup(findCourse(this.online.room.terms.course), () => this.openOnline()); },
@@ -247,7 +256,7 @@ export class Game {
         this.openCups();
       },
       courses: () => this.openListOf(this.chosen),
-      edit: () => this.returnToEditor(),
+      edit: () => this.comeHome(),
       ships: () => this.openShips(),
       leave: () => this.openMenu(),
       room: () => this.leaveMatch(),
@@ -346,6 +355,7 @@ export class Game {
     if (stage !== 'generator') this.generator.close();
     if (stage !== 'own') this.own.close();
     if (stage !== 'editor') this.editor.close();
+    if (stage !== 'yard') this.yard.close();
     if (stage !== 'cups') this.cups.close();
     if (stage !== 'cup') this.brief.close();
     if (stage !== 'standing') this.standing.close();
@@ -391,6 +401,12 @@ export class Game {
       this.openOwn(null, 'menu');
       return;
     }
+    if (choice === 'yard') {
+      this.cup = null;
+      this.plan = PLANS.race;
+      this.openYard('menu');
+      return;
+    }
     if (choice === 'duel') this.claimSeat();
     this.cup = null;
     this.plan = PLANS[choice];
@@ -428,7 +444,12 @@ export class Game {
 
   private get entrants(): number { return Math.max(1, this.options.rivals) + 1; }
   private get mounts(): Mount[] { return this.settings.pilots.slice(0, this.plan.players).map(({ ship, livery }) => ({ ship, livery })); }
-  private resumeCup(): Championship | null { return Championship.resume(this.entrants, ({ ship, livery }) => Boolean(SHIPS[ship] && LIVERY_NAMES[livery])); }
+  /** La copa a medias. Si se corría con una nave propia que ya no está, se sigue con la primera de serie. */
+  private resumeCup(): Championship | null {
+    const cup = Championship.resume(this.entrants, ({ ship, livery }) => Number.isInteger(ship) && LIVERY_NAMES[livery] !== undefined);
+    if (cup) cup.mounts = cup.mounts.map((mount) => (isShip(mount.ship) ? mount : { ship: 0, livery: 0 }));
+    return cup;
+  }
 
   /** Elección de copa, con la nave ya elegida. */
   private openCups(): void {
@@ -540,7 +561,7 @@ export class Game {
     // Si aún se está construyendo la pista, se vuelve cuando acabe.
     if (this.stage === 'loading') this.loading.tell(reason || 'The other player went back to the room');
     if (match && this.stage === 'loading' && this.session?.matched) this.openOnline();
-    else if (reason && ['ships', 'courses', 'generator', 'setup'].includes(this.stage)) this.openOnline();
+    else if (reason && ['ships', 'yard', 'courses', 'generator', 'setup'].includes(this.stage)) this.openOnline();
   }
 
   /** Se deja la carrera, y se vuelve a la sala. */
@@ -705,20 +726,78 @@ export class Game {
   private tryOut(id: string, from: number): void {
     const own = findOwn(id);
     if (!own) return;
-    this.home ??= this.plan;
-    this.plan = { ...PLANS.practice, from };
-    this.chosen = ownSpec(own);
-    recallEngines(this.chosen.id, this.settings.pilots.slice(0, 1));
-    void this.travel(this.chosen);
+    this.drill('editor', ownSpec(own), from);
   }
 
-  private returnToEditor(): void {
+  /** Sale a probar algo: a solas, sin cuenta atrás y ya en marcha. */
+  private drill(from: 'editor' | 'yard', course: CourseSpec, distance: number): void {
+    this.home ??= { plan: this.plan, from, chosen: this.chosen };
+    this.plan = { ...PLANS.practice, from: distance };
+    this.chosen = course;
+    recallEngines(course.id, this.settings.pilots.slice(0, 1));
+    void this.travel(course);
+  }
+
+  /** Se acabó la prueba: de vuelta a donde se estaba montando lo que se probaba. */
+  private comeHome(): void {
     const { home, session } = this, music = this.racing;
-    if (home) this.plan = home;
     this.home = null;
-    this.go('editor');
-    this.editor.resume(session?.ships[0]?.s ?? 0);
+    if (home) this.plan = home.plan;
+    if (home?.from === 'yard') {
+      this.chosen = home.chosen;
+      this.go('yard');
+      this.audio.setPlayers(1);
+      this.yard.resume();
+    } else {
+      this.go('editor');
+      this.editor.resume(session?.ships[0]?.s ?? 0);
+    }
     if (music) this.audio.playScene('select');
+  }
+
+  /** El astillero. @param from de elegir nave se viene a hacer una y volver con ella; @param ship la que se va a cambiar */
+  private openYard(from: 'menu' | 'ships', ship: number | null = null): void {
+    const music = this.stage === 'menu';
+    this.yardFrom = from;
+    this.go('yard');
+    this.audio.setPlayers(1);
+    this.yard.open(from === 'ships', ship);
+    if (music) this.audio.playScene('select');
+  }
+
+  /** @param ship la nave que se ha estado montando: se queda elegida */
+  private leaveYard(ship: number | null): void {
+    if (this.yardFrom === 'menu') {
+      this.openMenu();
+      return;
+    }
+    if (ship !== null) this.mount(ship);
+    this.openShips();
+  }
+
+  private mount(ship: number): void {
+    Object.assign(this.settings.pilots[0], { ship, livery: 0 });
+    this.save();
+  }
+
+  /** Unas vueltas con una nave propia, en la pista que esté cargada o en la primera. */
+  private tryShip(ship: number): void {
+    if (this.online.room) {
+      this.status.announce('No test drives while you are in a room');
+      return;
+    }
+    const last = this.session?.course;
+    this.mount(ship);
+    this.drill('yard', last && last !== DEATH_COURSE ? last : COURSES[0], 0);
+  }
+
+  /** Una nave propia ya no existe: quien la llevara se queda con la primera de serie. */
+  private forgetShip(ship: number): void {
+    for (const pilot of this.settings.pilots) {
+      if (pilot.ship === ship) Object.assign(pilot, { ship: 0, livery: 0 });
+      pilot.engines[ship] = 0.5;
+    }
+    this.save();
   }
 
   /** Va a una pista, que se construye si no es la que ya está cargada, y empieza la carrera. */
@@ -746,7 +825,7 @@ export class Game {
       } catch (error) {
         console.error(`${course.name} could not be loaded:`, error);
         if (match) this.leaveMatch();
-        else if (this.home) this.returnToEditor();
+        else if (this.home) this.comeHome();
         else if (cup) this.openCup();
         else if (this.plan.mode === 'death') this.openShips();
         else this.openListOf(course);
@@ -807,7 +886,7 @@ export class Game {
   /** Qué hace el botón de seguir en las pantallas que no llevan el suyo. */
   private get nextLabel(): string {
     switch (this.stage) {
-      case 'ships': return this.plan.players === 1 ? 'Choose' : '';
+      case 'ships': return this.hangar.verbNow;
       case 'courses': return this.courses.verbNow;
       case 'originals': return this.originals.verbNow;
       case 'standing': return 'Continue';
@@ -872,6 +951,7 @@ export class Game {
     else if (stage === 'generator') this.generator.draw(start / 1000);
     else if (stage === 'own') this.own.draw(start / 1000);
     else if (stage === 'editor') this.editor.draw(start / 1000);
+    else if (stage === 'yard') this.yard.draw(t, start / 1000);
     else if (stage === 'cups') this.cups.draw(start / 1000);
     else if (stage === 'cup') this.brief.draw(start / 1000);
     else if (stage === 'podium') this.podium.draw(t, start / 1000);
@@ -940,6 +1020,7 @@ export class Game {
       case 'generator': this.generator.step(all); break;
       case 'own': this.own.step(all); break;
       case 'editor': this.editor.step(all); break;
+      case 'yard': this.yard.step(all); break;
       case 'cups': this.cups.step(all); break;
       case 'cup': this.brief.step(all); break;
       case 'standing': this.standing.step(all); break;

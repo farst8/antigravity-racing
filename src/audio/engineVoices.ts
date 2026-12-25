@@ -1,3 +1,4 @@
+import { planOf } from '../shipyard/fleet';
 import type { RecordingName } from './recordings';
 
 /** Una grabación en bucle dentro del motor: a qué velocidad se reproduce y cuánto se oye. */
@@ -18,7 +19,7 @@ export interface EngineVoice {
 
 const part = (loop: RecordingName, rate: number, volume: number): Part => ({ loop, rate, volume });
 
-/** Mismo orden que SHIPS en race/roster.ts. */
+/** Las naves de serie, en el orden de SHIPS (race/roster.ts). */
 export const ENGINE_VOICES: readonly EngineVoice[] = [
   // Alcotán: caza clásico, gruñido con garganta.
   { voice: part('antorcha', 1, 1), body: part('rugido', 1, 0.6), burn: part('barrido', 1.05, 1), ignite: 'turboCaza', igniteRate: 1 },
@@ -121,3 +122,42 @@ export const ENGINE_VOICES: readonly EngineVoice[] = [
   // Cuervo: grave y seco, casi sin aviso.
   { voice: part('trueno', 1.18, 1), body: part('rugido', 0.72, 0.65), burn: part('llama', 0.8, 1.15), ignite: 'turboPesado', igniteRate: 0.98 },
 ];
+
+/** Las del astillero suenan según el motor que se les ponga, en el orden de PARTS.engines (shipyard/catalogue.ts). */
+export const YARD_VOICES: readonly EngineVoice[] = [
+  // Uno grande: chorro lleno, sin adornos.
+  { voice: part('turbina', 0.9, 1.05), body: part('rugido', 0.94, 0.7), burn: part('rugido', 1.02, 1.1), ignite: 'turboReactor', igniteRate: 0.98 },
+  // Dos: antorchas a la par.
+  { voice: part('antorcha', 1.08, 1), body: part('llama', 0.98, 0.6), burn: part('barrido', 1.08, 1.05), ignite: 'turboCaza', igniteRate: 1.06 },
+  // Tres: dos agudos sobre uno hondo.
+  { voice: part('turbina', 1.24, 0.95), body: part('rugido', 0.88, 0.75), burn: part('llama', 1.08, 1.05), ignite: 'turboCaza', igniteRate: 0.94 },
+  // Cuatro: un coro de plasma.
+  { voice: part('plasma', 1.12, 1), body: part('turbina', 0.84, 0.6), burn: part('barrido', 1.18, 1.05), ignite: 'turboPlasma', igniteRate: 1.08 },
+  // La ranura: siseo ancho y parejo.
+  { voice: part('barrido', 1.22, 1), body: part('latido', 1.16, 0.6), burn: part('plasma', 0.8, 1.1), ignite: 'turboPlasma', igniteRate: 0.94 },
+  // Las barquillas: dos zumbidos hondos, uno a cada lado.
+  { voice: part('plasma', 0.88, 1.05), body: part('impulso', 1.14, 0.65), burn: part('barrido', 0.92, 1.05), ignite: 'turboPlasma', igniteRate: 0.84 },
+  // El cohete: trueno, y poco más.
+  { voice: part('trueno', 0.92, 1.1), body: part('rugido', 0.68, 0.85), burn: part('trueno', 1.12, 1.15), ignite: 'turboPesado', igniteRate: 0.88 },
+  // Uno encima de otro: el de arriba responde al de abajo.
+  { voice: part('antorcha', 0.94, 1), body: part('antorcha', 0.62, 0.7), burn: part('llama', 1.16, 1.05), ignite: 'turboReactor', igniteRate: 1.08 },
+  // Las turbinas: dos aviones de línea.
+  { voice: part('turbina', 0.74, 1.05), body: part('turbina', 1.12, 0.55), burn: part('rugido', 1.14, 1.05), ignite: 'turboReactor', igniteRate: 0.88 },
+  // La batería: cuatro pequeños que petardean.
+  { voice: part('llama', 1.06, 1), body: part('impulso', 1.3, 0.65), burn: part('llama', 1.38, 1.05), ignite: 'turboCaza', igniteRate: 1.16 },
+];
+/** Cuanto más grande es el motor, más grave: por medidas, de XS a XL. */
+const DEPTHS: readonly number[] = [1.16, 1.08, 1, 0.93, 0.86];
+const yardVoices = new Map<number, EngineVoice>();
+
+/** El motor de una nave, por su número (shipyard/fleet.ts). A la misma nave, siempre el mismo objeto. */
+export function voiceOf(ship: number): EngineVoice {
+  const plan = planOf(ship);
+  if (!plan) return ENGINE_VOICES[ship] ?? ENGINE_VOICES[0];
+  const { engines, engineSize } = plan, key = engines * DEPTHS.length + engineSize, known = yardVoices.get(key);
+  if (known) return known;
+  const { voice, body, burn, ignite, igniteRate } = YARD_VOICES[engines], depth = DEPTHS[engineSize], tuned = (each: Part): Part => ({ ...each, rate: each.rate * depth });
+  const own = { voice: tuned(voice), body: tuned(body), burn: tuned(burn), ignite, igniteRate: igniteRate * depth };
+  yardVoices.set(key, own);
+  return own;
+}

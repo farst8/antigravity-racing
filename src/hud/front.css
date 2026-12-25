@@ -27,15 +27,17 @@
 .modes.waiting { opacity: 0; }
 .modes .heading canvas { display: block; height: 14dvh; max-width: 90vw; object-fit: contain; }
 .modes .heading.drawn canvas { height: 11dvh; }
-.boards { display: flex; gap: 3.4vw; }
+.boards { display: flex; gap: 1.8vw; }
+.boards:not(:has(:nth-child(5))) { gap: 3.4vw; }
 .board { position: relative; padding: 0; border: 0; background: none; cursor: pointer; }
 .board:focus-visible { outline: none; }
-.board svg { display: block; height: 36dvh; width: auto; filter: brightness(0.34) saturate(0.75); transition: filter 0.12s; }
+/* Cinco en una fila tienen que caber también en las pantallas menos alargadas. */
+.board svg { display: block; height: min(36dvh, 22vw); width: auto; filter: brightness(0.34) saturate(0.75); transition: filter 0.12s; }
 .board.lit svg { filter: none; animation: raise 0.9s cubic-bezier(0.3, 0, 0.3, 1) infinite alternate; }
 .board .tube { opacity: 0.6; }
 .board.lit .tube { opacity: 1; animation: ignite 0.42s steps(1) 1; }
 /* Dibujo del jugador: la figura y, encima, la luz del neón. Los lienzos sobresalen del cartel lo que ocupa el resplandor. */
-.board.drawn { height: 37.5dvh; aspect-ratio: var(--shape); }
+.board.drawn { height: min(37.5dvh, 23vw); aspect-ratio: var(--shape); }
 .board canvas { position: absolute; left: var(--room-x); top: var(--room-y); width: calc(100% - 2 * var(--room-x)); height: calc(100% - 2 * var(--room-y)); pointer-events: none; }
 .board .figure { filter: brightness(0.4) saturate(0.8); transition: filter 0.12s; }
 .board .light { opacity: 0; mix-blend-mode: screen; }

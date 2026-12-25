@@ -149,7 +149,7 @@ describe('ajuste de la nave antes de correr', () => {
     const paints = { names: ['Factory', 'Night'], of: () => ({ hull: 0, hullLight: 0, accent: 0 }) } as unknown as Paints;
     const input = { all: hand } as unknown as InputManager;
     const hangar = new Hangar(document.body, silent as unknown as Showroom, settings, paints, new Hands(), {
-      chosen: () => done.push('chosen'), ready: () => done.push('ready'), leave: () => done.push('leave'), back: () => done.push('back'), help: quiet, changed: quiet, sound: quiet,
+      chosen: () => done.push('chosen'), ready: () => done.push('ready'), leave: () => done.push('leave'), back: () => done.push('back'), build: quiet, help: quiet, changed: quiet, sound: quiet,
     });
     return { hangar, done, press: (...actions) => { for (const action of actions) { hand.pressed = action; hangar.step(input); hand.pressed = ''; } } };
   }

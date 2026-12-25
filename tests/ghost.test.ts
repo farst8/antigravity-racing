@@ -7,6 +7,8 @@ import { computeStats } from '../src/physics/machine';
 import { DIFFICULTIES } from '../src/race/difficulty';
 import { Race } from '../src/race/race';
 import { SHIPS } from '../src/race/roster';
+import { MODELS } from '../src/shipyard/drafts';
+import { addShip, dropShip, isShip, shipAt } from '../src/shipyard/fleet';
 import { Autopilot } from '../src/track/autopilot';
 
 const LOOK = { ship: 2, livery: 1 };
@@ -101,6 +103,18 @@ describe('fantasma del contrarreloj', () => {
       ghosts.offer(slower);
       expect(ghosts.best).toBe(slower);
     }
+  });
+
+  it('con una nave propia guarda también su plano, y así se ve aunque la nave ya no esté', () => {
+    const { recorder } = run('metro', 400), ship = addShip(MODELS[1])!, ghost = recorder.finish(400, [], { ship, livery: 0 })!, saved = ghost.encode();
+    const there = (look: { readonly ship: number }): boolean => isShip(look.ship);
+    dropShip(ship);
+    // En la misma sesión, igual: el fantasma no lleva la nave de ahora, sino la que corrió.
+    expect(shipAt(ghost.look.ship).name).toBe(MODELS[1].name);
+    const back = Ghost.decode(saved, there)!;
+    expect([isShip(ship), back.look.ship >= 200, shipAt(back.look.ship).name]).toEqual([false, true, MODELS[1].name]);
+    expect(Ghost.decode(back.encode(), there)?.look).toEqual(back.look);
+    expect(Ghost.decode(saved.replace(/"code":"...."?/, '"code":"AAAA'), there)).toBeNull();
   });
 
   it('no graba una carrera que no ha visto entera', () => {

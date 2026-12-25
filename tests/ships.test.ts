@@ -8,9 +8,9 @@ describe('naves', () => {
     geometry.computeBoundingBox();
     const { min, max } = geometry.boundingBox!;
     for (const value of [...min.toArray(), ...max.toArray()]) expect(Number.isFinite(value)).toBe(true);
-    // Todas ocupan más o menos lo mismo que la caja con la que chocan.
-    expect(max.x - min.x).toBeGreaterThan(36);
-    expect(max.x - min.x).toBeLessThan(56);
+    // Todas ocupan más o menos lo mismo que la caja con la que chocan; el Zorro es la más estrecha y el Cuervo, la más ancha.
+    expect(max.x - min.x).toBeGreaterThan(30);
+    expect(max.x - min.x).toBeLessThan(59);
     expect(max.x + min.x).toBeCloseTo(0, 0);
     expect(max.z - min.z).toBeLessThan(105);
     expect(geometry.index!.count / 3).toBeLessThan(3700);

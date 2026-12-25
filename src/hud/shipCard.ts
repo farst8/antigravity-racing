@@ -2,7 +2,7 @@ import type { Pilot } from '../game/settings';
 import { clamp } from '../math/vec3';
 import type { Grade } from '../physics/machine';
 import { computeStats, sprint, topSpeed } from '../physics/machine';
-import { SHIPS } from '../race/roster';
+import { shipAt } from '../shipyard/fleet';
 
 const gradeLevel = (g: Grade): number => 1 - 'ABCDE'.indexOf(g) * 0.2;
 const WEIGHT_RANGE = [780, 2490] as const;
@@ -42,7 +42,7 @@ export class ShipCard {
   }
 
   show(pilot: Pilot): void {
-    const ship = SHIPS[pilot.ship], stats = computeStats(ship, pilot.engines[pilot.ship]), top = topSpeed(stats), launch = sprint(stats, LAUNCH_KMH);
+    const ship = shipAt(pilot.ship), stats = computeStats(ship, pilot.engines[pilot.ship]), top = topSpeed(stats), launch = sprint(stats, LAUNCH_KMH);
     this.name.textContent = ship.name;
     this.role.textContent = ship.role;
     this.about.textContent = ship.description;

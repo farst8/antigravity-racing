@@ -22,6 +22,8 @@ interface Pose {
   angle: number; height: number; lastHeight: number;
   /** Velocidades de giro y de subida, que siguen a la palanca. */
   spin: number; climb: number;
+  /** Hacia dónde se está girando sola, si se le ha pedido. */
+  aim: number | null;
   /** De 1 a 0 mientras entra. */
   entry: number;
   sway: number;
@@ -38,6 +40,9 @@ const HEIGHTS = [0.03, 1.1] as const;
 const SPAN = 74;
 /** Pose de presentación: de tres cuartos y con el morro hacia quien mira, como en los retratos de la rejilla. Con 0 mira de frente. */
 const FRONT = -0.62;
+/** De tres cuartos por detrás, para enseñar los motores. */
+const REAR = 2.45;
+const AIM_RATE = 0.1;
 /** Al entrar cae y acaba de girar hasta esa pose, sin dar la espalda en ningún momento. */
 const ENTRY = 1.25;
 const ENTRY_STEPS = 34;
@@ -51,6 +56,9 @@ const CLIMB = 0.022;
 const GRIP = 0.16;
 /** El suelo queda a esta distancia por debajo de la nave. */
 const FLOOR = 20;
+/** Los retratos: de tres cuartos, por delante y por detrás. */
+export const PORTRAIT_YAW = Math.PI - 0.62;
+export const REAR_YAW = 0.62;
 const THUMB = { width: 288, height: 180, fov: 17 } as const;
 const PILLARS = 26;
 const WHITE = new THREE.Color(1, 1, 1);
@@ -95,7 +103,7 @@ export class Showroom {
 
   /** @param looks tantas naves como vayan a verse a la vez, como mucho */
   constructor(looks: readonly ShipLook[], stats: readonly MachineStats[]) {
-    this.poses = looks.map(() => ({ angle: FRONT, height: HEIGHT, lastHeight: HEIGHT, spin: 0, climb: 0, entry: 0, sway: 0, push: { x: 0, y: 0 } }));
+    this.poses = looks.map(() => ({ angle: FRONT, height: HEIGHT, lastHeight: HEIGHT, spin: 0, climb: 0, aim: null, entry: 0, sway: 0, push: { x: 0, y: 0 } }));
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
     this.canvas = this.renderer.domElement;
     this.looks = [...looks];
@@ -196,7 +204,14 @@ void main() {
     this.effects.refresh(player);
     this.ships[player].stats = stats;
     if (!entrance) return;
-    Object.assign(this.poses[player], { angle: FRONT, height: HEIGHT, lastHeight: HEIGHT, spin: 0, climb: 0, entry: 1, sway: 0 });
+    Object.assign(this.poses[player], { angle: FRONT, height: HEIGHT, lastHeight: HEIGHT, spin: 0, climb: 0, aim: null, entry: 1, sway: 0 });
+  }
+
+  /** Le da la vuelta a una nave, sin prisa, para que se le vea el morro o la popa. */
+  face(player: number, rear: boolean): void {
+    const pose = this.poses[player], turn = Math.PI * 2, aim = rear ? REAR : FRONT;
+    // Por el lado más corto, esté como esté.
+    pose.aim = aim + turn * Math.round((pose.angle - aim) / turn);
   }
 
   /** Gira una nave a mano, como si se tirase del lado que se ve. Vale para un paso. @param x hacia la derecha @param y hacia abajo, de -1 a 1 */
@@ -205,6 +220,7 @@ void main() {
   /** Lo mismo arrastrándola con el ratón o con el dedo: gira lo que se mueva. @param dx píxeles hacia la derecha; @param dy hacia abajo */
   drag(player: number, dx: number, dy: number): void {
     const pose = this.poses[player];
+    pose.aim = null;
     pose.angle += dx * DRAG_TURN;
     pose.lastHeight = pose.height = clamp(pose.height + dy * DRAG_CLIMB, ...HEIGHTS);
   }
@@ -226,8 +242,9 @@ void main() {
       this.views[i].capture(ship);
       pose.spin += (push.x * TURN - pose.spin) * GRIP;
       pose.climb += (push.y * CLIMB - pose.climb) * GRIP;
+      if (push.x !== 0) pose.aim = null;
       push.x = push.y = 0;
-      pose.angle += pose.spin;
+      pose.angle += pose.spin + (pose.aim === null ? 0 : (pose.aim - pose.angle) * AIM_RATE);
       pose.lastHeight = pose.height;
       pose.height = clamp(pose.height + pose.climb, ...HEIGHTS);
       pose.entry = Math.max(0, pose.entry - 1 / ENTRY_STEPS);
@@ -277,8 +294,21 @@ void main() {
     renderer.setScissorTest(false);
   }
 
-  /** Retrato de una nave con su pintura de fábrica, sobre fondo transparente. */
-  portrait(ship: number, livery = 0): HTMLCanvasElement {
+  /** Hasta dónde llega el modelo del retrato, visto con la cámara puesta: 1 es justo el borde de la imagen. */
+  private spill(): number {
+    const { model, camera } = this, place = model.geometry.getAttribute('position'), point = new THREE.Vector3();
+    model.updateMatrixWorld();
+    camera.updateMatrixWorld();
+    let most = 0;
+    for (let i = 0; i < place.count; i++) {
+      point.fromBufferAttribute(place, i).applyMatrix4(model.matrixWorld).project(camera);
+      most = Math.max(most, Math.abs(point.x), Math.abs(point.y));
+    }
+    return most;
+  }
+
+  /** Retrato de una nave, sobre fondo transparente. @param yaw hacia dónde mira: lo normal es de tres cuartos y de frente; @param zoom cuánto se acerca */
+  portrait(ship: number, livery = 0, { yaw = PORTRAIT_YAW, zoom = 1 }: { readonly yaw?: number; readonly zoom?: number } = {}): HTMLCanvasElement {
     const { renderer, scene, camera, model, spots: [pos] } = this, { width, height, fov } = THUMB, picture = document.createElement('canvas'), look = { ship, livery };
     picture.width = width;
     picture.height = height;
@@ -288,14 +318,20 @@ void main() {
     [...this.views.map((view) => view.group), ...this.echoes].forEach((object) => { object.visible = false; });
     model.geometry = shipGeometry(look);
     model.position.set(pos.x, pos.y, pos.z);
-    model.rotation.y = Math.PI - 0.62;
+    model.rotation.y = yaw;
     model.visible = true;
     const { boundingSphere } = model.geometry, reach = boundingSphere ? clamp(boundingSphere.radius / 38, 0.8, 1.35) : 1;
     camera.aspect = width / height;
-    camera.fov = fov * reach;
+    camera.fov = (fov * reach) / zoom;
     camera.position.set(pos.x, pos.y + 105, pos.z + 212);
     camera.lookAt(pos.x, pos.y + 1, pos.z);
     camera.updateProjectionMatrix();
+    // De cerca, una nave alta o ancha se saldría del retrato: se aleja hasta que quepa entera.
+    const spill = zoom > 1 ? this.spill() / 0.97 : 0;
+    if (spill > 1) {
+      camera.fov = 2 * Math.atan(Math.tan((camera.fov * Math.PI) / 360) * spill) * (180 / Math.PI);
+      camera.updateProjectionMatrix();
+    }
     renderer.setScissorTest(false);
     renderer.setViewport(0, 0, width / ratio, height / ratio);
     renderer.render(scene, camera);

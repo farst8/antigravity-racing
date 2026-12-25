@@ -48,6 +48,7 @@ paréntesis el que tenían antes). Las marcas y los ajustes guardados son los de
 | Online Race | Contra alguien que está en otro ordenador, con 28 rivales y sin servidor: uno crea una sala y le pasa su código al otro |
 | Practice | Vueltas sin fin entre 29 rivales, con el boost abierto desde la salida. No guarda marcas |
 | Course Editor | Tus propias pistas: hacerlas, cambiarlas, probarlas y correr en ellas |
+| Ship Builder | Tus propias naves: montarlas por piezas, pintarlas y correr con ellas en cualquier modo |
 | Options | Volumen, cámara, reflejos, imagen, vibración, físicas, aspecto de las pistas originales y controles |
 
 **Death Race:** el marcador grande dice cuántos rivales quedan y debajo salen los cuatro que tienes más a mano, con los metros que faltan (en negativo si van
@@ -88,10 +89,13 @@ de los récords cuenta únicamente la mejor vuelta.
   Si no coincide, el juego lo dice.
 - **Si los códigos no funcionan** (hay redes que no dejan llegar a los repetidores públicos), *Invite with a text* da un texto de una línea para mandar; el otro lo pega en *Answer an
   invitation*, devuelve el que le sale, y al pegarlo quedan unidos. No hay prisa: la invitación aguanta un cuarto de hora.
-- **Si se encuentran pero no conectan**, es que una de las dos redes no admite conexiones directas (pasa con algunos móviles, empresas y operadoras, más o menos en una de cada cuatro
-  parejas). Se arregla con una red privada gratuita como Tailscale, instalada en los dos ordenadores: uno de los dos pone en *Private address* la dirección que le da Tailscale (cuatro
-  números que empiezan por 100) y es él quien invita con un texto; con un código no vale. Tiene que ser con Chrome o Brave en los dos lados. En Brave, además, *WebRTC IP handling
-  policy* (Ajustes, Privacidad) tiene que estar en *Default*.
+- **Si se encuentran pero no conectan**, es que una de las dos redes no admite que la llamen directamente (pasa con los datos del móvil, algunas empresas y las operadoras que
+  reparten una dirección entre muchos clientes). El juego dice en cada pantalla si es la tuya o la del otro. Hay tres arreglos:
+  - Probar con otra red en el lado que bloquea.
+  - Poner un **puente** (más abajo): entonces no hay que hacer nada más, el juego lo usa solo.
+  - Una red privada gratuita como Tailscale, instalada en los dos equipos: uno de los dos pone en *Private address* la dirección que le da Tailscale (cuatro números que
+    empiezan por 100) y es él quien invita con un texto; con un código no vale. Tiene que ser con Chrome o Brave en los dos lados. En Brave, además, *WebRTC IP handling policy*
+    (Ajustes, Privacidad) tiene que estar en *Default*.
 - **En la misma casa** suele bastar el código. Si no, vale lo mismo que con Tailscale, poniendo la dirección del ordenador en la red de casa (las que empiezan por 192.168).
 - **En carrera:** tu nave responde al momento, como siempre. La del otro se dibuja donde debería estar, y si resulta que ha hecho otra cosa se corrige en unas centésimas; cuanto más
   lejos estéis, más se nota (la sala dice a cuántos milisegundos). La pausa no para la carrera, solo enseña el menú. Si uno se va o se le corta la conexión, su nave la lleva el piloto automático y el
@@ -100,9 +104,31 @@ de los récords cuenta únicamente la mejor vuelta.
 - **Qué ve cada uno del otro:** su nombre (*Your name*), su nave y, si sabe buscarla, la dirección de internet de su casa, como en cualquier conexión directa. Para encontrarse, el juego pregunta tu
   dirección a un servicio público (de Google o de Cloudflare) y deja un mensaje cifrado con el código en unos repetidores públicos (Nostr). La carrera no pasa por ninguno de ellos. Para usar otro repetidor Nostr, los dos: `?repetidor=wss://…` en la dirección.
 
+**El puente (carpeta `bridge/`):** es un programa pequeño para Cloudflare Workers que pasa los mensajes de un jugador al otro cuando sus redes no se dejan llamar. Cabe en el plan
+gratuito: al llegar al límite del día (unas ocho horas de carrera) deja de atender hasta el siguiente, no cobra. No guarda nada ni sabe nada de la carrera, y si la conexión
+directa sale en siete segundos no se usa. Para instalarlo, con una cuenta de Cloudflare: `cd bridge && npm install && npx wrangler login && npx wrangler deploy`. La dirección que da, con
+`wss://` delante en vez de `https://`, va en `BRIDGE`, en `src/net/bridge.ts`; para probar otra sin tocar nada, `?puente=wss://…` en la dirección del juego. Si publicas el juego en
+otra página, ponla en `PAGES`, en `bridge/wrangler.jsonc`: el puente solo atiende a la que diga ahí y a las copias abiertas desde el disco.
+
 **Elegir nave:** están todas en una rejilla y, en grande y de cara a ti, la que señalas, con sus barras. La palanca derecha la gira para verla por todos lados
 (a dos, cada mando mueve la suya) y también desde más arriba. L y R (Q y E) le cambian el color sin salir de la rejilla. Con
 A se escoge y se pasa a elegir la pista o la copa.
+
+**Naves propias (Ship Builder):** hasta 24, hechas combinando piezas. Se entra desde el menú o desde la propia rejilla de elegir nave, en la casilla *New ship*; ahí mismo, Y (G en el
+teclado) cambia la que tengas señalada si es tuya. Se parte de uno de los ocho modelos, de una al azar (*Surprise me*) o del código de otra, y todo lo que se toca se ve puesto al momento y se
+guarda solo.
+- **Secciones** (L y R, o Q y E): *Hull* (10 cascos, con largo, ancho y alto), *Nose* (12 morros), *Cockpit* (8 cabinas), *Wings* (11 alas, o ninguna, con envergadura, sitio e inclinación), *Fins* (9
+  aletas, o ninguna), *Engines* (10 motores, cada uno con su sonido, más grave cuanto mayores son), *Extras* (10, de quita y pon), *Paint* (12 dibujos y 24 colores para el casco, el segundo color y los detalles, y 8
+  cristales), *Name* (nombre y dorsal, que salen pintados) y *Performance*.
+- **Puntos:** en *Performance* se reparten 13 entre cuerpo, turbo y agarre. De la E a la A, el cuerpo cuesta 0, 1, 2, 4 y 5, y el turbo y el agarre, 0, 1, 2, 6 y 8 cada uno. Con dos A, la
+  otra letra se queda en E, y turbo y agarre no pueden ser A a la vez. Son los costes y el tope del original para sus naves a medida, y ninguna de sus treinta naves se los salta.
+- **Peso:** sale del diseño. Cada pieza pesa lo suyo, más cuanto más grande, y la barra *Weight* enseña qué parte se lleva cada una. En *Performance* solo se puede ajustar un poco, con *Ballast*: de un 10 % menos a
+  un 20 % más. Va de 780 a 2.340 kg, como en el original. Las ligeras arrancan antes y giran mejor; las pesadas corren algo más y aguantan mejor los golpes.
+- **Probarla:** *Test drive* (Y, o G) sale a dar vueltas en solitario por Midnight Metro, con el boost abierto; desde la pausa se vuelve al banco. *Undo* (X, o U) deshace, y con la tecla Y se rehace.
+- **Compartirla:** cada nave cabe en un código de 24 letras y números. *Copy its code* lo copia con el nombre delante y *Enter a code* lo lee, aunque se pegue el mensaje entero. Un código que se salte los puntos no vale.
+- **En las carreras** son una más: en copas, contrarreloj, a pantalla partida y online, donde la otra persona la ve tal como es. Un fantasma guarda la nave con la que se hizo, aunque luego la cambies o la borres.
+- **Código:** `src/shipyard` (catálogo, planos, códigos y flota), `src/rendering/shipyard` (las piezas) y `src/hud/yardScreen.ts` con `src/hud/yard` (la pantalla). En `catalogue.ts` y `blueprint.ts` están los kilos y los
+  puntos. Las piezas nuevas se añaden al final de su lista: el orden va en los códigos.
 
 **Ajustar la nave:** antes de cada carrera, en todos los modos y con la pista ya elegida, como en el original. Se cambia el motor, de más aceleración a más
 velocidad punta (las barras dicen en el momento qué punta alcanza y cuánto tarda en llegar a 700 km/h), y el color, con la maqueta de la pista al lado para
@@ -314,8 +340,8 @@ y de la pausa. Se recuerdan de una vez para otra. La tecla M silencia todo.
 incluidas en el juego; sin ellas se usan los avisos propios. La tecla N activa o quita la música.
 El grito de la caída es sintetizado; para usar uno propio, guárdalo como `../Audio/Voice/Caida.mp3`.
 
-**Carteles del menú:** son los dibujos de `../Rotulos`: `GP Race.png`, `Time Attack.png`, `Death Race.png`, `VS Battle.png`, `Practice.png`,
-`Course Editor.png`, `Options.png` y `Select mode.png`. El juego separa las letras y las enciende como tubos de neón (`src/hud/boardArt.ts`, donde están las medidas de
+**Carteles del menú:** son los dibujos de `../Rotulos`: `GP Race.png`, `Time Attack.png`, `Death Race.png`, `VS Battle.png`, `Online Race.png`,
+`Practice.png`, `Course Editor.png`, `Ship Builder.png`, `Options.png` y `Select mode.png`. El juego separa las letras y las enciende como tubos de neón (`src/hud/boardArt.ts`, donde están las medidas de
 cada imagen: si cambias un dibujo por otro con el letrero en distinto sitio, hay que ajustarlas ahí). El que falte se dibuja por código.
 
 **Escudos de las copas:** `Titan Cup.png`, `Spade Cup.png`, `Jack Cup.png`, `Queen Cup.png`, `King Cup.png`, `Joker Cup.png`, `X Cup.png` y `Maker Cup.png`, también en `../Rotulos`,
@@ -367,6 +393,7 @@ se conserva hasta que empieza otra carrera.
 | `src/game` | De la portada a la carrera (`game`), una pista cargada y lo que se corre en ella (`session`), pistas (`courses`, `generatedCourses`, `ownCourses`, `originalCourses`), copas (`cups`), motor de cada nave en cada pista (`tunes`), quedar con alguien a distancia (`online`), modos, puesto de cada jugador (`seat`), alarma de energía, lo que se nota en el mando (`haptics`), marcas y ajustes |
 | `src/race` | Rivales con IA, dificultades, clasificación, choques, ataques y derribos |
 | `src/net` | Correr a distancia: conexión directa (`link`, `invite`), quedar con un código (`meeting`), la sala (`room`), la misma carrera en los dos equipos, que se rehace cuando una orden llega tarde (`netRace`, `memento`, `orders`), y su ida y vuelta (`wire`) |
+| `src/shipyard` | Naves propias, sin nada de pantalla: las piezas y lo que pesan (`catalogue`), el plano, su código y sus límites (`blueprint`), modelos y azar (`drafts`) y las que hay (`fleet`) |
 | `src/pack` | Los archivos del jugador que el juego no trae: dónde está cada uno, o la copia guardada en el navegador |
 | `web` | La página de entrada para publicarlo y lo que la prepara (`prepara.mjs`) |
 | `src/audio` | Mezcla de grabaciones (`grabaciones/`) y sonido generado por código; `engineVoices.ts` da a cada nave su motor; `localAudio.ts` lee la música y las voces del jugador |

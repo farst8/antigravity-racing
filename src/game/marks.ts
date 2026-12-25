@@ -1,7 +1,7 @@
 import type { Rules } from '../physics/rules';
 import { DIFFICULTIES } from '../race/difficulty';
-import { SHIPS } from '../race/roster';
 import { LIVERY_NAMES } from '../rendering/shipModel';
+import { isShip } from '../shipyard/fleet';
 import type { CourseSpec } from './courses';
 import { GhostStore, ghostKeyOf } from './ghost';
 import type { Mode } from './modes';
@@ -23,7 +23,7 @@ export class Marks {
     this.races = DIFFICULTIES.map((d) => new BestTime(`${raceKey}.${d.id}`));
     this.trial = new BestTime(`${raceKey}.contrarreloj`);
     this.hunt = new BestTime(`${raceKey}.caza`);
-    this.ghosts = new GhostStore(ghostKeyOf(raceKey), (look) => Boolean(SHIPS[look.ship] && LIVERY_NAMES[look.livery]));
+    this.ghosts = new GhostStore(ghostKeyOf(raceKey), (look) => isShip(look.ship) && LIVERY_NAMES[look.livery] !== undefined);
   }
 
   /** Marca de la carrera entera que toca batir. */

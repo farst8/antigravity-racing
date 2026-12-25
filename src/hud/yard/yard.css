@@ -1,0 +1,107 @@
+/* Astillero. A la izquierda, la nave y su ficha, como al elegirla (hangar.css); a la derecha, el banco: secciones, miniaturas y filas de opciones. */
+.yard .stand .stage { left: 1%; width: 50%; }
+.yard .stand .card { width: calc(52vw - 7.5em); }
+.yard .stand h1 { font-size: 5.2em; }
+.yard .panel { position: absolute; z-index: 1; right: 2.4em; top: 1.6em; bottom: 1.6em; width: min(54em, 48vw); display: flex; flex-direction: column; gap: 0.7em; }
+.yard .panel h2 { position: static; font-size: 2.4em; line-height: 1.1; color: #fff; }
+.yard .panel h2:empty { display: none; }
+.yard .panel .about { min-height: 1.3em; font-size: 1.25em; font-weight: 500; color: #dfe4f2; text-shadow: 0 0 0.6em #04050f; }
+.yard .panel::before { content: ''; position: absolute; z-index: -1; inset: -3em -3em -3em -5em; background: linear-gradient(90deg, transparent, #04050fd0 5em); }
+.yard button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+.yard button:focus-visible { outline: none; }
+
+/* Secciones. */
+.yard .tabs { flex: none; display: flex; gap: 0.15em; }
+.yard:not([data-page="bench"]) :is(.tabs, .measure, .tools button:first-child, .hint span) { display: none; }
+.yard .tabs button { flex: 1 0 auto; padding: 0.55em 0.5em; background: #10142acc; color: #aab3ce; font-size: 1.05em; }
+.yard .tabs button:hover { color: #fff; }
+.yard .tabs button.lit { background: #ffc61a; color: #12151f; }
+
+.picks { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 0.35em; touch-action: pan-y; }
+.pick { flex: none; box-sizing: border-box; }
+.pick .label { color: #c6cde0; font-size: 1.15em; }
+.pick .label small { display: block; font-size: 0.8em; line-height: 1.2; font-weight: 500; color: #aab3ce; }
+.pick .label small:empty { display: none; }
+.pick button { position: relative; }
+
+/* Miniaturas: la nave, con cada opción puesta. */
+.pick.grid { margin-bottom: 0.4em; }
+.pick.grid .choices { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4em; }
+.pick.grid .choice { aspect-ratio: 1.68; padding: 0; overflow: hidden; background: radial-gradient(ellipse 80% 60% at 50% 74%, #2b3a6e66, transparent), #10142acc; color: #c6cde0; }
+.pick.grid canvas { display: block; width: 100%; height: 100%; opacity: 0.86; }
+.pick.grid .sign { position: absolute; inset: 0 0 0.5em; display: grid; place-content: center; font: 300 3.6em/1 system-ui, sans-serif; color: #ffc61a; }
+.pick.grid .choice span { position: absolute; left: 0.5em; bottom: 0.25em; font-size: 0.98em; text-shadow: 0 0 0.4em #04050f, 0 1px 2px #04050f; }
+.pick.grid .choice::before { content: ''; position: absolute; inset: 0; background: linear-gradient(#04050f99, transparent 30%, transparent 62%, #04050fb0); }
+.pick.grid .choice small { position: absolute; right: 0.55em; top: 0.35em; font-size: 0.85em; font-weight: 500; color: #aab3ce; text-shadow: 0 0 0.4em #04050f; }
+.pick.grid .choice.chosen { background: radial-gradient(ellipse 90% 70% at 50% 74%, #5a74d8a0, transparent), #1d2647; color: #fff; }
+.pick.grid .choice.chosen canvas { opacity: 1; }
+.pick.grid .choice::after { content: ''; position: absolute; inset: 0; pointer-events: none; }
+.pick.grid .choice:hover::after { box-shadow: inset 0 0 0 0.12em #6d779b; }
+.pick.grid .choice.chosen::after { box-shadow: inset 0 0 0 0.16em #ffc61a99; }
+.pick.grid .choice.pointed::after { box-shadow: inset 0 0 0 0.24em #ffc61a; }
+/* Los extras se ponen y se quitan: lo señalado y lo puesto son cosas distintas. */
+.yard[data-toggles] .choice.chosen span::before { content: '✓ '; color: #5dff9b; }
+.yard[data-toggles] .choice.chosen::after { box-shadow: inset 0 0 0 0.16em #5dff9b; }
+.yard[data-toggles] .choice.pointed::after { box-shadow: inset 0 0 0 0.24em #ffc61a; }
+
+/* Filas con todas las opciones a la vista. */
+.pick.strip { display: grid; grid-template-columns: 11.5em 1fr; align-items: center; min-height: 3em; padding: 0.3em 0.5em 0.3em 0.9em; background: #0b0f1ee0; }
+.pick.strip.focused { background: #1d2647; }
+/* En las características la nota explica qué se compra: necesita más sitio. */
+.yard[data-tab="Performance"] .pick.strip { grid-template-columns: 19em 1fr; min-height: 4em; }
+.pick.strip.focused .label { color: #fff; }
+.pick.strip .choices { display: flex; gap: 0.2em; }
+.pick.strip .choice { flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; min-height: 2.3em; padding: 0 0.2em; background: #1a2140; color: #c6cde0; }
+.pick.strip .choice:hover { color: #fff; }
+.pick.strip .choice small { display: block; font-size: 0.78em; line-height: 1.1; font-weight: 500; opacity: 0.85; }
+.pick.strip .choice small:empty { display: none; }
+.pick.strip .choice.chosen { background: #c6cde0; color: #12151f; }
+.pick.strip.focused .choice.chosen { background: #ffc61a; }
+.pick.strip .choice.barred { background: repeating-linear-gradient(-45deg, #151a30 0 0.35em, #0d1122 0.35em 0.7em); color: #6d779b; }
+.pick.strip .swatch { flex: 1 1 0; min-width: 0; height: 2.1em; padding: 0; }
+.pick.strip .swatch.chosen { z-index: 1; box-shadow: 0 0 0 0.12em #0b0f1e, 0 0 0 0.34em #fff; }
+.pick.strip.focused .swatch.chosen { box-shadow: 0 0 0 0.12em #0b0f1e, 0 0 0 0.38em #ffc61a; }
+
+.pick.action { display: flex; align-items: center; justify-content: space-between; gap: 1em; width: 100%; min-height: 3em; padding: 0.4em 0.9em; background: #0b0f1ee0; text-align: left; }
+.pick.action .label { font-size: 1.3em; color: #fff; }
+.pick.action .value { font-size: 1.5em; }
+.pick.action.focused { background: #ffc61a; color: #12151f; }
+.pick.action.focused :is(.label, small) { color: #12151f; }
+
+/* Lo que pesa cada parte, y los puntos gastados. */
+.yard footer { margin-top: auto; display: grid; gap: 0.55em; padding: 0.9em 1em; background: #0b0f1ee0; }
+.yard footer .said { min-height: 1.3em; margin: 0; font-size: 1.15em; color: #ffd98a; }
+.yard footer .said:empty { display: none; }
+.yard .measure { display: grid; grid-template-columns: 4.4em 1fr 5.4em 9.6em; align-items: center; gap: 0.8em; font-size: 1.1em; }
+.yard .measure span { color: #c6cde0; }
+.yard .measure b { font-size: 1.15em; white-space: nowrap; }
+.yard .measure small { font-size: 0.95em; font-weight: 500; color: #ffc61a; white-space: nowrap; }
+.yard .loads { display: flex; gap: 1px; width: calc(var(--full) / 2340 * 100%); height: 0.9em; transition: width 0.16s; }
+.yard .loads i { flex: 0 1 0; min-width: 0; background: #54639a; }
+.yard .loads i:nth-child(odd) { background: #6d7fbd; }
+.yard .loads i.core { background: #39436b; }
+.yard .loads i.lit { background: #ffc61a; }
+.yard .pips { display: flex; gap: 0.25em; }
+.yard .pips i { flex: 1; height: 0.9em; background: #2a3357; }
+.yard .pips i.on { background: #ffc61a; }
+.yard .tools { display: flex; gap: 0.5em; margin-top: 0.2em; }
+.yard .tools button { flex: 1; padding: 0.6em 0.5em; background: #1a2140; font-size: 1.15em; }
+.yard .tools button:hover { background: #2a3562; }
+.yard .tools button:disabled { opacity: 0.4; cursor: default; }
+.yard .tools kbd { margin: 0 0.5em 0 0; }
+.hangar kbd.x { background: #2463c4; }
+.hangar kbd.y { background: #c98a12; }
+.yard:not([data-page="bench"], [data-page="ship"]) .tools button:nth-child(2) { display: none; }
+.touch .yard .tools kbd { display: none; }
+
+/* El código, en grupos de cuatro letras. */
+.yard .code { display: none; }
+.yard[data-page="code"] .code { display: grid; grid-template-columns: repeat(12, 1fr); gap: 0.18em; margin: 0.4em 0; font-size: 2.6em; --neon: #ffc61a; }
+.yard[data-page="code"] .code b { width: auto; }
+.yard .code b:nth-child(4n):not(:nth-child(12n)) { margin-right: 0.22em; }
+
+/* En la rejilla de elegir nave: hacer una nueva, y cambiar una propia. */
+.cell.fresh { display: grid; place-items: center; background: #10142acc; box-shadow: inset 0 0 0 0.12em #3a4672; }
+.cell.fresh i { font: 300 2.6em/1 system-ui, sans-serif; color: #ffc61a; transform: translateY(-0.16em); }
+.hangar[data-players="2"] .cell.fresh { display: none; }
+.stand .modify { position: absolute; left: 3em; top: 15.2em; padding: 0.5em 0.9em; border: 0; background: #ffc61a; color: #12151f; font: inherit; font-size: 1.2em; font-weight: 700; cursor: pointer; }

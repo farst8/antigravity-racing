@@ -6,12 +6,14 @@ import { clamp } from '../math/vec3';
 import { computeStats } from '../physics/machine';
 import { SHIPS } from '../race/roster';
 import type { Showroom, Slot } from '../rendering/showroom';
+import { designOfShip, isKept, ownShips, shipAt } from '../shipyard/fleet';
 import { drawModel, fitCanvas, lengthOf, modelOf } from './courseArt';
 import type { Fact } from './courseFacts';
 import './hangar.css';
 import { Menu } from './menu';
 import type { Paints } from './shipCard';
 import { ShipCard, hex } from './shipCard';
+import { dragToSpin } from './spin';
 import { byTouch, isSmall, pointAt, reveal } from './touchMode';
 
 export interface HangarActions {
@@ -23,6 +25,8 @@ export interface HangarActions {
   readonly leave: () => void;
   /** De prepararla, a la pantalla de la que se venga. */
   readonly back: () => void;
+  /** Al astillero, a hacer una nave o a cambiar una propia. */
+  readonly build: (ship: number | null) => void;
   readonly help: () => void;
   /** Un jugador ha cambiado algo; `ship` dice si es otra nave. */
   readonly changed: (player: number, ship: boolean) => void;
@@ -53,11 +57,10 @@ interface Stand {
   step: Step;
 }
 
-/** Columnas de la rejilla, para uno y para dos jugadores, según las naves que haya. */
-const COLUMNS = { few: [5, 11], many: [6, 13] } as const;
+/** Columnas de la rejilla, para uno y para dos jugadores, y hasta cuántas casillas valen: si no caben, se estrechan. */
+const COLUMNS = [[[30, 5], [60, 6], [Infinity, 7]], [[30, 11], [52, 13], [60, 15], [Infinity, 17]]] as const;
 /** En un teléfono, para uno: menos y mayores, que se tocan con el dedo, y la rejilla se desplaza. */
 const SMALL_COLUMNS = 4;
-const MANY = 30;
 /** Alto de una nave respecto al lado menor de su hueco. */
 const FILL = 1.08;
 
@@ -65,6 +68,8 @@ const FILL = 1.08;
 const TURN_RATE = 0.22;
 const SWEEP = 0.7;
 
+/** Lo mismo, con una nave propia señalada. */
+const EDITABLE = '<kbd class="y gap">Y</kbd> Change it';
 const HINTS: Record<Step, string> = {
   grid: '<kbd>A</kbd> Choose <kbd class="b">B</kbd> Menu <kbd class="key">LB</kbd><kbd class="key">RB</kbd> Colour <kbd class="key gap">RS</kbd> Rotate <kbd class="key gap">Start</kbd> Controls',
   tune: '<kbd>A</kbd> Ready <kbd class="b">B</kbd> Back <kbd class="key">LB</kbd><kbd class="key">RB</kbd> Colour <kbd class="key gap">RS</kbd> Rotate',
@@ -79,7 +84,15 @@ const HINTS: Record<Step, string> = {
 export class Hangar {
   private readonly root = document.createElement('div');
   private readonly rack = document.createElement('div');
-  private readonly cells: readonly HTMLElement[];
+  /** Las casillas: una por nave, por su número, y la de hacer una nueva. */
+  private readonly cells = new Map<number, HTMLButtonElement>();
+  private readonly fresh = document.createElement('button');
+  /** Las naves de la rejilla, por orden: las de serie y, detrás, las propias. */
+  private fleet: readonly number[] = SHIPS.map((_, i) => i);
+  /** Cambiar la nave propia que se ha señalado. */
+  private readonly modify = document.createElement('button');
+  /** Se señala la casilla de hacer una nueva. */
+  private building = false;
   private readonly stands: readonly Stand[];
   private readonly heading = document.createElement('h2');
   /** La pista para la que se prepara la nave: su maqueta, su nombre y sus datos. */
@@ -91,25 +104,22 @@ export class Hangar {
   private venue: Venue | null = null;
   private since = 0;
   private players = 1;
-  /** Naves de la rejilla que aún no tienen su retrato. */
-  private readonly undrawn = SHIPS.map((_, i) => i);
+  /** Con qué aspecto está dibujado el retrato de cada nave: el de una propia cambia. */
+  private readonly drawn = new Map<number, string>();
 
   constructor(container: HTMLElement, private readonly showroom: Showroom, settings: Settings, private readonly paints: Paints, private readonly hands: Hands, private readonly actions: HangarActions) {
     this.root.className = 'hangar';
     this.root.hidden = true;
     this.rack.className = 'rack';
-    this.cells = SHIPS.map(({ name }, ship) => {
-      const cell = document.createElement('button');
-      cell.className = 'cell';
-      cell.tabIndex = -1;
-      cell.style.setProperty('--tint', hex(paints.of({ ship, livery: 0 }).accent));
-      cell.append(Object.assign(document.createElement('span'), { textContent: name }));
-      // El ratón solo elige cuando juega uno: a dos no se sabría de quién es.
-      const choosing = (): boolean => this.players === 1 && this.stands[0].step === 'grid';
-      pointAt(cell, { pointed: () => this.stands[0].pilot.ship === ship, point: () => { if (choosing()) this.pick(0, ship); }, choose: () => { if (choosing()) this.advance(0); } });
-      this.rack.append(cell);
-      return cell;
-    });
+    this.modify.className = 'modify';
+    this.modify.textContent = 'Change this ship';
+    this.modify.tabIndex = -1;
+    this.modify.addEventListener('click', () => { if (this.choosing) this.build(this.stands[0].pilot.ship); });
+    this.fresh.className = 'cell fresh';
+    this.fresh.tabIndex = -1;
+    this.fresh.append(Object.assign(document.createElement('i'), { textContent: '+' }), Object.assign(document.createElement('span'), { textContent: 'New ship' }));
+    pointAt(this.fresh, { pointed: () => this.building, point: () => { if (this.choosing) this.aim(true); }, choose: () => { if (this.choosing) this.build(null); } });
+    this.stock();
     this.stands = settings.pilots.map((pilot, i) => this.stand(pilot, i));
     this.place.className = 'venue';
     this.place.append(this.model, this.name, this.facts);
@@ -140,25 +150,40 @@ export class Hangar {
       { label: 'Ready', accept: () => this.advance(i), hidden: () => this.players === 1 },
     ], actions.sound, () => this.advance(i));
     bench.append(tune.element);
-    this.spin(stage, i);
+    dragToSpin(stage, this.showroom, i);
     root.append(stage, who, card.element, bench, hint, call);
+    if (i === 0) root.append(this.modify);
     return { pilot, root, card, tune, call, hint, stage, step: 'grid' };
   }
 
-  /** La nave que se enseña en grande también se gira arrastrándola. */
-  private spin(stage: HTMLElement, player: number): void {
-    let x = 0, y = 0;
-    stage.addEventListener('pointerdown', (event) => {
-      stage.setPointerCapture(event.pointerId);
-      x = event.clientX;
-      y = event.clientY;
-    });
-    stage.addEventListener('pointermove', (event) => {
-      if (!stage.hasPointerCapture(event.pointerId)) return;
-      this.showroom.drag(player, event.clientX - x, event.clientY - y);
-      x = event.clientX;
-      y = event.clientY;
-    });
+  /** El ratón solo elige cuando juega uno: a dos no se sabría de quién es. */
+  private get choosing(): boolean { return this.players === 1 && this.purpose === 'choose' && this.stands[0].step === 'grid'; }
+
+  /** Pone en la rejilla las naves que haya ahora: las propias van y vienen. */
+  private stock(): void {
+    this.fleet = [...SHIPS.keys(), ...ownShips()];
+    for (const [ship, cell] of this.cells) {
+      if (this.fleet.includes(ship)) continue;
+      cell.remove();
+      this.cells.delete(ship);
+      this.drawn.delete(ship);
+    }
+    for (const ship of this.fleet) {
+      const cell = this.cells.get(ship) ?? this.cellOf(ship);
+      cell.style.setProperty('--tint', hex(this.paints.of({ ship, livery: 0 }).accent));
+      (cell.lastElementChild as HTMLElement).textContent = shipAt(ship).name;
+    }
+    this.rack.replaceChildren(...[...this.cells].sort(([a], [b]) => a - b).map(([, cell]) => cell), this.fresh);
+  }
+
+  private cellOf(ship: number): HTMLButtonElement {
+    const cell = document.createElement('button');
+    cell.className = ship < SHIPS.length ? 'cell' : 'cell own';
+    cell.tabIndex = -1;
+    cell.append(document.createElement('span'));
+    pointAt(cell, { pointed: () => !this.building && this.stands[0].pilot.ship === ship, point: () => { if (this.choosing) this.pick(0, ship); }, choose: () => { if (this.choosing) this.advance(0); } });
+    this.cells.set(ship, cell);
+    return cell;
   }
 
   /** Pantalla de elegir nave. @param players cuántos eligen */
@@ -185,6 +210,8 @@ export class Hangar {
   private open(purpose: Purpose, players: number): void {
     this.purpose = purpose;
     this.players = players;
+    this.building = false;
+    this.stock();
     // El lienzo de las naves lo comparte con el podio.
     this.root.prepend(this.showroom.canvas);
     this.root.hidden = false;
@@ -204,9 +231,18 @@ export class Hangar {
 
   close(): void { this.root.hidden = true; }
 
+  /** Lo que hace el botón de seguir, en una pantalla táctil. */
+  get verbNow(): string { return this.players > 1 || this.purpose === 'setup' ? '' : this.building ? 'Build' : 'Choose'; }
+
   /** Paso con el que empieza cada jugador en la pantalla que está puesta. */
   private get first(): Step { return this.purpose === 'choose' ? 'grid' : 'tune'; }
-  private get columns(): number { return this.players === 1 && isSmall() ? SMALL_COLUMNS : (SHIPS.length > MANY ? COLUMNS.many : COLUMNS.few)[this.players - 1]; }
+  /** Casillas que se recorren: a dos no se hacen naves, que haría falta la pantalla entera. */
+  private get count(): number { return this.fleet.length + (this.players === 1 ? 1 : 0); }
+  private get columns(): number {
+    if (this.players === 1 && isSmall()) return SMALL_COLUMNS;
+    const { count } = this, steps = COLUMNS[this.players - 1];
+    return (steps.find(([most]) => count <= most) ?? steps[steps.length - 1])[1];
+  }
   private get playing(): readonly Stand[] { return this.stands.slice(0, this.players); }
 
   /** Un paso: cada uno mueve lo suyo, y a dos, quien aún no tiene sitio lo coge pulsando un botón. */
@@ -261,22 +297,49 @@ export class Hangar {
       tune.handle(buttons);
       return;
     }
-    const { columns } = this, rows = Math.ceil(SHIPS.length / columns), row = Math.floor(pilot.ship / columns), column = pilot.ship % columns;
+    const { columns, count, fleet } = this, at = this.building ? fleet.length : Math.max(0, fleet.indexOf(pilot.ship)), rows = Math.ceil(count / columns), row = Math.floor(at / columns), column = at % columns;
     const across = Number(buttons.wasPressed('menuRight')) - Number(buttons.wasPressed('menuLeft'));
     const down = Number(buttons.wasPressed('menuDown')) - Number(buttons.wasPressed('menuUp'));
-    if (across !== 0) this.pick(player, (pilot.ship + across + SHIPS.length) % SHIPS.length);
-    else if (down !== 0) this.pick(player, Math.min(SHIPS.length - 1, ((row + down + rows) % rows) * columns + column));
-    if (buttons.wasPressed('accept')) this.advance(player);
+    const next = across !== 0 ? (at + across + count) % count : down !== 0 ? Math.min(count - 1, ((row + down + rows) % rows) * columns + column) : at;
+    if (next === fleet.length) this.aim(true);
+    else if (next !== at) this.pick(player, fleet[next]);
+    if (this.players === 1 && buttons.wasPressed('tryOut') && !this.building && designOfShip(pilot.ship)) this.build(pilot.ship);
+    else if (buttons.wasPressed('accept')) {
+      if (this.building) this.build(null);
+      else this.advance(player);
+    }
   }
 
   private pick(player: number, ship: number): void {
-    const { pilot } = this.stands[player];
-    if (ship === pilot.ship) return;
+    const { pilot } = this.stands[player], returning = this.building;
+    this.aim(false);
+    if (ship === pilot.ship) {
+      if (returning) this.actions.sound('move');
+      return;
+    }
     pilot.ship = ship;
     pilot.livery = 0; // Cada nave se estrena con su pintura de fábrica.
     this.actions.sound('move');
     this.refresh(player, true);
-    reveal(this.cells[ship]);
+    this.expose(this.cells.get(ship));
+  }
+
+  private expose(cell: HTMLElement | undefined): void { if (cell) reveal(cell); }
+
+  /** Señala la casilla de hacer una nave, o deja de señalarla. */
+  private aim(building: boolean): void {
+    if (building === this.building) return;
+    this.building = building;
+    if (building) {
+      this.actions.sound('move');
+      this.expose(this.fresh);
+    }
+    this.point();
+  }
+
+  private build(ship: number | null): void {
+    this.actions.sound('accept');
+    this.actions.build(ship);
   }
 
   private repaint(player: number, direction: number): void {
@@ -314,7 +377,7 @@ export class Hangar {
   /** Lleva a la pantalla lo elegido por un jugador. @param ship es otra nave */
   private refresh(player: number, ship: boolean): void {
     const { pilot, card, tune } = this.stands[player];
-    this.showroom.show(player, { ship: pilot.ship, livery: pilot.livery }, computeStats(SHIPS[pilot.ship], pilot.engines[pilot.ship]), ship);
+    this.showroom.show(player, { ship: pilot.ship, livery: pilot.livery }, computeStats(shipAt(pilot.ship), pilot.engines[pilot.ship]), ship);
     card.show(pilot);
     tune.refresh();
     if (ship) this.point();
@@ -323,9 +386,13 @@ export class Hangar {
 
   /** Marca en la rejilla la nave de cada jugador que está eligiendo. */
   private point(): void {
-    this.cells.forEach((cell, ship) => this.stands.forEach(({ pilot }, i) => {
-      cell.classList.toggle(`p${i + 1}`, i < this.players && pilot.ship === ship && (this.players === 1 || this.hands.of(i) !== null));
-    }));
+    for (const [ship, cell] of this.cells) this.stands.forEach(({ pilot }, i) => {
+      cell.classList.toggle(`p${i + 1}`, i < this.players && !this.building && pilot.ship === ship && (this.players === 1 || this.hands.of(i) !== null));
+    });
+    this.fresh.classList.toggle('p1', this.building);
+    const [{ pilot, step, hint }] = this.stands, own = this.choosing && !this.building && designOfShip(pilot.ship) !== null;
+    this.modify.hidden = !own;
+    if (step === 'grid') hint.innerHTML = HINTS.grid + (own ? EDITABLE : '');
   }
 
   /** Quién tiene ya su sitio, y la llamada a quien no. @param unknown mandos enchufados que el navegador no entiende */
@@ -345,10 +412,15 @@ export class Hangar {
 
   /** Dibuja un retrato que falte. Van de uno en uno para no notarse, también mientras se ve la portada. @returns falso si no quedaba ninguno */
   drawPortrait(): boolean {
-    const ship = this.undrawn.shift();
-    if (ship === undefined) return false;
-    this.cells[ship].prepend(this.showroom.portrait(ship));
-    return true;
+    for (const ship of this.fleet) {
+      const own = designOfShip(ship), look = own ? `${own.code} ${own.name}` : 'stock', cell = this.cells.get(ship);
+      if (!cell || !isKept(ship) || this.drawn.get(ship) === look) continue;
+      cell.querySelector('canvas')?.remove();
+      cell.prepend(this.showroom.portrait(ship));
+      this.drawn.set(ship, look);
+      return true;
+    }
+    return false;
   }
 
   /** Coloca la nave de cada jugador en el hueco que le deja la página. */

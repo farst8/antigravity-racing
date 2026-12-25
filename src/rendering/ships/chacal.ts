@@ -1,51 +1,96 @@
 import type * as THREE from 'three';
 import type { Paint } from '../palette';
 import { PALETTE } from '../palette';
-import { slats } from './decals';
+import { fang } from './decals';
+import { body, cell, glazing } from './forms';
 import type { Panel } from './parts';
-import { darkNozzle, frame, patch, seam, shade, skin } from './parts';
-import type { ShipDesign } from './shipBuilder';
+import { drumNozzle, mark, onPanel, patch, seam, shade } from './parts';
+import type { Nozzle, ShipDesign } from './shipBuilder';
 import { ShipBuilder, v } from './shipBuilder';
-import { CANID_NOZZLES, CANID_PAINT, canid, powder } from './zorro';
+import { CANID_PAINT } from './zorro';
 
-const PAINT: Paint = { ...CANID_PAINT, hull: 0x86080f };
+const NOZZLES: readonly Nozzle[] = [
+  { x: -18, y: 1.8, z: 41.6, radius: 3.2 },
+  { x: 18, y: 1.8, z: 41.6, radius: 3.2 },
+  { x: 0, y: 1, z: 42.6, radius: 3.4 },
+  { x: 0, y: 11.2, z: 42, radius: 3.4 },
+];
 
-/** Chacal: hermano del Zorro, sin alas. En su lugar, dos cajones de empuje que salen de las caderas hacia arriba y hacia fuera. */
+/** Los colores del Zorro, un punto más oscuros. */
+const PAINT: Paint = { ...CANID_PAINT, hull: 0x90101f };
+
+/**
+ * Chacal: hermano del Zorro, más bajo. El morro largo se ensancha hasta dos vainas exteriores con su propio reactor, y en el
+ * centro queda la torre, con otros dos reactores uno encima de otro.
+ */
 function build(livery: Paint): THREE.BufferGeometry {
   const b = new ShipBuilder(), { hull, hullDeep, hullLight, accent } = livery;
-  const { hullDark, dark } = PALETTE;
-  const lit = shade(hull, 1.3), rose = powder(livery), low = shade(hullDeep, 0.6), wear = shade(hullLight, 0.86);
-  canid(b, livery, '82', 'slot');
+  const { metal, metalDark, dark, hullDark } = PALETTE;
+  const lit = shade(hull, 1.2), low = shade(hullDeep, 0.72), sea = shade(accent, 0.72);
 
-  // Cadera: cuña baja con el faldón de color.
-  const hip = [[v(10, 7.4, -4), v(11.6, 2, -5), v(11, -3, -5)], [v(11, 10.4, 12), v(20.6, 2.6, 12), v(19.4, -2.8, 12)], [v(11.6, 9.4, 30), v(20, 3, 28), v(18.6, -2, 28)]];
-  skin(b, hip, (i, k) => (k ? (i ? shade(accent, 0.78) : accent) : i ? hull : rose));
-  b.both(hip[0][2], hip[1][2], hip[2][2], v(11, -2.6, 28), low);
-  b.both(hip[2][0], hip[2][1], hip[2][2], v(11, -2.6, 28), hullDark);
-  frame(b, hip.map((r) => r[1]), 0.4, wear);
-
-  // Cajón: boca al frente, tapa brillante y costado con cinco ranuras.
-  const at = (z: number, x: number, y: number, w: number, h: number): Panel => [v(x - w, y + h * 0.7, z), v(x + w * 0.7, y + h, z), v(x + w, y - h * 0.8, z), v(x - w * 0.7, y - h, z)];
-  const crate = [at(6, 16.6, 8, 3.4, 3), at(14, 18.8, 10.4, 5, 4.2), at(40, 21.4, 13.6, 5, 4.2), at(43, 21.6, 13.8, 4, 3.2)];
-  for (let i = 0; i < 3; i++) for (let k = 0; k < 4; k++) {
-    b.both(crate[i][k], crate[i + 1][k], crate[i + 1][(k + 1) % 4], crate[i][(k + 1) % 4], [i ? lit : rose, i ? hull : rose, low, hullDeep][k]);
+  const nose = body(b, [
+    [-49.9, [0, 2.9], [3.2, 2.9], [4.7, 1.2, 1], [6.1, -0.4, 2], [6, -0.8, 2], [0, -0.8, 2]],
+    [-32, [0, 4.9], [3.6, 4.8], [6.4, 2.6], [8.7, 0.3], [8.4, -1.5], [0, -1.6]],
+    [-15, [0, 7.2], [3.8, 7.1], [7.6, 4.6], [11.1, 1.6], [10.7, -2.3], [0, -2.4]],
+    [2.8, [0, 9.5], [3.9, 9.5], [8.4, 6], [12.6, 2.5], [12.2, -3.4], [0, -3.5]],
+    [8.5, [0, 9.6], [5.5, 9.4], [8.8, 6.2], [13.2, 2.9], [13, -4], [0, -4]],
+    [20.4, [0, 9.6], [7.8, 9], [9.6, 6.6], [12.9, 3], [13, -4], [0, -4]],
+  ], (i, k) => (k === 4 ? hullDark : k === 3 ? hullDeep : k === 0 ? (i % 2 ? lit : hull) : k === 1 ? (i % 2 ? hull : lit) : i % 2 ? shade(hull, 0.86) : hull), 0x16171b);
+  for (let i = 0; i < 4; i++) {
+    patch(b, cell(nose, i, 3), [i ? 0 : 0.4, 0.04, 1, 0.24], accent, 0.14);
+    patch(b, cell(nose, i, 3), [0, 0.52, 1, 1], sea, 0.14);
   }
-  b.both(...crate[0], dark);
-  b.both(...crate[3], dark);
-  slats(b, crate[0], [0.08, 0.1, 0.92, 0.9], 5, true, 0x44484e);
-  const lid: Panel = [crate[1][0], crate[2][0], crate[2][1], crate[1][1]], wall: Panel = [crate[1][1], crate[2][1], crate[2][2], crate[1][2]];
-  seam(b, lid, [0.08, 0.14, 0.92, 0.84], 0.3, hullDeep);
-  for (let i = 0; i < 5; i++) patch(b, wall, [0.2 + i * 0.12, 0.42, 0.29 + i * 0.12, 0.62], dark, 0.2);
-  frame(b, [crate[0][1], crate[1][1], crate[2][1], crate[3][1]], 0.4, wear);
-  frame(b, [crate[0][0], crate[1][0], crate[2][0]], 0.34, wear);
-  frame(b, [crate[2][0], crate[2][1], crate[2][2]], 0.34, wear);
-  // Refuerzo entre el cajón y la torre.
-  b.both(v(8.6, 13, 20), v(14.6, 13, 18), v(16.6, 15.6, 36), v(9.6, 15.4, 36), hull);
-  b.both(v(9.6, 15.4, 36), v(16.6, 15.6, 36), v(17, 10, 36), v(10.8, 9, 36), hullDark);
-  b.lamp(21.6, 13.8, 43.2, 4, 2, 0.5, 0xff3a2a);
+  for (let i = 0; i < 3; i++) b.boxes(0, 2 - i * 1, -49.6 + i * 0.6, 8 + i, 0.4, 0.5, i % 2 ? hullDeep : metalDark);
+  const arrow = (panel: Panel, at: number, way: number): void => {
+    const notch = onPanel(panel, at + way * 0.13, 0, 0.16);
+    b.both(onPanel(panel, at, 0, 0.16), onPanel(panel, at + way * 0.3, 0.74, 0.16), notch, notch, hullLight);
+  };
+  for (const i of [0, 1]) {
+    arrow(cell(nose, i, 0), 0.42, -1);
+    arrow(cell(nose, i, 0), 0.58, 1);
+  }
+  mark(b, '82', cell(nose, 2, 0), [0.6, 0], v(-1, 0, 0), 1, hullLight, [1]);
+  for (const k of [1, 2]) seam(b, cell(nose, 2, k), [0.08, 0.12, 0.94, 0.88], 0.3, hullDeep);
+  for (const k of [1, 2]) patch(b, cell(nose, 4, k), [0.02, 0, 0.24, 1], hullLight, 0.16);
+  b.lamp(5.4, 0.4, -48.6, 0.6, 0.8, 0.5, 0xffe6a0);
 
-  for (const { x, y, z, radius } of CANID_NOZZLES) darkNozzle(b, x, y, z, radius);
+  glazing(b, [
+    [2.8, [0, 9.8], [3.7, 9.7], [4, 9.4]], [8, [0, 13.5], [4.6, 13.3], [5.8, 9.5]], [18.4, [0, 14.4], [5, 14.2], [7.8, 9.1]], [20.6, [0, 14.6], [5.3, 14.4], [6, 13.4]],
+  ], { tint: 0x26409c, frame: 0x1e1a22, posts: [1, 2] });
+
+  // Torre: frente a plomo con rejilla y caída hasta los dos reactores centrales.
+  const tower = body(b, [
+    [20.3, [0, 21.7], [2.2, 21.6], [5.3, 14.4], [7.9, 8.9], [12.9, 3], [13, -4], [0, -4]],
+    [36, [0, 16.9], [3.6, 16.8], [5.6, 13], [7.4, 8], [12.8, 2.9], [12.9, -4], [0, -4]],
+    [38.8, [0, 16.3, -1.2], [3.6, 16.2, -1.2], [5, 10.6], [5.7, 6.6, 1], [5, 1.4, 1], [4.3, -4, 1], [0, -4, 1]],
+  ], (i, k) => (k === 5 ? hullDark : k === 4 ? low : i ? hullDeep : k === 0 ? lit : k === 3 ? hull : k % 2 ? hull : shade(hull, 0.9)), undefined, 0x1c1e24);
+  b.both(v(0, 21.7, 20.2), v(2.2, 21.6, 20.2), v(5.3, 14.4, 20.2), v(0, 14.4, 20.2), 0x15161a);
+  for (let i = 0; i < 4; i++) b.boxes(0, 20.4 - i * 1.6, 20, 4.2 + i * 1.3, 0.8, 0.6, hull);
+  mark(b, '82', cell(tower, 0, 1), [0.5, 0.5], v(0, 0, -1), 1.15, hullLight);
+  mark(b, '82', cell(tower, 0, 3), [0.5, 0.5], v(0, 0, -1), 1.15, hullLight);
+  seam(b, cell(tower, 0, 0), [0.1, 0.14, 0.92, 0.84], 0.3, hullDeep);
+
+  // Vainas exteriores.
+  const pod = body(b, [
+    [8.6, [13, 2.9], [13.1, 2.9], [13.2, 2.9], [13.3, 2.8], [13.2, -4], [13, -4], [13, 2.9]],
+    [14.6, [12.9, 3], [14.7, 4.7], [18, 4.5], [23.5, 2.9], [20.8, -4], [13, -4], [12.9, 3]],
+    [25, [12.8, 3], [15.4, 7.8], [19.2, 7.8], [23.5, 2.9], [20.6, -4], [13.4, -4], [12.8, 3]],
+    [36.2, [12.8, 3], [15.5, 7.8, 2.8], [18.8, 7.8, 2.8], [23.5, 2.9], [20.5, -4, 2.8], [14, -4, 2.8], [12.8, 3]],
+  ], (i, k) => (k === 5 ? low : k === 4 ? hullDark : k === 3 ? hullDeep : k === 1 ? lit : k === 0 ? shade(hull, 0.86) : i % 2 ? hull : lit), undefined, 0x1c1e24);
+  for (const i of [0, 1, 2]) {
+    patch(b, cell(pod, i, 3), [0, 0.18, 1, 0.34], accent, 0.14);
+    patch(b, cell(pod, i, 3), [0, 0.56, 1, 1], sea, 0.14);
+  }
+  fang(b, cell(pod, 1, 2), [0.1, 0.12], [0.98, 0.9], 0.6, hullLight);
+  fang(b, cell(pod, 0, 2), [0.96, 0.1], [0.5, 0.94], 0.4, hullLight);
+  mark(b, 'JACKAL', cell(pod, 2, 2), [0.46, 0.5], v(0, 0, -1), 0.6, hullLight);
+  seam(b, cell(pod, 2, 1), [0.12, 0.16, 0.9, 0.84], 0.3, hullDeep);
+  for (let i = 0; i < 4; i++) b.boxes(18, -2.6 + i * 2.4, 37.6 + (i % 3 ? 0 : 0.8), 6 + (i === 1 || i === 2 ? 2.4 : 0), 0.5, 0.6, i % 2 ? metal : metalDark);
+  b.lamp(23.6, 3.2, 16, 0.6, 0.6, 1.6, 0xffb03a);
+
+  for (let i = 0; i < 3; i++) b.boxes(0, 5.6 + i * 0.9, 39.8 - i * 0.2, 9, 0.4, 0.6, i % 2 ? metal : dark);
+  for (const { x, y, z, radius } of NOZZLES) drumNozzle(b, x, y, z, radius);
   return b.finish();
 }
 
-export const CHACAL: ShipDesign = { nozzles: CANID_NOZZLES, paint: PAINT, build };
+export const CHACAL: ShipDesign = { nozzles: NOZZLES, paint: PAINT, build };

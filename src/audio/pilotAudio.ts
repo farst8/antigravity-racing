@@ -3,6 +3,7 @@ import { flightOf } from '../physics/flight';
 import type { AttackKind, Vehicle } from '../physics/vehicle';
 import type { RaceView } from '../race/race';
 import type { Landmark } from '../track/landmarks';
+import { voiceOf } from './engineVoices';
 import type { LocalAudio } from './localAudio';
 import type { SoundName, SoundSet, SoundState } from './shipSound';
 import { ShipSound } from './shipSound';
@@ -66,8 +67,9 @@ export class PilotAudio {
   landmarks: readonly Landmark[] = [];
   private context: BaseAudioContext | null = null;
   private place: StereoPannerNode | null = null;
-  /** Nave cuyo motor suena, por su posición en SHIPS. */
-  private engine = 0;
+  /** Nave cuyo motor suena, y qué motor es: el de una propia se puede cambiar. */
+  private ship = 0;
+  private voice = voiceOf(0);
   private revStart = -Infinity;
   private lastHit = 0;
   private lastFlyby = 0;
@@ -93,7 +95,7 @@ export class PilotAudio {
     this.place = context.createStereoPanner();
     this.place.connect(output);
     this.sound = new ShipSound(context, this.place, sounds);
-    this.sound.setEngine(this.engine);
+    this.sound.setEngine(this.ship);
   }
 
   /** @param pan de qué lado se oye, de -1 a 1 */
@@ -101,8 +103,10 @@ export class PilotAudio {
 
   /** @param rev da un acelerón para oírlo, si es distinta de la anterior */
   setShip(ship: number, rev: boolean): void {
-    if (ship === this.engine) return;
-    this.engine = ship;
+    const voice = voiceOf(ship);
+    if (ship === this.ship && voice === this.voice) return;
+    this.ship = ship;
+    this.voice = voice;
     this.sound?.setEngine(ship);
     if (rev) this.revStart = performance.now();
   }

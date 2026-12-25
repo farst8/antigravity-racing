@@ -53,6 +53,12 @@ export class ShipBuilder {
 
   quad(a: Vec3, b: Vec3, c: Vec3, d: Vec3, color: number): void { this.mesh.quad(a, b, c, d, color); }
 
+  /** Añade una copia de otra pieza, movida `dx` hacia un lado. */
+  graft({ mesh, light }: ShipBuilder, dx: number): void {
+    this.mesh.graft(mesh, dx);
+    this.light.graft(light, dx);
+  }
+
   /** Dibuja la cara y su simétrica. */
   both(a: Vec3, b: Vec3, c: Vec3, d: Vec3, color: number): void {
     const m = (p: Vec3): Vec3 => v(-p.x, p.y, p.z);

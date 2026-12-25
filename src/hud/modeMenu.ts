@@ -6,11 +6,11 @@ import { neonWord } from './neon';
 import type { Livery } from './pilotArt';
 import { signHolder } from './pilotArt';
 
-export type Choice = 'race' | 'trial' | 'death' | 'duel' | 'online' | 'practice' | 'editor' | 'options';
+export type Choice = 'race' | 'trial' | 'death' | 'duel' | 'online' | 'practice' | 'editor' | 'yard' | 'options';
 
 interface Board {
   /** Con él se busca el dibujo del jugador, si los hay de ese cartel. */
-  readonly name: BoardName | 'online';
+  readonly name: BoardName;
   readonly choice: Choice;
   /** Una o dos palabras, cada una con su color; la primera es la grande. Se usan si falta el dibujo del jugador. */
   readonly words: ReadonlyArray<readonly [string, string]>;
@@ -50,6 +50,10 @@ const ROWS: ReadonlyArray<readonly Board[]> = [
     {
       name: 'editor', choice: 'editor', words: [['Course', '#ff9d3a'], ['Editor', '#37e8ff']], about: 'Make your own courses, starting from a generated one, and race on them',
       livery: { shell: '#1f9db5', stripe: '#ff9d3a', suit: '#12606f', visor: '#ffe08a' },
+    },
+    {
+      name: 'yard', choice: 'yard', words: [['Ship', '#ffe14a'], ['Builder', '#ff5b3a']], about: 'Build your own ships out of parts, paint them, and race them in any mode',
+      livery: { shell: '#d9441f', stripe: '#ffe14a', suit: '#5a2314', visor: '#7df0ff' },
     },
     {
       name: 'options', choice: 'options', words: [['Options', '#6f8cff']], about: 'Volume, camera, frame rate and controls',
@@ -115,7 +119,7 @@ export class ModeMenu {
     });
     this.heading.append(heading ?? lettering('Select mode', 'gold'));
     this.heading.classList.toggle('drawn', heading !== null);
-    for (const { board, element } of this.boards.flat()) this.fit(element, board, board.name === 'online' ? undefined : boards.get(board.name));
+    for (const { board, element } of this.boards.flat()) this.fit(element, board, boards.get(board.name));
     this.root.classList.remove('waiting');
   }
 

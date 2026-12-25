@@ -123,6 +123,20 @@
   .online .model { left: 40vw; top: 44dvh; height: 38dvh; }
   .online .version { padding-top: 0.6em; white-space: normal; }
 
+  /* Astillero: el botón de volver ocupa la esquina, y de abajo solo queda lo imprescindible. */
+  .yard .stand .card { width: 46vw; } .yard .stand .hint { display: none; }
+  .yard .panel { right: var(--right); top: 0.8em; bottom: 0.7em; width: 49vw; gap: 0.45em; }
+  .yard .panel h2, .yard .panel .about { padding-right: 96px; } .yard .panel h2 { font-size: 2em; } .yard .panel .about { font-size: 1.15em; }
+  .yard .tabs { overflow-x: auto; scrollbar-width: none; margin-right: 96px; touch-action: pan-x; } .yard .tabs button { min-height: 36px; padding: 0 0.8em; font-size: 1.2em; }
+  .yard[data-page="bench"] .panel .about { padding-right: 0; }
+  .yard footer { padding: 0.45em 0.6em; gap: 0.3em; } .yard .measure { grid-template-columns: 3.6em 1fr 4.8em 7.6em; gap: 0.5em; } .yard .measure small { overflow: hidden; text-overflow: ellipsis; }
+  .yard .tools { margin: 0; } .yard .tools button { min-height: 34px; padding: 0; } .touch .yard:not([data-page="bench"]) footer:not(:has(.said:not(:empty))) { display: none; }
+  .pick.strip { min-height: 40px; grid-template-columns: 9em 1fr; padding: 0.2em 0.4em; } .yard[data-tab="Performance"] .pick.strip { grid-template-columns: 15em 1fr; min-height: 44px; }
+  .pick.strip .choice { min-height: 34px; } .pick.strip .swatch { height: 34px; } .pick.action { min-height: 42px; }
+  /* Veinticuatro colores en una fila no se aciertan con el dedo: en dos. */
+  .pick.strip .choices:has(.swatch:nth-child(20)) { display: grid; grid-template-columns: repeat(12, 1fr); } .pick.strip .choices:has(.swatch:nth-child(20)) .swatch { height: 28px; }
+  .stand .modify { top: auto; bottom: 9.4em; left: var(--left); }
+
   /* Editor. */
   .editor .list { left: var(--left); width: 34vw; top: 0.6em; bottom: 0; } .courses.editor h2 { font-size: 1.9em; }
   .editor .row { min-height: 38px; font-size: 1.3em; } .editor .row .value { width: 7em; } .editor .row .arrow { width: 34px; height: 38px; }

@@ -1,0 +1,12 @@
+{
+  // Puente para jugar a distancia. Cabe en el plan gratuito de Cloudflare Workers, que al llegar al límite del día no cobra: deja de atender hasta el siguiente.
+  "name": "antigravity-bridge",
+  "main": "src/bridge.js",
+  "compatibility_date": "2026-12-01",
+  // Páginas desde las que se puede usar. Si publicas el juego en otra dirección, cámbiala aquí.
+  "vars": { "PAGES": ["https://farst8.github.io"] },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  "workers_dev": true,
+  "observability": { "enabled": false }
+}

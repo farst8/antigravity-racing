@@ -1,7 +1,7 @@
 import { clamp, lerp } from '../math/vec3';
 import type { GroundKind } from '../track/track';
 import type { EngineVoice } from './engineVoices';
-import { ENGINE_VOICES } from './engineVoices';
+import { ENGINE_VOICES, voiceOf } from './engineVoices';
 import type { RecordingName } from './recordings';
 import { LOOP_MARGIN, RECORDING_NAMES } from './recordings';
 import type { SampleName, Stereo } from './synth';
@@ -185,9 +185,9 @@ export class ShipSound {
     this.effectsBus.gain.setTargetAtTime(effects, at, 0.02);
   }
 
-  /** Cambia el motor por el de otra nave. @param ship posición en SHIPS */
+  /** Cambia el motor por el de otra nave, por su número (shipyard/fleet.ts). */
   setEngine(ship: number): void {
-    const next = ENGINE_VOICES[ship] ?? ENGINE_VOICES[0];
+    const next = voiceOf(ship);
     if (next === this.engine) return;
     this.engine = next;
     for (const name of ['body', 'voice', 'burn'] as const) {
