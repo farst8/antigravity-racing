@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { valueNoise } from '../../math/noise';
 import { seededRandom } from '../../math/random';
 import { clamp, lerp } from '../../math/vec3';
-import { SUNWARD_POWER } from '../sunset';
+import { SUNWARD_POWER } from '../tones';
 import type { ClassicLook } from './look';
 import { CLASSIC_SKIES } from './look';
 

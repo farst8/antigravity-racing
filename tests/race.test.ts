@@ -438,7 +438,7 @@ describe('carrera', () => {
   });
 
   it('las tres naves son distintas de verdad: velocidad, peso y agarre', () => {
-    const [balanced, heavy, light] = SHIPS.map((s) => computeStats(s, s.engine));
+    const [balanced, heavy, light] = [0, 1, 15].map((ship) => computeStats(SHIPS[ship], SHIPS[ship].engine));
     expect(heavy.mass).toBeGreaterThan(balanced.mass);
     expect(light.mass).toBeLessThan(balanced.mass);
     expect(heavy.maxEnergy).toBeGreaterThan(light.maxEnergy);

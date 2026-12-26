@@ -11,7 +11,7 @@ import { MODELS } from '../src/shipyard/drafts';
 import { addShip, dropShip, isShip, shipAt } from '../src/shipyard/fleet';
 import { Autopilot } from '../src/track/autopilot';
 
-const LOOK = { ship: 2, livery: 1 };
+const LOOK = { ship: 10, livery: 1 };
 const known = (): boolean => true;
 let store: Map<string, string>;
 

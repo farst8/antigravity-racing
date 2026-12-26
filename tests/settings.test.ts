@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CHANNELS, DEFAULT_VOLUMES, nudge, readVolumes, volumeGain } from '../src/audio/volumes';
-import { loadSettings, saveSettings } from '../src/game/settings';
+import { KNOCKS, KNOCK_OFF, loadSettings, saveSettings } from '../src/game/settings';
 import { SHIPS } from '../src/race/roster';
 import { MODELS } from '../src/shipyard/drafts';
 import { addShip, dropShip } from '../src/shipyard/fleet';
@@ -21,8 +21,8 @@ describe('volúmenes', () => {
   });
 
   it('aguantan una elección guardada antes de que existieran y datos que no se entienden', () => {
-    localStorage.setItem('eleccion', JSON.stringify({ ship: 2 }));
-    expect(loadSettings(3)).toMatchObject({ pilots: [{ ship: 2 }, { ship: 1 }], volumes: DEFAULT_VOLUMES });
+    localStorage.setItem('eleccion', JSON.stringify({ ship: 10 }));
+    expect(loadSettings(3)).toMatchObject({ pilots: [{ ship: 10 }, { ship: 1 }], volumes: DEFAULT_VOLUMES });
     expect(readVolumes({ general: 'alto', music: 7, voices: null })).toEqual({ ...DEFAULT_VOLUMES, music: 1 });
   });
 
@@ -42,12 +42,12 @@ describe('volúmenes', () => {
 describe('jugadores', () => {
   it('cada uno recuerda su nave, su pintura y su cámara', () => {
     const settings = loadSettings(9);
-    Object.assign(settings.pilots[0], { ship: 4, livery: 2 });
+    Object.assign(settings.pilots[0], { ship: 12, livery: 2 });
     Object.assign(settings.pilots[1], { ship: 7, view: 2 });
     settings.pilots[1].engines[7] = 0.1;
     saveSettings(settings);
     const [one, two] = loadSettings(9).pilots;
-    expect(one).toMatchObject({ ship: 4, livery: 2, view: 0 });
+    expect(one).toMatchObject({ ship: 12, livery: 2, view: 0 });
     expect(two).toMatchObject({ ship: 7, livery: 0, view: 2 });
     expect(two.engines[7]).toBe(0.1);
     expect(one.engines[7]).not.toBe(0.1);
@@ -62,5 +62,25 @@ describe('jugadores', () => {
     expect(loadSettings(9).pilots[0].engines[ship]).toBe(0.8);
     dropShip(ship);
     expect(SHIPS[loadSettings(9).pilots[0].ship]).toBeDefined();
+  });
+});
+
+describe('mandos del teléfono', () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('el gas va solo y el golpecito da el turbo, menos donde hay que pedir permiso; lo elegido se recuerda', () => {
+    expect(loadSettings(3)).toMatchObject({ throttle: 0, knock: 1 });
+    vi.stubGlobal('DeviceMotionEvent', { requestPermission: () => undefined });
+    vi.stubGlobal('navigator', { vibrate: () => true });
+    expect(loadSettings(3).knock).toBe(1);
+    vi.stubGlobal('navigator', {});
+    expect(loadSettings(3).knock).toBe(KNOCK_OFF);
+    const settings = loadSettings(3);
+    settings.throttle = 1;
+    settings.knock = 2;
+    saveSettings(settings);
+    expect(loadSettings(3)).toMatchObject({ throttle: 1, knock: 2 });
+    localStorage.setItem('eleccion', JSON.stringify({ knock: KNOCKS.length }));
+    expect(loadSettings(3).knock).toBe(KNOCK_OFF);
   });
 });

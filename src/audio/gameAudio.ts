@@ -56,10 +56,10 @@ export class GameAudio {
     for (const gesture of ['keydown', 'pointerdown', 'pointerup', 'click'] as const) target.addEventListener(gesture, unlock);
   }
 
-  /** La pista que se va a correr: su música y los pórticos por los que se pasa. */
-  setCourse(landmarks: readonly Landmark[], music: RaceTheme): void {
+  /** La pista que se va a correr: su música, los pórticos por los que se pasa y las cascadas que se cruzan. */
+  setCourse(landmarks: readonly Landmark[], veils: readonly number[], music: RaceTheme): void {
     this.local.setRace(music);
-    for (const pilot of this.pilots) pilot.landmarks = landmarks;
+    for (const pilot of this.pilots) Object.assign(pilot, { landmarks, veils });
   }
 
   start(): void {

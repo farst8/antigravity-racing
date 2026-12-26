@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createAurora, rangeTexture } from './aurora';
 import { css } from './canvas';
 import { seededRandom } from '../math/random';
+import { ridgeTexture } from './jungle/ridges';
 import { cloudTexture, milkyWay, moonTexture, skylineTexture, starTexture } from './cityTextures';
 import type { Theme } from './palette';
 import { PLANET_SPAN, planetTexture } from './planet';
@@ -18,11 +19,13 @@ export const SKYLINE_RADIUS = 17500;
 /** Nombre con el que se encuentra la silueta lejana dentro del cielo. */
 export const SKYLINE = 'skyline';
 const SKYLINE_HEIGHT = 4300;
+/** Lo que baja por debajo de la línea del horizonte. */
+const SKYLINE_SUNK = 1100;
 
 const FLAT = { fog: false, depthWrite: false } as const;
 
 /** Lugares sin nubes ni luces de ciudad que tapen las estrellas. */
-const starry = (theme: Theme): boolean => theme.place === 'clouds' || theme.place === 'glacier';
+const starry = (theme: Theme): boolean => theme.place === 'clouds' || theme.place === 'glacier' || theme.stars === true;
 
 function dome(theme: Theme): THREE.Mesh {
   const geometry = new THREE.SphereGeometry(SKY_RADIUS, 32, 24);
@@ -64,13 +67,13 @@ function sunOrMoon(theme: Theme): THREE.Group {
 
 /** Silueta de la ciudad, o de las islas lejanas, que no se alcanza nunca: una banda que acompaña a la cámara. */
 function skyline(theme: Theme): THREE.Mesh {
-  const map = theme.place === 'glacier' ? rangeTexture(css(theme.haze)) : skylineTexture(css(theme.haze), theme.place === 'ocean' || theme.place === 'clouds' || theme.place === 'port');
-  map.repeat.set(3, 1);
+  const jungle = theme.place === 'jungle', map = jungle ? ridgeTexture(theme, lightFrom(theme), SKYLINE_SUNK / SKYLINE_HEIGHT) : theme.place === 'glacier' ? rangeTexture(css(theme.haze)) : skylineTexture(css(theme.haze), theme.place === 'ocean' || theme.place === 'clouds' || theme.place === 'port');
+  map.repeat.set(jungle ? 1 : 3, 1);
   const band = new THREE.Mesh(
     new THREE.CylinderGeometry(SKYLINE_RADIUS, SKYLINE_RADIUS, SKYLINE_HEIGHT, 48, 1, true),
     new THREE.MeshBasicMaterial({ map, side: THREE.BackSide, transparent: true, ...FLAT }));
   band.name = SKYLINE;
-  band.position.y = SKYLINE_HEIGHT / 2 - 1100;
+  band.position.y = SKYLINE_HEIGHT / 2 - SKYLINE_SUNK;
   band.renderOrder = -7;
   return band;
 }

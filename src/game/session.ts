@@ -1,7 +1,7 @@
 import type { GameAudio } from '../audio/gameAudio';
 import { VIEW_NAMES } from '../camera/chaseCamera';
 import { INTRO_STEPS } from '../camera/showCamera';
-import { Hud } from '../hud/hud';
+import { Hud, LAP_TALL } from '../hud/hud';
 import type { Outcome } from '../hud/screens';
 import type { Signs } from '../hud/signs';
 import { ordinal } from '../hud/signs';
@@ -145,7 +145,7 @@ export class RaceSession {
     const track = trackOf(spec);
     progress(0.12);
     await breathe();
-    const session = new RaceSession(layer, { ...spec, track }, placeLandmarks(track), desk);
+    const session = new RaceSession(layer, { ...spec, track }, placeLandmarks(track, spec.theme.place !== 'jungle'), desk);
     let done = 0.45;
     progress(done);
     await breathe();
@@ -234,7 +234,7 @@ export class RaceSession {
     if (remote) this.connect(remote);
     else if (!same) this.race = this.sim = this.gather();
     for (const { hud } of this.seats) hud.setMode(plan.from === undefined ? plan.mode : 'trial');
-    audio.setCourse(this.landmarks, this.course.music);
+    audio.setCourse(this.landmarks, this.renderer.veils, this.course.music);
     audio.setPlayers(plan.players);
     this.applySettings();
   }
@@ -444,7 +444,7 @@ export class RaceSession {
     for (const e of race.events) {
       this.react(e);
       for (const seat of active) seat.react(e, race);
-      if (e.type === 'ko' && race.racers[e.player].kos === KOS_FOR_SPARE) this.awardSpare(e.player);
+      if (e.type === 'ko' && race.racers[e.player].kos === KOS_FOR_SPARE) this.awardSpare();
     }
     for (const ship of race.ships) if (ship.wallHit > 0.25) effects.wall(ship);
     active.forEach((seat, i) => {
@@ -497,7 +497,7 @@ export class RaceSession {
   }
 
   /** Se acabaron las naves de repuesto: se dice en grande, encima de los restos. */
-  showGameOver(): void { for (const { hud } of this.active) hud.showEnding({ text: 'Game over', tone: 'fire' }); }
+  showGameOver(): void { for (const { hud } of this.active) hud.showEnding({ text: 'Game over', tone: 'fire', sign: 'game-over' }); }
 
   /** Cómo va quedando la carrera, para la clasificación. */
   get outcome(): Outcome {
@@ -530,12 +530,11 @@ export class RaceSession {
   }
 
   /** Cinco derribos en una carrera del campeonato dan una nave de repuesto (racer.c, gRacersKOd). */
-  private awardSpare(player: number): void {
+  private awardSpare(): void {
     const { cup, active } = this;
     if (!cup) return;
     cup.award();
     for (const { hud } of active) hud.setCup(cup);
-    this.seats[player].hud.proclaim({ text: 'Extra ship!', tone: 'gold', detail: `${KOS_FOR_SPARE} KOs in one race` }, true);
   }
 
   private saveGhost(): void {
@@ -548,7 +547,7 @@ export class RaceSession {
     // En Death Race las vueltas no cuentan para nada, y no se dicen (hud.c: solo enseña cuántos quedan).
     if (hunt) return;
     if (endless) {
-      hud.proclaim({ text: `Lap ${lap + 1}`, tone: 'steel', detail: formatTime(steps) });
+      hud.proclaim({ text: `Lap ${lap + 1}`, tone: 'steel', tall: LAP_TALL, detail: formatTime(steps) });
       audio.playLap(player, false, false, false);
       return;
     }
@@ -558,7 +557,7 @@ export class RaceSession {
     const time = formatTime(steps) + (this.chased ? `, ghost ${formatGap(this.chased.gapAfter(this.race.racers[player].lapSteps))}` : '');
     if (final) hud.proclaim({ text: 'Final lap!', tone: 'fire', sign: 'final-lap', detail: time });
     else if (lap === 1) hud.proclaim({ text: 'Boost power!', tone: 'steel', sign: 'boost-power', detail: `Lap 2. ${time}` });
-    else hud.proclaim({ text: `Lap ${lap + 1}`, tone: 'steel', detail: time });
+    else hud.proclaim({ text: `Lap ${lap + 1}`, tone: 'steel', tall: LAP_TALL, detail: time });
     if (best) hud.proclaim({ text: 'Lap record!', tone: 'gold', sign: 'lap-record', detail: formatTime(steps) }, true);
     audio.playLap(player, best, lap === 1, final);
   }

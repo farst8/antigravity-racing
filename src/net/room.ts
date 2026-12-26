@@ -1,6 +1,6 @@
 import { clamp } from '../math/vec3';
 import { DIFFICULTIES } from '../race/difficulty';
-import { SHIPS } from '../race/roster';
+import { FLEET } from '../race/roster';
 import { admitShip } from '../shipyard/fleet';
 import type { Link, Message } from './link';
 
@@ -219,7 +219,7 @@ export class Room {
     const { name, ship, livery, engine, design } = value as Record<string, unknown>;
     if (typeof name !== 'string' || !whole(livery, this.rules.liveries) || typeof engine !== 'number' || !Number.isFinite(engine)) return null;
     const pilot = { name: cleanName(name), livery, engine: clamp(engine, 0, 1) };
-    if (design === undefined) return whole(ship, SHIPS.length) ? { ...pilot, ship } : null;
+    if (design === undefined) return typeof ship === 'number' && FLEET.includes(ship) ? { ...pilot, ship } : null;
     // Sus características salen del código, que no admite una nave que se salte el reparto de puntos.
     const own = this.designFrom(design), here = own && admitShip(own.code, own.name);
     return own && here !== null ? { ...pilot, ship: here, design: own } : null;

@@ -1,6 +1,7 @@
 import { Basis, Vec3, clamp, lerp } from '../math/vec3';
 import { RULES } from '../physics/rules';
 import type { Vehicle } from '../physics/vehicle';
+import { inService } from '../race/roster';
 import type { ShipLook } from '../rendering/shipModel';
 import { admitShip, designOfShip, frozen } from '../shipyard/fleet';
 import { keyUnder } from './records';
@@ -122,7 +123,7 @@ export class Ghost {
     if (!text) return null;
     try {
       const { format, steps, laps, ship, livery, design, data } = JSON.parse(text) as Saved, bytes = fromBase64(data);
-      const look = { ship: design ? admitShip(design.code, design.name) ?? -1 : ship, livery };
+      const look = { ship: design ? admitShip(design.code, design.name) ?? -1 : inService(ship), livery };
       const sound = format === FORMAT && steps > 0 && Array.isArray(laps) && bytes.length >= 2 * SAMPLE_BYTES && bytes.length % SAMPLE_BYTES === 0 && known(look);
       return sound ? new Ghost(steps, laps, look, bytes) : null;
     } catch { return null; }

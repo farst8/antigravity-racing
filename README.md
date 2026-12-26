@@ -14,10 +14,14 @@ Nothing to install. On a computer, play with a keyboard or a controller. On a ph
 | **Neon Eight.** Thirty ships, and all of them can hit you | **Catapult Bay.** The ramp throws you 360 metres up |
 | ![A grey ship crosses a frozen track under the northern lights](docs/img/ice.jpg) | ![Three ships dive into a red canyon at sunset](docs/img/canyon.jpg) |
 | **Titan's Hand.** Ice, mud and hairpins with no walls | **Scarlet Canyon.** A roller coaster at sunset |
+| ![Ships race inside a giant hollow root, with glowing sap showing through the gaps](docs/img/root.jpg) | ![Ships race along the face of a stone dam, almost on their side, under jets of water](docs/img/flume.jpg) |
+| **Worldroot.** Up around a colossal tree, down inside its root | **Monsoon Flume.** Over a giant dam, down its spillway and along its face |
+| ![Ships in a tunnel of leaves, following a trail of fireflies](docs/img/hollow.jpg) | ![A ship on a boost starts the drop towards a lake, with the track turning far below](docs/img/falls.jpg) |
+| **Firefly Hollow.** The jungle closes over the track. Follow the fireflies | **Thunder Falls.** Down the face of a waterfall, back up on a geyser |
 
 ## What you can do
 
-- **GP Race:** two championships of six courses each, and a third drawn at random every time, with points, spare ships and a podium, for one or two players.
+- **GP Race:** three championships of six courses each, and another one drawn at random every time, with points, spare ships and a podium, for one or two players.
 - **Time Attack:** the course all to yourself, against the ghost of your best race.
 - **Death Race:** you against 29 rivals inside the Kill Box. It ends when nobody else is left.
 - **VS Battle:** two players on a split screen, with 28 rivals.
@@ -34,11 +38,11 @@ Nothing to install. On a computer, play with a keyboard or a controller. On a ph
 
 There are 50 ships to choose from. Each has its own body, boost, grip and weight, and you set the engine before every race.
 
-![The ship picker: the Bison, a freighter with one huge engine, and the other 49](docs/img/ships.jpg)
+![The ship picker: the Storm Manta, a blue ray with two jets, and the other 49](docs/img/ships.jpg)
 
-You can also build your own in the Ship Builder: nineteen hulls, twenty noses, and cockpits, wings, fins, engines, extras, emblems and paint to match, all mixed as you like. Start from a racer, from one of three warplanes (a twin-engine fighter, a flying wing, a faceted stealth jet) or from a random one. The weight comes from the parts, and there are only so many points for body, boost and grip, so nothing gets an A in everything. A short code is all it takes to share one.
+You can also build your own in the Ship Builder: eleven fronts, eleven rears, and cockpits, wings, tails, engines and extras that fit any of them, with patterns, emblems and colours to make it yours. Start from one of ten racers or from a random one. The weight comes from the parts, and there are only so many points for body, boost and grip, so nothing gets an A in everything. A short code is all it takes to share one.
 
-![The Ship Builder: a twin-engine fighter, and the nineteen hulls it could have](docs/img/builder.jpg)
+![The Ship Builder: a red and yellow racer with a spoiler, and the eleven rears it could have](docs/img/builder.jpg)
 
 ## Controls
 
@@ -59,7 +63,12 @@ You can also build your own in the Ship Builder: nineteen hulls, twenty noses, a
 
 ![A race at sunset on a phone, with the thumb stick on the left and the buttons on the right](docs/img/phone.jpg)
 
-Your left thumb steers, anywhere on its side of the screen. Push it well up to keep the nose down, or well down to glide. The buttons under your right thumb are the boost, the brake, the two side slides (tap one twice for a side attack) and the spin attack. The ship accelerates on its own; if you prefer a Gas button, change it in *Options*, *Accelerate*.
+The stick on the left steers and stays in its place: it points to wherever your thumb is. Push it well up to keep the nose down, or well down to glide. The buttons under your right thumb are the boost, the brake, the two side slides (tap one twice for a side attack) and the spin attack.
+
+*Touch controls*, in *Options* and in the pause menu, has two choices of yours:
+
+- **Accelerate:** the ship does it on its own, or you hold down a Gas button.
+- **Tap the phone to boost:** from lap 2, knock on the phone with a finger, on its back or its side, and you get a boost. You choose how hard, and try it right there. It needs the phone's motion sensor: Brave blocks it, and an iPhone asks for your permission.
 
 The picture adjusts itself to keep 60 frames per second, or you can fix it in *Options*, *Graphics*. For a full screen on an iPhone, tap Share and then Add to Home Screen. A controller connected to the phone works too.
 

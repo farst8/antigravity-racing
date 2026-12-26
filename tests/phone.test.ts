@@ -7,7 +7,7 @@ import { VOICE_FILES } from '../src/audio/localAudio';
 describe('mandos de la pantalla', () => {
   it('la palanca no se mueve con un temblor, llega al tope y no confunde girar con subir el morro', () => {
     const touch = new TouchInput();
-    touch.lean(0.04, 0.2);
+    touch.lean(0.08, 0.2);
     expect([touch.steer, touch.pitch]).toEqual([0, 0]);
     expect(touch.used).toBe(false);
     touch.lean(1, -0.3);
@@ -16,7 +16,7 @@ describe('mandos de la pantalla', () => {
     touch.lean(-1, -1);
     expect([touch.steer, touch.pitch]).toEqual([-1, -1]);
     let last = 0;
-    for (let x = 0.1; x <= 1; x += 0.1) {
+    for (let x = 0.2; x <= 1; x += 0.1) {
       touch.lean(x, 0);
       expect(touch.steer).toBeGreaterThan(last);
       last = touch.steer;
@@ -46,6 +46,13 @@ describe('vibración del teléfono', () => {
   const vibrate = vi.fn();
   beforeEach(() => { vibrate.mockClear(); vi.stubGlobal('navigator', { vibrate }); });
   afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('avisa de cuánto va a vibrar, para no tomarse a sí mismo por un golpe', () => {
+    const told = vi.fn(), rumble = new Rumble(() => [], () => true, told);
+    rumble.hit(1, 0.2, 200);
+    rumble.step(1);
+    expect(told.mock.calls).toEqual(vibrate.mock.calls);
+  });
 
   it('vibra con los golpes, más cuanto más fuertes, y no con el zumbido', () => {
     const rumble = new Rumble(() => [], () => true);

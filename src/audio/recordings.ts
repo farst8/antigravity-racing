@@ -1,6 +1,7 @@
 import antorcha from './grabaciones/antorcha.ogg?inline';
 import barrido from './grabaciones/barrido.ogg?inline';
 import barro from './grabaciones/barro.ogg?inline';
+import cascada from './grabaciones/cascada.ogg?inline';
 import chorro from './grabaciones/chorro.ogg?inline';
 import energia from './grabaciones/energia.ogg?inline';
 import explosionLejos from './grabaciones/explosion-lejos.ogg?inline';
@@ -45,7 +46,7 @@ const FILES = {
   // Encendidos del turbo, uno por familia de nave.
   turboCaza, turboReactor, turboPesado, turboPlasma,
   // Golpes de sonido sueltos.
-  panel, explosion, explosionLejos, reventon, reventonMetal, energia, golpe, latigazo, rafaga, pasada,
+  panel, explosion, explosionLejos, reventon, reventonMetal, energia, golpe, latigazo, rafaga, pasada, cascada,
 } as const;
 
 export type RecordingName = keyof typeof FILES;

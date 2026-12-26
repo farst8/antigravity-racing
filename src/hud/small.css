@@ -10,11 +10,11 @@
   .board svg { height: 35dvh; }
 
   /* Lo que se abre encima: pausa, opciones, volumen… Las filas, a dos columnas. */
-  .pause, .help, .volume, .options, .gp, .pack { box-sizing: border-box; width: min(780px, 100vw); max-width: none; max-height: 100dvh; padding: 10px max(18px, env(safe-area-inset-right)) 12px max(18px, env(safe-area-inset-left)); }
+  .pause, .help, .volume, .options, .gp, .pack, .handheld { box-sizing: border-box; width: min(780px, 100vw); max-width: none; max-height: 100dvh; padding: 10px max(18px, env(safe-area-inset-right)) 12px max(18px, env(safe-area-inset-left)); }
   .screen h1 { font-size: 24px; line-height: 40px; }
   .screen .menu { margin: 4px 0 0; } .volume .hint { display: none; }
   .screen .row { min-height: 44px; padding: 0 10px; font-size: 16px; }
-  .pause .row, .help .row, .pack .row, .gp .row { min-height: 44px; }
+  .pause .row, .help .row, .pack .row, .gp .row { min-height: 44px; } .handheld .row { min-height: 56px; }
   .row .value { width: 116px; }
   .screen .arrow { width: 40px; height: 44px; }
   :is(.pause, .options) .menu { grid-template-columns: 1fr 1fr; gap: 3px 12px; }
@@ -61,7 +61,7 @@
     .stand .about { display: none; }
     .stand dl { grid-area: 4 / 1; grid-template-columns: 1fr 1fr; gap: 0.35em 2em; font-size: 1.12em; } .stand dl div { grid-template-columns: 5.8em 1fr 4.6em; gap: 0.5em; }
     .rack { right: var(--right); top: 52px; bottom: 62px; width: 46vw; overflow-y: auto; grid-auto-rows: 6.7vw; gap: 0.6em; }
-    .cell { aspect-ratio: auto; } .cell span { font-size: 1.08em; }
+    .cell { aspect-ratio: auto; } .cell span { font-size: 1.08em; } .cell span.long { font-size: 0.94em; }
     .venue { right: var(--right); top: 0.4em; bottom: max(16.6em, 162px); width: 45vw; gap: 0.2em; } .venue::after { height: 5em; }
     .venue h3 { font-size: 2.2em; } .venue dl { gap: 0.2em 1.6em; font-size: 1.05em; }
     .bench { right: var(--right); bottom: 0.8em; width: 46vw; padding: 0.6em; }

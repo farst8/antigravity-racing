@@ -24,7 +24,7 @@ function pair({ delay, jitter, loss }: Weather, { rate = [1, 1], late = 0, seeds
     sendPacket: (packet) => { if (!cut && random() >= loss) post.push({ at: now + delay + random() * jitter, to: 1 - me, packet }); },
   }));
   const sides = [0, 1].map((me) => {
-    const dice = rollDice(seeds[me]), race = new Race(track, [3, 12].map((ship) => computeStats(SHIPS[ship], SHIPS[ship].engine)), DIFFICULTIES[1], { random: dice }), net = new NetRace(race, track, dice, seeds[me], me), pilot = new Autopilot(track);
+    const dice = rollDice(seeds[me]), race = new Race(track, [5, 12].map((ship) => computeStats(SHIPS[ship], SHIPS[ship].engine)), DIFFICULTIES[1], { random: dice }), net = new NetRace(race, track, dice, seeds[me], me), pilot = new Autopilot(track);
     net.reset(0);
     const wire = new Wire(net, 7, [{ player: 1 - me, link: links[me] }], { left: (player) => news.push(`${me}: se va ${player}`), split: () => news.push(`${me}: distintas`) }, () => now);
     return { net, wire, pilot, owed: -late * me, stalls: 0, dawdle: 1 };

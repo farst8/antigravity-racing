@@ -186,7 +186,7 @@ float vein( vec3 p, float t ) {
 }
 void main() {
   vec3 normal = normalize( cross( dFdx( vEye ), dFdy( vEye ) ) );
-  float rim = pow( 1.0 - abs( dot( normal, normalize( vEye ) ) ), 2.0 );
+  float rim = pow( max( 0.0, 1.0 - abs( dot( normal, normalize( vEye ) ) ) ), 2.0 );
   float current = vein( vSpot, time ) + 0.7 * vein( vSpot.zxy * 1.7 + 9.0, time * 1.3 );
   float light = 0.12 + 0.75 * rim + 0.8 * current;
   gl_FragColor = vec4( mix( color, vec3( 1.0 ), 0.55 * clamp( current - 0.5, 0.0, 1.0 ) ) * light, level );

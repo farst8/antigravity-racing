@@ -49,8 +49,8 @@ void main() {
   float soft = fwidth( edge ) + 0.02, tile = 1.0 - smoothstep( 0.43 - soft, 0.43 + soft, edge );
   float detail = 1.0 - smoothstep( 0.12, 0.5, soft );
   // Anillos anchos y suaves, y dos brazos en espiral que los cruzan.
-  float ring = pow( 0.5 + 0.5 * cos( moving * 6.2832 / 1500.0 ), 7.0 );
-  float arm = pow( 0.5 + 0.5 * cos( 6.2832 * ( around * 2.0 + moving / 4200.0 ) ), 5.0 );
+  float ring = pow( max( 0.0, 0.5 + 0.5 * cos( moving * 6.2832 / 1500.0 ) ), 7.0 );
+  float arm = pow( max( 0.0, 0.5 + 0.5 * cos( 6.2832 * ( around * 2.0 + moving / 4200.0 ) ) ), 5.0 );
   float spark = chance( cell + floor( time * 1.5 + chance( cell ) ) );
   vec3 tone = hue( along / 9000.0 + time * 0.03 ), other = hue( along / 9000.0 + time * 0.03 + 0.5 );
   float lit = mix( 1.0, tile * ( 0.55 + 0.75 * chance( cell ) ), detail );

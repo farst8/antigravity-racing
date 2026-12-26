@@ -1,5 +1,6 @@
 import type { Difficulty } from '../race/difficulty';
 import { DIFFICULTIES } from '../race/difficulty';
+import { inService } from '../race/roster';
 import type { Cup } from './cups';
 import { findCup } from './cups';
 
@@ -148,10 +149,10 @@ export class Championship {
   static resume(entrants: number, known: (mount: Mount) => boolean): Championship | null {
     let saved: Partial<Saved>;
     try { saved = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Saved> ?? {}; } catch { return null; }
-    const cup = findCup(saved.cup, saved.courses), { players, round, spares, points, gained, order, mounts, history } = saved;
+    const cup = findCup(saved.cup, saved.courses), { players, round, spares, points, gained, order, history } = saved, mounts = Array.isArray(saved.mounts) ? saved.mounts.map((mount) => ({ ...mount, ship: inService(mount?.ship) })) : null;
     const level = saved.level ?? FORMER[saved.difficulty ?? -1], difficulty = DIFFICULTIES.findIndex(({ id }) => id === level);
     if (!cup || (players !== 1 && players !== 2) || difficulty < 0) return null;
-    if (!whole(round, 0, cup.courses.length - 1) || !whole(spares, 0, 99) || !Array.isArray(mounts) || mounts.length !== players || !mounts.every(known)) return null;
+    if (!whole(round, 0, cup.courses.length - 1) || !whole(spares, 0, 99) || !mounts || mounts.length !== players || !mounts.every(known)) return null;
     const tally = (list: unknown): list is number[] => Array.isArray(list) && list.length === entrants && list.every((n) => whole(n, 0, 9999));
     if (!tally(points) || !tally(gained) || (round > 0 && !isOrder(order, entrants))) return null;
     if (!Array.isArray(history) || history.length !== round || !history.every((places) => Array.isArray(places) && places.length === players && places.every((n) => whole(n, 0, entrants)))) return null;

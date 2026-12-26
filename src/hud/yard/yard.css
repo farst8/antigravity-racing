@@ -17,7 +17,8 @@
 .yard .tabs button:hover { color: #fff; }
 .yard .tabs button.lit { background: #ffc61a; color: #12151f; }
 
-.picks { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 0.35em; touch-action: pan-y; }
+.picks { --above: 0em; --below: 0em; flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 0.35em; touch-action: pan-y; mask-image: linear-gradient(#0003, #000 var(--above), #000 calc(100% - var(--below)), #0003); }
+.picks.above { --above: 2em; } .picks.below { --below: 2.4em; }
 .pick { flex: none; box-sizing: border-box; }
 .pick .label { color: #c6cde0; font-size: 1.15em; }
 .pick .label small { display: block; font-size: 0.8em; line-height: 1.2; font-weight: 500; color: #aab3ce; }
@@ -26,7 +27,7 @@
 
 /* Miniaturas: la nave, con cada opción puesta. */
 .pick.grid { margin-bottom: 0.4em; }
-.pick.grid .choices { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.35em; }
+.pick.grid .choices { display: grid; grid-template-columns: repeat(var(--columns), 1fr); gap: 0.35em; }
 .pick.grid .choice { aspect-ratio: 1.68; padding: 0; overflow: hidden; background: radial-gradient(ellipse 80% 60% at 50% 74%, #2b3a6e66, transparent), #10142acc; color: #c6cde0; }
 .pick.grid canvas { display: block; width: 100%; height: 100%; opacity: 0.86; }
 .pick.grid .sign { position: absolute; inset: 0 0 0.5em; display: grid; place-content: center; font: 300 3.6em/1 system-ui, sans-serif; color: #ffc61a; }

@@ -19,7 +19,7 @@ import { OriginalScreen } from '../hud/originalScreen';
 import { OwnScreen } from '../hud/ownScreen';
 import { Podium } from '../hud/podium';
 import type { Editing, GrandPrix } from '../hud/screens';
-import { Screens } from '../hud/screens';
+import { KNOCK_MARK, Screens } from '../hud/screens';
 import { Signs } from '../hud/signs';
 import { Standing } from '../hud/standing';
 import { Status } from '../hud/status';
@@ -39,7 +39,7 @@ import { chooseFiles, chooseFolder, homeOf, pack, readDropped } from '../pack/pa
 import { STEPS_PER_SECOND } from '../physics/constants';
 import { computeStats } from '../physics/machine';
 import { RULES } from '../physics/rules';
-import { RIVALS, SHIPS } from '../race/roster';
+import { FLEET, RIVALS } from '../race/roster';
 import { LIVERY_NAMES, liveryOf } from '../rendering/shipModel';
 import { Showroom } from '../rendering/showroom';
 import { isShip, ownShips, shipAt } from '../shipyard/fleet';
@@ -60,7 +60,7 @@ import { PhoneScreen } from './phoneScreen';
 import type { Desk } from './session';
 import { RaceSession } from './session';
 import type { Settings } from './settings';
-import { PACES, PHYSICS, REFLECTIONS, RUMBLE_GAINS, loadSettings, saveSettings } from './settings';
+import { KNOCK_OFF, PACES, PHYSICS, REFLECTIONS, RUMBLE_GAINS, loadSettings, saveSettings } from './settings';
 import { keepEngines, recallEngines } from './tunes';
 
 /**
@@ -87,6 +87,8 @@ const RESULTS_GUARD = 25;
 const SHOWN = 3;
 /** Cada cuánto se mira, con la ventana tapada, si hay que seguir corriendo, en ms. */
 const HIDDEN_BEAT = 50;
+/** Lo que se ve que un golpecito ha contado, al probarlo, en ms. */
+const FELT_MS = 900;
 /** Lo que se juega con cada cartel del menú, y el campeonato para uno o para dos. */
 const PLANS: Record<Exclude<Choice, 'options' | 'editor' | 'yard'> | 'cup' | 'sharedCup', Plan> = {
   race: { mode: 'race', players: 1 },
@@ -280,6 +282,10 @@ export class Game {
         audio.preview(channel);
       },
       fullscreen: { offered: () => this.phone.offered, installable: () => this.phone.installable },
+      knock: () => {
+        const { touch: { knock: { peak, limit, felt } }, motion } = input;
+        return { sensor: motion.state, force: Math.min(1, (peak / limit) * KNOCK_MARK), felt: performance.now() - felt < FELT_MS };
+      },
       copyLog: () => this.copyLog(),
       pack: {
         offered: pack.served,
@@ -794,7 +800,7 @@ export class Game {
 
   /** Pasa a la nave siguiente, o a la anterior, por el orden de la rejilla. */
   private nextShip(direction: number): void {
-    const fleet = [...SHIPS.keys(), ...ownShips()], { length } = fleet;
+    const fleet = [...FLEET, ...ownShips()], { length } = fleet;
     this.mount(fleet[(Math.max(0, fleet.indexOf(this.settings.pilots[0].ship)) + direction + length) % length]);
   }
 
@@ -955,6 +961,7 @@ export class Game {
   private showTouch(): void {
     const { input: { touch }, stage, session, screens: { shown, nested }, settings } = this;
     markTouch(touch.active);
+    this.screens.update();
     const driving = stage === 'race' && shown === null && session !== null;
     this.pad.update(touch.active && driving ? session.touchPad(settings.throttle === 1) : null);
     if (!touch.active) {
@@ -985,6 +992,7 @@ export class Game {
     // Al cambiarla se nota en la mano lo elegido.
     if (gain !== input.rumbleGain && gain > 0) input.all.rumble.hit(0.7, 0.7, 260);
     input.rumbleGain = gain;
+    input.knocking = isHandheld() && settings.knock !== KNOCK_OFF ? settings.knock : null;
     input.directSteering = RULES[this.match?.physics ?? settings.physics].directSteering;
     audio.setVolumes(settings.volumes);
     if (settings.fullscreen === 1) this.phone.leave();

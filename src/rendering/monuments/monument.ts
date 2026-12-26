@@ -3,6 +3,7 @@ import type { Vec3 } from '../../math/vec3';
 import type { Track } from '../../track/track';
 import type { Drop } from '../city';
 import type { Living } from '../cityLife';
+import type { JungleLand } from '../jungle/land';
 import { LIGHT_BLENDING } from '../wetRoad';
 
 /** Lo que se ve desde toda la vuelta y hace que una pista no se confunda con otra. */
@@ -18,7 +19,12 @@ export interface MonumentPlan {
   /** Donde no puede haber edificios. */
   readonly clear?: readonly Drop[];
   readonly pools?: readonly Pool[];
-  raise(track: Track, ground: number): Monument;
+  /** La selva que lo rodea. */
+  readonly land?: JungleLand;
+  /** Dónde cruza la pista una cascada, en fracción de la vuelta en planta. */
+  readonly veils?: readonly number[];
+  /** @param ground altura del suelo o del agua; @param heightAt la del terreno en cada sitio */
+  raise(track: Track, ground: number, heightAt: (x: number, z: number) => number): Monument;
 }
 
 /** Se ven desde la otra punta de la pista. */

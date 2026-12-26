@@ -52,7 +52,8 @@ export type BoardLine = Grid | Strip | Action;
 interface Cell { readonly element: HTMLButtonElement; readonly detail: HTMLElement; picture: Element | null; drawn: string }
 interface View { readonly line: BoardLine; readonly element: HTMLElement; readonly note: HTMLElement; readonly value: HTMLElement; readonly cells: readonly Cell[] }
 
-export const GRID_COLUMNS = 5;
+/** Columnas de una rejilla: con pocas cosas que enseñar, cada una se ve más grande. */
+export const columnsFor = (count: number): number => (count > 12 ? 5 : 4);
 /** Las filas cortas, de medidas y letras, tienen principio y fin; las de colores dan la vuelta. */
 const WRAPS = 12;
 /** Fotogramas sin que cambie nada antes de volver a dibujar las miniaturas. */
@@ -72,7 +73,7 @@ export class PickBoard {
   private cursor = 0;
   private calm = 0;
 
-  constructor(private readonly sound: (sound: 'move' | 'accept') => void) {}
+  constructor(private readonly sound: (sound: 'move' | 'accept') => void) { this.element.addEventListener('scroll', () => this.shade(), { passive: true }); }
 
   /** Pone otras líneas. @param at la que queda elegida */
   show(lines: readonly BoardLine[], at = 0): void {
@@ -115,6 +116,7 @@ export class PickBoard {
       holder.append(button);
       return { element: button, detail, picture: null, drawn: '' };
     });
+    if (line.kind === 'grid') holder.style.setProperty('--columns', String(columnsFor(cells.length)));
     element.classList.toggle('tries', line.kind === 'grid' && line.tryOn !== undefined);
     if (line.kind === 'strip') {
       label.append(note);
@@ -158,10 +160,10 @@ export class PickBoard {
   private climb(down: number): void {
     const { line, cells } = this.views[this.at];
     if (line.kind === 'grid') {
-      const now = this.placeIn(line), next = now + down * GRID_COLUMNS, last = cells.length - 1;
+      const columns = columnsFor(cells.length), now = this.placeIn(line), next = now + down * columns, last = cells.length - 1;
       if (next >= 0 && next <= last) return this.pick(this.at, next);
       // La última fila puede no estar entera: se baja a la última que haya.
-      if (down > 0 && Math.floor(now / GRID_COLUMNS) < Math.floor(last / GRID_COLUMNS)) return this.pick(this.at, last);
+      if (down > 0 && Math.floor(now / columns) < Math.floor(last / columns)) return this.pick(this.at, last);
     }
     this.pass(down);
   }
@@ -235,6 +237,13 @@ export class PickBoard {
     else if (own.bottom > box.bottom) this.element.scrollTop += own.bottom - box.bottom;
   }
 
+  /** Si la lista no cabe entera, se desvanece por donde sigue. */
+  private shade(): void {
+    const { scrollTop, scrollHeight, clientHeight, classList } = this.element;
+    classList.toggle('above', scrollTop > 4);
+    classList.toggle('below', scrollTop + clientHeight < scrollHeight - 4);
+  }
+
   refresh(): void {
     if (this.views.length === 0) return;
     if (this.unseen(this.at)) this.at = Math.max(0, this.views.findIndex((_, i) => !this.unseen(i)));
@@ -257,6 +266,7 @@ export class PickBoard {
         button.classList.toggle('barred', barred);
       });
     });
+    this.shade();
   }
 
   /** Dibuja una de las miniaturas que falten o hayan cambiado, la señalada antes que ninguna. Una por fotograma, y con la mano quieta. */

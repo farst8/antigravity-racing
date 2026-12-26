@@ -344,8 +344,8 @@ describe('apartado de pistas originales', () => {
   });
 
   it('hay una copa por cada seis, para uno o para dos, y se puede dejar a medias', async () => {
-    const kinds: readonly CupKind[] = ['jack', 'queen', 'king', 'joker'], random = seededRandom(1), mount = { ship: 3, livery: 0 };
-    expect(cupKinds().slice(2, 6)).toEqual(kinds);
+    const kinds: readonly CupKind[] = ['jack', 'queen', 'king', 'joker'], random = seededRandom(1), mount = { ship: 5, livery: 0 };
+    expect(cupKinds().slice(3, 7)).toEqual(kinds);
     expect(kinds.every(needsCartridge)).toBe(true);
     expect(needsCartridge('titan') || needsCartridge('wild')).toBe(false);
     expect(previewCup('jack')).toEqual(Array(6).fill(null));

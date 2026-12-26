@@ -174,6 +174,30 @@ export class Effects {
     this.burst(pos, this.still, 60, 30, 'drift', 2.4);
   }
 
+  /** Una nave atraviesa una cascada: el agua revienta a su alrededor y sale despedida con ella. */
+  douse(v: Vehicle): void {
+    const { up, left, forward } = v.basis;
+    for (let i = 0; i < 26; i++) {
+      const angle = Math.random() * Math.PI * 2, out = 1.5 + Math.random() * 7;
+      this.offset.copy(left).scale(Math.cos(angle) * out).addScaled(up, Math.abs(Math.sin(angle)) * out + 1);
+      this.at.copy(v.pos).addScaled(this.offset, 3).addScaled(forward, 10 - Math.random() * 50);
+      this.a.copy(v.vel).scale(0.12 + Math.random() * 0.55);
+      if (i % 3 === 0) this.particles.emit(this.at, this.offset, this.a, { kind: SPRITE.glow, ramp: 'drift', span: 20 + Math.random() * 20, size: 9, grow: 34 + Math.random() * 30, alpha: 0.11, drag: 0.93, gravity: 0.1 });
+      else this.particles.emit(this.at, this.offset, this.a, { kind: SPRITE.glow, ramp: 'drift', span: 26 + Math.random() * 26, size: 1.8 + Math.random() * 1.9, grow: 0.8, alpha: 0.85, drag: 0.98, gravity: 0.42 }, { up: v.surface.basis.up, at: v.surface.pos });
+    }
+  }
+
+  /** Lo que sigue chorreando después. @param left lo mojada que va aún, de 1 a 0 */
+  drip(v: Vehicle, left: number): void {
+    if (Math.random() > left * 1.3) return;
+    const { up, left: aside, forward } = v.basis;
+    this.at.copy(v.pos).addScaled(aside, (Math.random() - 0.5) * 34).addScaled(forward, -14 - Math.random() * 10).addScaled(up, 2);
+    this.offset.copy(aside).scale((Math.random() - 0.5) * 2.4).addScaled(up, 0.6 + Math.random() * 1.6);
+    this.a.copy(v.vel).scale(0.55 + Math.random() * 0.3);
+    this.particles.emit(this.at, this.offset, this.a, { kind: SPRITE.glow, ramp: 'drift', span: 16 + Math.random() * 16, size: 2 + Math.random() * 1.8, grow: 0.8, alpha: 0.85, drag: 0.98, gravity: 0.34 }, { up: v.surface.basis.up, at: v.surface.pos });
+    if (Math.random() < left * 0.6) this.particles.emit(this.at, this.offset, this.a, { kind: SPRITE.glow, ramp: 'drift', span: 22, size: 7, grow: 34, alpha: 0.13 * left, drag: 0.95 });
+  }
+
   /** Restos en llamas o humeando. @param size tamaño del trozo; @param fire fuego que le queda, de 0 a 1; @param tick reparte las bocanadas en el tiempo */
   smolder(pos: Vec3, up: Vec3, wind: Vec3, size: number, fire: number, tick: number): void {
     for (let n = fire > 0.5 ? 3 : fire > 0.2 || (fire > 0 && tick % 2 === 0) ? 1 : 0; n > 0; n--) {

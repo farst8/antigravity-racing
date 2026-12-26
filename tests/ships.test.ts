@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { RIVALS, SHIPS } from '../src/race/roster';
+import { FLEET, RIVALS, SHIPS, inService } from '../src/race/roster';
 import { LIVERY_NAMES, designOf, liveryOf, shipGeometry } from '../src/rendering/shipModel';
 
 describe('naves', () => {
-  it.each(SHIPS.map((s, ship) => ({ name: s.name, ship })))('$name tiene un modelo de su tamaño, con las toberas a popa y ligero de triángulos', ({ ship }) => {
+  it.each(FLEET.map((ship) => ({ name: SHIPS[ship].name, ship })))('$name tiene un modelo de su tamaño, con las toberas a popa y ligero de triángulos', ({ ship }) => {
     const geometry = shipGeometry({ ship, livery: 0 });
     geometry.computeBoundingBox();
     const { min, max } = geometry.boundingBox!;
@@ -21,13 +21,22 @@ describe('naves', () => {
   });
 
   it('cada una sale de fábrica con su propia pintura y admite las demás', () => {
-    const own = SHIPS.map((_, ship) => liveryOf({ ship, livery: 0 }).hull);
-    expect(new Set(own).size).toBe(SHIPS.length);
+    const own = FLEET.map((ship) => liveryOf({ ship, livery: 0 }).hull);
+    expect(new Set(own).size).toBe(FLEET.length);
     LIVERY_NAMES.forEach((_, livery) => expect(liveryOf({ ship: 0, livery }).hull).toBeTypeOf('number'));
   });
 
+  it('las que se quitaron no salen en ningún sitio, y lo que se guardó con ellas pasa a otra', () => {
+    expect(FLEET).toHaveLength(50);
+    for (const ship of [2, 3, 4, 6, 8]) {
+      expect(FLEET).not.toContain(ship);
+      expect(SHIPS[inService(ship)]).toBeDefined();
+    }
+    for (const ship of FLEET) expect(inService(ship)).toBe(ship);
+  });
+
   it('los rivales las usan todas y no hay dos iguales en la parrilla', () => {
-    expect(new Set(RIVALS.map((r) => r.ship)).size).toBe(Math.min(SHIPS.length, RIVALS.length));
+    expect(new Set(RIVALS.map((r) => r.ship)).size).toBe(Math.min(FLEET.length, RIVALS.length));
     expect(new Set(RIVALS.map((r) => `${r.ship}.${r.livery}`)).size).toBe(RIVALS.length);
     for (const { ship, livery } of RIVALS) {
       expect(SHIPS[ship]).toBeDefined();

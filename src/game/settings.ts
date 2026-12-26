@@ -2,6 +2,8 @@ import type { Volumes } from '../audio/volumes';
 import { readVolumes } from '../audio/volumes';
 import { VIEW_NAMES } from '../camera/chaseCamera';
 import { clamp } from '../math/vec3';
+import { asksForMotion } from '../input/knock';
+import { canBuzz } from '../input/rumble';
 import { DIFFICULTIES } from '../race/difficulty';
 import { SHIPS } from '../race/roster';
 import { SHIP_NUMBERS, isKept } from '../shipyard/fleet';
@@ -9,7 +11,7 @@ import { SHIP_NUMBERS, isKept } from '../shipyard/fleet';
 /** Lo que elige cada jugador. Cada nave, de serie o propia, recuerda su ajuste de motor por su número (shipyard/fleet.ts). */
 export interface Pilot { ship: number; livery: number; view: number; engines: number[] }
 /** Lo que se elige antes de correr. */
-export interface Settings { readonly pilots: readonly [Pilot, Pilot]; difficulty: number; ghost: number; split: number; reflections: number; pace: number; rumble: number; throttle: number; graphics: number; fullscreen: number; scenery: number; physics: number; volumes: Volumes }
+export interface Settings { readonly pilots: readonly [Pilot, Pilot]; difficulty: number; ghost: number; split: number; reflections: number; pace: number; rumble: number; throttle: number; knock: number; graphics: number; fullscreen: number; scenery: number; physics: number; volumes: Volumes }
 
 /** Correr contra el fantasma de la pista, o a solas. */
 export const GHOSTS = ['On', 'Off'] as const;
@@ -25,8 +27,11 @@ export const RUMBLES = ['Full', 'Soft', 'Off'] as const;
 export const RUMBLE_GAINS: readonly number[] = [1, 0.5, 0];
 
 /** En un teléfono: el gas se pone solo, o tiene su botón. */
-export const THROTTLES = ['Automatic', 'By hand'] as const;
-export const THROTTLE_NOTES = ['Brake to let go of it', 'A Gas button on the right'] as const;
+export const THROTTLES = ['On its own', 'Gas button'] as const;
+export const THROTTLE_NOTES = ['Brake to let go of it', 'Hold it down with your right thumb'] as const;
+/** Y el turbo, con un golpecito en el propio teléfono, según lo fuerte que haya que darlo: los tres primeros van en el orden de KNOCK_LIMITS (input/knock.ts). */
+export const KNOCKS = ['Light tap', 'Medium tap', 'Firm tap', 'Off'] as const;
+export const KNOCK_OFF = KNOCKS.length - 1;
 /** Cuánto se le pide a la tarjeta gráfica de un teléfono, en el orden de rendering/quality.ts. */
 export const GRAPHICS = ['Automatic', 'High', 'Medium', 'Low'] as const;
 export const GRAPHICS_NOTES = ['Keeps to 60 FPS on its own', 'Sharp, and it uses the most battery', 'Softer reflections', 'For older phones'] as const;
@@ -65,6 +70,8 @@ export function loadSettings(liveries: number): Settings {
     pace: index(saved.pace, PACES.length, 0),
     rumble: index(saved.rumble, RUMBLES.length, 0),
     throttle: index(saved.throttle, THROTTLES.length, 0),
+    // Un iPhone, que es el que ni vibra ni da el sensor sin preguntar, interrumpiría para pedirlo: allí se enciende a mano.
+    knock: index(saved.knock, KNOCKS.length, asksForMotion() && !canBuzz() ? KNOCK_OFF : 1),
     graphics: index(saved.graphics, GRAPHICS.length, 0),
     fullscreen: index(saved.fullscreen, FULLSCREENS.length, 0),
     scenery: index(saved.scenery, SCENERIES.length, 0),

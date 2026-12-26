@@ -17,6 +17,8 @@ export interface Cup {
 export const CUPS: readonly Cup[] = [
   { id: 'titan', name: 'Titan Cup', courses: ['marea', 'ocho', 'cinta', 'canon', 'abismo', 'placa'] },
   { id: 'spade', name: 'Spade Cup', courses: ['metro', 'duna', 'puente', 'helice', 'caldera', 'puerto'] },
+  // Las seis de la selva, de la más abierta a la más cerrada; el árbol, para el final.
+  { id: 'jade', name: 'Jade Cup', courses: ['copas', 'catarata', 'templo', 'tronco', 'torrente', 'arbol'] },
 ];
 
 /** Las cuatro del original, con sus pistas en su orden (menus.c, el Gran Premio). Hacen falta las del cartucho. */
@@ -29,7 +31,7 @@ const WILD = { id: 'comodin', name: 'X Cup' } as const;
 const WILD_RACES = 6;
 
 /** Las copas que se pueden empezar. */
-export type CupKind = 'titan' | 'spade' | (typeof ORIGINAL_KINDS)[number] | 'wild' | 'own';
+export type CupKind = 'titan' | 'spade' | 'jade' | (typeof ORIGINAL_KINDS)[number] | 'wild' | 'own';
 
 export const isOriginal = (kind: string): boolean => ORIGINAL_CUPS.some(({ id }) => id === kind);
 /** Aún no se puede correr: es una de las del original y no se ha leído ningún cartucho. */
@@ -71,13 +73,14 @@ export function previewCup(kind: CupKind): ReadonlyArray<string | null> {
   return Array.from({ length: WILD_RACES }, (_, i) => known[i] ?? null);
 }
 /** Lo que se ofrece en GP Race, en orden. Las propias, solo si hay alguna. */
-export const cupKinds = (): readonly CupKind[] => ['titan', 'spade', ...ORIGINAL_KINDS, 'wild', ...(ownReady() > 0 ? ['own' as const] : [])];
+export const cupKinds = (): readonly CupKind[] => ['titan', 'spade', 'jade', ...ORIGINAL_KINDS, 'wild', ...(ownReady() > 0 ? ['own' as const] : [])];
 /** Qué pistas lleva cada una, en una frase. */
 export function describeCup(kind: CupKind): string {
   if (needsCartridge(kind)) return 'Needs the file from your cartridge: press A to choose it';
   if (isOriginal(kind)) return 'Six courses from your cartridge, in their own order';
   if (kind === 'titan') return 'The first championship: a loop, long jumps, open edges and nothing but right angles';
   if (kind === 'spade') return 'The second championship: a road that swells and shrinks, a broken bridge, a double helix and a volcano';
+  if (kind === 'jade') return 'The third championship: into the jungle, over the treetops, behind a waterfall and down a giant root';
   if (kind === 'wild') return 'Six new courses, drawn at random every time';
   const own = ownReady();
   return own >= WILD_RACES ? 'Your own courses: the last six you have worked on' : `${own} of your own courses, and the rest drawn at random`;

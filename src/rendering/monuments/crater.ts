@@ -49,7 +49,7 @@ void main() {
   float h = vUv.y, x = ( vUv.x - 0.5 ) * 2.0;
   // Sube derecha y el viento la tumba.
   x -= 0.42 * h * h;
-  float width = 0.085 + 0.42 * pow( h, 0.75 );
+  float width = 0.085 + 0.42 * pow( max( 0.0, h ), 0.75 );
   vec2 p = vec2( x * 7.5, h * 13.0 - time * 0.2 );
   // Los borbotones se deforman unos a otros: si no, se notan los cuadros del ruido.
   p += 0.7 * vec2( drift( p * 1.7 + 5.0 ), drift( p.yx * 1.7 + 17.0 ) ) - 0.35;

@@ -9,13 +9,15 @@ import { Vehicle } from '../src/physics/vehicle';
 import { DIFFICULTIES } from '../src/race/difficulty';
 import { Race } from '../src/race/race';
 import { SHIPS } from '../src/race/roster';
-import { TrackClearance } from '../src/rendering/clearance';
+import { raiseCanyon } from '../src/rendering/canyonTerrain';
+import { TrackClearance, lineOf } from '../src/rendering/clearance';
 import { MONUMENTS } from '../src/rendering/monuments';
 import { Autopilot } from '../src/track/autopilot';
 import { buildCircuit } from '../src/track/circuitBuilder';
 import { CornerLimits } from '../src/track/cornerLimits';
 import type { Track } from '../src/track/track';
-import { createFrame } from '../src/track/track';
+import { EYE_SPAN, HELIX } from '../src/track/helixCircuit';
+import { createFrame, laneOf } from '../src/track/track';
 
 const NEW = ['placa', 'duna', 'puente', 'helice', 'caldera'] as const;
 type Id = (typeof NEW)[number];
@@ -23,7 +25,7 @@ const specs = new Map(NEW.map((id) => [id, COURSES.find((c) => c.id === id)!])),
 const trackOf = (id: Id): Track => tracks.get(id)!, f = createFrame(), stats = computeStats(SHIPS[0], 0.5);
 const along = <T>(track: Track, see: (s: number) => T, step = 50): T[] => Array.from({ length: Math.floor(track.length / step) }, (_, i) => see(i * step));
 
-describe('los dos campeonatos', () => {
+describe('los dos primeros campeonatos', () => {
   it('son doce pistas distintas, seis en cada uno, y ninguna sale del generador', () => {
     const [titan, spade] = CUPS, all = [...titan.courses, ...spade.courses];
     expect([titan.courses.length, spade.courses.length, new Set(all).size]).toEqual([6, 6, 12]);
@@ -58,10 +60,47 @@ describe('lo que distingue a cada pista nueva', () => {
     const track = trackOf('duna'), widths = along(track, (s) => track.sample(s, f).halfWidth);
     expect(Math.max(...widths) / Math.min(...widths)).toBeGreaterThan(7);
   });
-  it('Twin Helix: se corre por dentro, de canto y por fuera, y siempre hacia arriba y hacia abajo de la hélice', () => {
-    const track = trackOf('helice'), bends = along(track, (s) => track.sample(s, f).bend), ups = along(track, (s) => track.sample(s, f).basis.up.y);
-    expect([Math.max(...bends) > 1.2, Math.min(...bends) < -1.2]).toEqual([true, true]);
+  it('Twin Helix: la ida se corre por dentro y de canto, boca arriba y boca abajo, y no hay por dónde caerse', () => {
+    const track = trackOf('helice'), out = along(track, (s) => s).filter((s) => s < track.length * 0.45), ups = out.map((s) => track.sample(s, f).basis.up.y);
+    expect(Math.max(...out.map((s) => track.sample(s, f).bend))).toBeGreaterThan(1.2);
     expect([Math.max(...ups) > 0.95, Math.min(...ups) < -0.95]).toEqual([true, true]);
+    expect(track.zones.open).toHaveLength(0);
+  });
+  it('Twin Helix: la vuelta pasa derecha por el hueco de la ida, sin retorcerse, y nada la roza', () => {
+    const track = trackOf('helice'), eye = along(track, (s) => s).filter((s) => { const { pos } = track.sample(s, f); return s > track.length * 0.6 && pos.x > EYE_SPAN[0] && pos.x < HELIX.length * 0.62; });
+    expect(eye.length * 50).toBeGreaterThan(8000);
+    const next = createFrame(), off = new Vec3();
+    for (const s of eye) {
+      const { pos, basis: { up, left }, halfWidth } = track.sample(s, f);
+      expect(up.y).toBeGreaterThan(0.95);
+      expect(Math.hypot(pos.y - HELIX.height, pos.z)).toBeLessThan(260);
+      for (const d of along(track, (q) => q).filter((q) => q < track.length * 0.45)) {
+        track.sample(d, next);
+        if (Math.abs(next.pos.x - pos.x) > 700) continue;
+        // De borde a borde, el punto más cercano de la otra calzada queda por encima de una nave y de la cámara, o fuera de los muros.
+        for (const side of [-1, 0, 1]) {
+          off.subVectors(next.pos, pos).addScaled(next.basis.left, side * next.halfWidth);
+          expect(Math.abs(off.dot(left)) > halfWidth + 60 || Math.abs(off.dot(up)) > 330, `a ${Math.round(pos.x)}`).toBe(true);
+        }
+      }
+    }
+  });
+  it('en todas las pistas, la energía, los turbos, el hielo y el barro quedan dentro de la calzada', () => {
+    for (const { id, circuit } of COURSES) {
+      const track = buildCircuit(circuit), { pits, boostPads, grounds } = track.zones;
+      for (const zone of [...pits, ...boostPads, ...grounds]) for (let d = 0; d <= zone.length; d += zone.length / 12) {
+        const { lateral, halfWidth } = laneOf(zone, d);
+        // Veinte unidades quedan bajo el pie del muro.
+        expect(Math.abs(lateral) + halfWidth - track.sample(zone.start + d, f).halfWidth, `${id} en ${(zone.start / track.length).toFixed(3)}`).toBeLessThan(20);
+      }
+    }
+  });
+  it('Hourglass Dunes: la roca se aparta también donde la calzada es más ancha', () => {
+    const track = trackOf('duna'), black = new THREE.Color(0), { heightAt } = raiseCanyon(lineOf(track), track.ground, [], [], { toSun: new THREE.Vector3(0, 1, 0), sun: black, sky: black, bounce: black }, MONUMENTS.hourglass.pools);
+    for (const s of along(track, (d) => d, 100)) for (const side of [-1, -0.5, 0, 0.5, 1]) {
+      const { pos, halfWidth, basis: { left } } = track.sample(s, f), p = new Vec3().copy(pos).addScaled(left, side * (halfWidth + 40));
+      expect(heightAt(p.x, p.z) - p.y, `${side} en ${(s / track.length).toFixed(3)}`).toBeLessThan(-30);
+    }
   });
   it('Ember Caldera: baja en canal, sale por un túnel que pasa bajo la propia espiral y vuelve a subir', () => {
     const track = trackOf('caldera'), [tunnel] = track.zones.tunnels, ys = along(track, (s) => track.sample(s, f).pos.y);
@@ -126,7 +165,7 @@ function onRoad(track: Track, p: Vec3): boolean {
 
 describe('los monumentos', () => {
   it.each(NEW)('%s: nada se mete en el hueco por el que corren las naves', (id) => {
-    const track = trackOf(id), clearance = new TrackClearance(track), { group } = MONUMENTS[specs.get(id)!.monument!].raise(track, track.ground), p = new Vec3(), v = new THREE.Vector3();
+    const track = trackOf(id), clearance = new TrackClearance(track), { group } = MONUMENTS[specs.get(id)!.monument!].raise(track, track.ground, () => track.ground), p = new Vec3(), v = new THREE.Vector3();
     let seen = 0, inside = 0;
     group.updateMatrixWorld(true);
     group.traverse((o) => {

@@ -6,9 +6,10 @@ import type { Track } from '../track/track';
 import { createFrame } from '../track/track';
 import type { Living } from './cityLife';
 import { createBeacons } from './cityLife';
-import type { CanyonGround, Narrows, PathPoint, Sunlight } from './canyonTerrain';
+import type { CanyonGround, Narrows, Sunlight } from './canyonTerrain';
 import { raiseCanyon } from './canyonTerrain';
-import { TrackClearance } from './clearance';
+import type { LinePoint } from './clearance';
+import { ROOMY, TrackClearance } from './clearance';
 import { createTrestle } from './trestle';
 import { standBox, strut } from './islands';
 import { MeshBuilder, mixedMaterial } from './meshBuilder';
@@ -35,8 +36,6 @@ const LAMP_LIMIT = 2700;
 const SODIUM = 0xffa04a;
 const FLOOD_COLORS = [SODIUM, 0xff8a3c, SODIUM, 0x46c8d8, SODIUM, 0xff5a4a] as const;
 const SPIRES = 90;
-/** Calzada más ancha que esto: lo que se planta a los lados se aparta lo que sobre. */
-const ROOMY = 430;
 /** Más arriba de esto, una chimenea sería una aguja sin sentido. */
 const SPIRE_MAX = 1700;
 /** Alrededor de un claro no se levantan agujas que tapen lo que hay en él. */
@@ -166,7 +165,7 @@ function sunlightOf(theme: Theme): Sunlight {
  * Cañón al atardecer: paredes por capas que se dan sombra, la estructura que sostiene la pista, arcos de roca sobre ella,
  * chimeneas, casas excavadas y minas en los bordes. @param level altura del río; @param rocks arcos y desfiladeros; @param pools claros en el fondo
  */
-export function createCanyon(track: Track, path: readonly PathPoint[], level: number, theme: Theme, { arches, gorges } = SCARLET_ROCKS, pools: readonly Pool[] = []): Living {
+export function createCanyon(track: Track, path: readonly LinePoint[], level: number, theme: Theme, { arches, gorges } = SCARLET_ROCKS, pools: readonly Pool[] = []): Living {
   const group = new THREE.Group(), random = seededRandom(2027), f = createFrame(), floods: Flood[] = [], solid = new MeshBuilder(), glow = new MeshBuilder();
   const clearance = new TrackClearance(track);
   // Focos a los dos lados de los tramos hundidos, donde ya no llega el sol.

@@ -13,49 +13,44 @@ type Model = Blueprint & { readonly about: string };
 /** Los modelos de partida: cada uno enseña una manera distinta de combinar las piezas. */
 export const MODELS: readonly Model[] = [
   {
-    ...MIDDLE, name: 'Falconet', about: 'A classic fighter, and good at everything', hull: 0, nose: 0, cockpit: 1, wings: 1, fins: 2, engines: 1, extras: extras(0, 1), wingPlace: 1,
-    pattern: 4, paint: 10, second: 19, trim: 2, glass: 0, number: 7, body: 3, boost: 2, grip: 3,
+    ...MIDDLE, name: 'Falconet', about: 'Clean lines, and good at everything', hull: 0, nose: 0, cockpit: 0, wings: 2, fins: 2, engines: 1, wingPlace: 1,
+    pattern: 4, paint: 10, second: 19, trim: 4, glass: 2, number: 7, body: 3, boost: 2, grip: 3,
   },
   {
-    ...MIDDLE, name: 'Anvil', about: 'Armour, weight and a rocket', hull: 3, nose: 3, cockpit: 5, wings: 8, fins: 7, engines: 6, extras: extras(5, 7), span: 1,
-    pattern: 5, paint: 22, second: 4, trim: 3, glass: 2, number: 44, body: 4, boost: 3, grip: 1,
+    ...MIDDLE, name: 'Anvil', about: 'Weight, width and a huge drum engine', hull: 5, nose: 4, cockpit: 3, wings: 10, fins: 8, engines: 6,
+    pattern: 5, paint: 26, second: 3, trim: 19, glass: 2, number: 44, body: 4, boost: 3, grip: 1,
   },
   {
-    ...MIDDLE, name: 'Mayfly', about: 'As light as they come, and quick to turn', hull: 0, nose: 0, cockpit: 3, wings: 2, fins: 3, engines: 0, length: 1, height: 1, span: 1, ballast: 0,
-    pattern: 2, paint: 5, second: 23, trim: 19, glass: 5, number: 88, body: 1, boost: 2, grip: 4,
+    ...MIDDLE, name: 'Mayfly', about: 'As light as they come, and quick to turn', hull: 6, nose: 1, cockpit: 4, wings: 3, fins: 1, engines: 0, height: 1, ballast: 0,
+    pattern: 2, paint: 4, second: 22, trim: 0, glass: 0, number: 88, body: 1, boost: 2, grip: 4,
   },
   {
-    ...MIDDLE, name: 'Catamaran', about: 'Two hulls and a spark between them', hull: 5, nose: 0, cockpit: 0, wings: 3, fins: 2, engines: 1, extras: extras(8), span: 1,
+    ...MIDDLE, name: 'Catamaran', about: 'Two hulls and a spark between them', hull: 10, nose: 0, cockpit: 2, wings: 5, fins: 5, engines: 1, extras: extras(5),
     pattern: 1, paint: 19, second: 12, trim: 9, glass: 6, number: 21, body: 1, boost: 3, grip: 2,
   },
   {
-    ...MIDDLE, name: 'Stingray', about: 'Flat, broad and glued to the track', hull: 6, nose: 2, cockpit: 2, wings: 7, fins: 5, engines: 4, height: 1, extras: extras(9),
-    pattern: 9, paint: 8, second: 11, trim: 4, glass: 1, number: 12, body: 2, boost: 2, grip: 4,
+    ...MIDDLE, name: 'Stingray', about: 'Flat, broad and glued to the track', hull: 8, nose: 2, cockpit: 2, wings: 0, fins: 3, engines: 4, height: 1, extras: extras(6),
+    pattern: 9, paint: 8, second: 11, trim: 4, glass: 3, number: 12, body: 2, boost: 2, grip: 4,
   },
   {
-    ...MIDDLE, name: 'Hot Rod', about: 'All engine, and flames to match', hull: 9, nose: 7, cockpit: 3, wings: 0, fins: 8, engines: 8, width: 3, extras: extras(4, 5),
-    pattern: 6, paint: 23, second: 2, trim: 3, glass: 7, number: 66, body: 2, boost: 4, grip: 1,
+    ...MIDDLE, name: 'Hot Rod', about: 'All engine, and flames to match', hull: 7, nose: 9, cockpit: 1, wings: 0, fins: 5, engines: 5, extras: extras(4),
+    pattern: 6, paint: 0, second: 3, trim: 4, glass: 7, number: 66, body: 2, boost: 4, grip: 1,
   },
   {
-    ...MIDDLE, name: 'Crosswind', about: 'Four wings and four jets', hull: 7, nose: 8, cockpit: 0, wings: 6, fins: 0, engines: 3, extras: extras(3),
-    pattern: 2, paint: 20, second: 0, trim: 0, glass: 2, number: 5, body: 2, boost: 3, grip: 2,
+    ...MIDDLE, name: 'Crosswind', about: 'Two tall fins, as far out as they go', hull: 2, nose: 5, cockpit: 0, wings: 4, fins: 0, engines: 3,
+    pattern: 3, paint: 19, second: 0, trim: 10, glass: 0, number: 5, body: 2, boost: 3, grip: 2,
   },
   {
-    ...MIDDLE, name: 'Mammoth', about: 'The biggest thing on the grid', hull: 8, nose: 6, cockpit: 4, wings: 11, fins: 7, engines: 5, length: 3, extras: extras(2, 7, 9),
-    pattern: 11, paint: 16, second: 18, trim: 0, glass: 3, number: 30, body: 4, boost: 1, grip: 2,
-  },
-  // Aviones de combate de los ochenta, en versión de carreras.
-  {
-    ...MIDDLE, name: 'Bandit', about: 'A twin-engine jet fighter, off the carrier and onto the track', hull: 17, nose: 17, cockpit: 10, wings: 17, fins: 13, engines: 14, extras: extras(13), seat: 3,
-    pattern: 0, paint: 20, second: 11, trim: 3, glass: 7, finish: 0, emblem: 1, number: 18, body: 2, boost: 3, grip: 2,
+    ...MIDDLE, name: 'Mammoth', about: 'The biggest thing on the grid', hull: 4, nose: 7, cockpit: 5, wings: 6, fins: 4, engines: 7, length: 3, extras: extras(3),
+    pattern: 13, paint: 7, second: 17, trim: 2, glass: 3, number: 30, body: 4, boost: 1, grip: 2,
   },
   {
-    ...MIDDLE, name: 'Whisper', about: 'A flying wing. You will not hear it coming', hull: 18, nose: 19, cockpit: 12, wings: 18, fins: 0, engines: 15, seat: 3, span: 4,
-    pattern: 0, paint: 21, second: 22, trim: 9, glass: 3, finish: 1, emblem: 0, flame: 2, number: 2, body: 3, boost: 2, grip: 3,
+    ...MIDDLE, name: 'Javelin', about: 'Three long points and a ridge behind them', hull: 1, nose: 1, cockpit: 7, wings: 7, fins: 0, engines: 2,
+    pattern: 8, paint: 12, second: 4, trim: 19, glass: 3, number: 19, body: 1, boost: 4, grip: 2,
   },
   {
-    ...MIDDLE, name: 'Blackout', about: 'All flat faces and no echo at all', hull: 16, nose: 18, cockpit: 11, wings: 19, fins: 14, engines: 16, seat: 3,
-    pattern: 0, paint: 22, second: 0, trim: 19, glass: 3, finish: 1, emblem: 0, flame: 6, number: 17, body: 1, boost: 3, grip: 3,
+    ...MIDDLE, name: 'Triton', about: 'Three bodies, a fork at the front and a hoop at the back', hull: 9, nose: 3, cockpit: 1, wings: 0, fins: 6, engines: 0,
+    pattern: 2, paint: 2, second: 11, trim: 19, glass: 0, number: 33, body: 3, boost: 3, grip: 2,
   },
 ];
 

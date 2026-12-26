@@ -8,11 +8,14 @@ const COLUMNS = 4;
 const ROWS = 4;
 
 /** Dibujos del atlas, por celda. En las alargadas, la coordenada vertical va de la base a la punta. */
-export const SPRITE = { glow: 0, spark: 1, ring: 2, plume: 3, smoke: 4, slash: 5, flare: 6, beam: 7, bar: 8, streak: 9, ion: 10, flame: 11, blaze: 12, billow: 13 } as const;
+export const SPRITE = { glow: 0, spark: 1, ring: 2, plume: 3, smoke: 4, slash: 5, flare: 6, beam: 7, bar: 8, streak: 9, ion: 10, flame: 11, blaze: 12, billow: 13, sheet: 14 } as const;
 export type SpriteKind = (typeof SPRITE)[keyof typeof SPRITE];
 
 /** Fuego y humo con volumen: se deshacen por jirones en vez de volverse transparentes. */
 const BLAZES: readonly number[] = [SPRITE.blaze, SPRITE.billow];
+/** Media anchura de la lámina de fuego en su celda, donde nace; hacia la punta se estrecha un poco. */
+export const SHEET_HALF = 0.88;
+const SHEET_TAPER = 0.24;
 
 /** Color en 0..1, tal cual se ve en pantalla. */
 export type Tint = readonly [number, number, number];
@@ -154,6 +157,12 @@ function atlas(): THREE.DataTexture {
       const body = smooth(1, 0.25, across) * (1 - 0.3 * t) * smooth(0, 0.02, t) * smooth(1, 0.94, t);
       return [body, smooth(0.62, 0, across) * smooth(0.86, 0.12, t)];
     },
+    [SPRITE.sheet]: (x, y) => {
+      // Lámina: el fuego de un motor en barra. Sale con todo el ancho de la barra, igual de intenso de lado a lado, y se deshilacha en la punta.
+      const t = (y + 1) / 2, across = Math.abs(x) / (SHEET_HALF * (1 - SHEET_TAPER * t)), fringe = 0.1 * cloud(x * 5 + 9, 3);
+      const body = smooth(1.06, 0.84, across) * smooth(0, 0.02, t) * smooth(1, 0.76 - fringe, t + fringe * 0.4) * (0.84 - 0.18 * t);
+      return [body, smooth(1, 0.7, across) * (0.75 * smooth(0.4, 0, t) + 0.25 * smooth(0.95, 0.3, t))];
+    },
     [SPRITE.beam]: (x) => [Math.exp(-x * x * 9) * smooth(1, 0.8, Math.abs(x)), Math.exp(-x * x * 60) * 0.8],
   };
   for (const kind of Object.values(SPRITE)) {
@@ -183,7 +192,7 @@ const VERTEX = /* glsl */ `
 attribute vec4 centerKind; attribute vec4 axisOpaque; attribute vec4 axisHeat; attribute vec4 tint;
 varying vec2 vUv; varying vec4 vTint; varying vec2 vLook; varying float vBlaze; varying vec3 vSky;
 void main() {
-  vBlaze = step(${BLAZES[0]}.0 - 0.5, centerKind.w);
+  vBlaze = step(${BLAZES[0]}.0 - 0.5, centerKind.w) * step(centerKind.w, ${BLAZES[BLAZES.length - 1]}.0 + 0.5);
   vec2 cell = vec2(mod(centerKind.w, ${COLUMNS}.0), floor(centerKind.w / ${COLUMNS}.0));
   vUv = (cell + 0.5 + position.xy * 0.496) / vec2(${COLUMNS}.0, ${ROWS}.0);
   vTint = tint; vLook = vec2(axisOpaque.w, axisHeat.w);

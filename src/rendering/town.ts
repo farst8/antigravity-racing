@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { seededRandom } from '../math/random';
 import { Vec3 } from '../math/vec3';
-import type { LinePoint } from './city';
+import type { LinePoint } from './clearance';
 import { MeshBuilder } from './meshBuilder';
 import type { Theme } from './palette';
 

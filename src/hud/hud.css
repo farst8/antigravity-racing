@@ -120,9 +120,9 @@ canvas { display: block; }
 .row.focused .arrow { color: #ffc61a; }
 .gauge { height: 10px; background: linear-gradient(#ffc61a, #ffc61a) left / calc(var(--level) * 100%) 100% no-repeat #2a3357; }
 
-.pause, .help, .volume, .options, .gp, .pack, .results { top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 28px 32px; max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); }
+.pause, .help, .volume, .options, .gp, .pack, .handheld, .results { top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 28px 32px; max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); }
 .help { width: 640px; }
-.pause, .volume, .options, .gp { width: 520px; }
+.pause, .volume, .options, .gp, .handheld { width: 520px; }
 .gp .row { min-height: 62px; }
 .pack { width: 640px; font-weight: 500; line-height: 1.45; }
 .pack p, .pack ul { margin-top: 12px; color: #dfe4f2; }

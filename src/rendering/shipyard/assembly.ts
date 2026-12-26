@@ -3,11 +3,11 @@ import { hasExtra } from '../../shipyard/blueprint';
 import { COLOURS, FLAMES, GLASSES } from '../../shipyard/catalogue';
 import type { Paint } from '../palette';
 import { shade } from '../ships/parts';
-import type { EnergyArc, Nozzle, RotorGlow, ShipDesign } from '../ships/shipBuilder';
+import type { EnergyArc, Nozzle, ShipDesign } from '../ships/shipBuilder';
 import { ShipBuilder } from '../ships/shipBuilder';
 import { buildCockpit } from './cockpits';
 import { buildBridgeEngine, buildEngines, buildPods } from './engines';
-import { EXTRA_BUILDERS } from './extras';
+import { EXTRA_BUILDERS, UNDERGLOW } from './extras';
 import { buildFins } from './fins';
 import type { Works } from './frame';
 import { huesOf } from './frame';
@@ -22,7 +22,7 @@ export function paintOf({ paint, second, trim }: Blueprint): Paint {
   return { hull, hullDeep: shade(hull, 0.6), hullLight: COLOURS[second].value, accent: COLOURS[trim].value };
 }
 
-interface Built { readonly b: ShipBuilder; readonly nozzles: readonly Nozzle[]; readonly rotors?: RotorGlow; readonly arc?: EnergyArc }
+interface Built { readonly b: ShipBuilder; readonly nozzles: readonly Nozzle[]; readonly arc?: EnergyArc }
 
 /** Monta una nave: el casco primero, que da las medidas, y sobre él lo demás. */
 function assemble(plan: Blueprint, livery: Paint): Built {
@@ -32,7 +32,7 @@ function assemble(plan: Blueprint, livery: Paint): Built {
   const color = baseColour(plan.pattern, hues, form, plan.paint * 31 + plan.second * 7 + plan.hull);
   const skin = buildHull(body, frame, hues, plan.hull, color), nose = buildNose(own, (row, strip) => color(row + 1, strip));
   paintPattern(body, plan.pattern, hues, form, skin, nose);
-  paintNumber(body, plan, hues, form, skin);
+  paintNumber(body, plan, form, skin, nose, color);
   paintEmblem(body, plan, form, skin);
   const jets = buildEngines(own), nozzles: Nozzle[] = [];
   if (frame.twin) {
@@ -45,11 +45,10 @@ function assemble(plan: Blueprint, livery: Paint): Built {
   } else nozzles.push(...jets);
   nozzles.push(...buildPods(works));
   buildCockpit(works);
-  const wings = buildWings(works);
-  buildFins(works, wings);
+  buildFins(works, buildWings(works));
   let arc: EnergyArc | undefined;
   EXTRA_BUILDERS.forEach((build, i) => { if (hasExtra(plan, i)) arc = build(works) ?? arc; });
-  return { b, nozzles, rotors: wings.rotors, arc };
+  return { b, nozzles, arc };
 }
 
 /** Los colores que cambian con el acabado: los de la pintura, y los tonos que salen de ellos. */
@@ -58,14 +57,11 @@ function paintsOf(livery: Paint): ReadonlySet<number> {
   return new Set([...Object.values(hues), shade(second, 0.9), shade(secondDeep, 0.8), shade(trim, 0.86), shade(hull, 1.1), shade(hull, 0.78)]);
 }
 
-/** Número del extra que alumbra la pista por debajo. */
-const UNDERGLOW = 12;
-
 /** La nave de un plano, como las de serie: sus toberas, su pintura y la manera de hacer su malla con la pintura que se quiera. */
 export function designFrom(plan: Blueprint): ShipDesign {
-  const paint = paintOf(plan), { nozzles, rotors, arc } = assemble(plan, paint);
+  const paint = paintOf(plan), { nozzles, arc } = assemble(plan, paint);
   return {
-    nozzles, rotors, arc, paint, flame: FLAMES[plan.flame].value ?? undefined, under: hasExtra(plan, UNDERGLOW) ? paint.accent : undefined,
+    nozzles, arc, paint, flame: FLAMES[plan.flame].value ?? undefined, under: hasExtra(plan, UNDERGLOW) ? paint.accent : undefined,
     build: (livery) => assemble(plan, livery).b.finish({ finish: plan.finish, paints: paintsOf(livery) }),
   };
 }

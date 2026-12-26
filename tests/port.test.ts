@@ -109,8 +109,8 @@ describe('Catapult Bay', () => {
     expect(track.zones.pits.map(({ lateral }) => Math.sign(lateral)).sort()).toEqual([-1, 1]);
   });
 
-  it.each([-1, -0.2, 0, 1])('con todos los turbos, las cincuenta naves salen a unos 1100 km/h y caen en la explanada antes de la curva (morro %s)', (pitch) => {
-    for (const ship of SHIPS) {
+  it.each([-1, -0.2, 0, 1])('con todos los turbos, todas las naves salen a unos 1100 km/h y caen en la explanada antes de la curva (morro %s)', (pitch) => {
+    for (const ship of Object.values(SHIPS)) {
       const { lipKmh, landing, status } = jump(ship, pitch);
       expect(status, ship.name).toBe('racing');
       expect(lipKmh, ship.name).toBeGreaterThan(1080);
@@ -122,7 +122,7 @@ describe('Catapult Bay', () => {
   }, 60000);
 
   it('la gran curva se pasa por el centro a 1225 km/h con cualquier nave, y a 1350 ya se derrapa', () => {
-    for (const ship of SHIPS.filter((_, i) => i % 5 === 0)) {
+    for (const ship of Object.values(SHIPS).filter((_, i) => i % 5 === 0)) {
       expect(holds(ship, 1225), ship.name).toBe(true);
       expect(holds(ship, 1350), ship.name).toBe(false);
     }

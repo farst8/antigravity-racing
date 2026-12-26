@@ -112,6 +112,8 @@ export class GameRenderer {
 
   /** Edificios de la ciudad contra los que una nave puede estrellarse. */
   get obstacles(): Scenery['solid'] { return this.scenery.solid; }
+  /** Dónde cruza la pista una cascada, en distancia desde la meta. */
+  get veils(): readonly number[] { return this.scenery.wayside?.veils ?? []; }
 
   constructor(container: HTMLElement, { track, name, theme: own, look: classic, seed, monument, laps = LAPS }: Course, landmarks: readonly Landmark[], looks: readonly ShipLook[]) {
     const theme = classic ? classicTheme(classic) : own;
@@ -292,6 +294,7 @@ export class GameRenderer {
     const eyes = this.eyes.slice(0, this.views);
     vehicles.forEach((v, i) => this.ships[i].step(v, steers[i] ?? v.turnLoad));
     this.effects.step(vehicles, eyes);
+    this.scenery.wayside?.step(vehicles, eyes, this.effects);
     this.wrecks.step(this.effects, eyes);
   }
 
@@ -321,6 +324,7 @@ export class GameRenderer {
   /** Borra efectos y restos al empezar de nuevo. */
   clear(): void {
     this.effects.clear();
+    this.scenery.wayside?.clear();
     this.wrecks.clear();
     this.wrecks.prepare();
   }
@@ -339,6 +343,7 @@ export class GameRenderer {
     this.ghost.draw(race, t, ships[0].pos, eyes[0], seconds);
     this.track.animate(seconds);
     this.zones.animate(seconds);
+    this.scenery.wayside?.draw(seen, t);
     glowEmbers(seconds);
     stage.begin();
     poses.forEach((pose, k) => {

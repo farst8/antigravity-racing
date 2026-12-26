@@ -58,9 +58,9 @@ varying vec3 vSpot;
 varying vec3 vEye;
 void main() {
   vec3 normal = normalize( cross( dFdx( vEye ), dFdy( vEye ) ) );
-  float rim = pow( 1.0 - abs( dot( normal, normalize( vEye ) ) ), 1.6 );
+  float rim = pow( max( 0.0, 1.0 - abs( dot( normal, normalize( vEye ) ) ) ), 1.6 );
   float scan = 0.72 + 0.28 * sin( vSpot.z * 1.5 + time * 14.0 );
-  float sweep = pow( 0.5 + 0.5 * sin( vSpot.z * 0.06 - time * 5.0 ), 12.0 );
+  float sweep = pow( max( 0.0, 0.5 + 0.5 * sin( vSpot.z * 0.06 - time * 5.0 ) ), 12.0 );
   // De lejos cada píxel abarca varias caras: el borde pierde sentido y sumarlo quemaría el dibujo.
   rim *= 1.0 - smoothstep( 300.0, 1400.0, length( vEye ) );
   float light = ( 0.16 + 0.5 * rim ) * scan + 0.35 * sweep + 0.25 * boost;

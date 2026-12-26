@@ -14,7 +14,7 @@ import type { Paints } from '../src/hud/shipCard';
 import { Hands } from '../src/input/hands';
 import type { Action, Controller, InputManager } from '../src/input/inputManager';
 import { seededRandom } from '../src/math/random';
-import { SHIPS } from '../src/race/roster';
+import { FLEET } from '../src/race/roster';
 import type { Showroom } from '../src/rendering/showroom';
 
 /** Un lienzo que se deja dibujar sin que haya nada detrás. */
@@ -34,7 +34,7 @@ beforeEach(() => {
 });
 
 describe('motor de cada nave en cada pista', () => {
-  const pilot = (ship: number, engine: number): Pilot => ({ ship, livery: 0, view: 0, engines: SHIPS.map((_, i) => (i === ship ? engine : 0.5)) });
+  const pilot = (ship: number, engine: number): Pilot => ({ ship, livery: 0, view: 0, engines: Array.from({ length: Math.max(...FLEET) + 1 }, (_, i) => (i === ship ? engine : 0.5)) });
 
   it('cada pista recuerda el suyo, por nave y por jugador', () => {
     const one = pilot(3, 0.2), two = pilot(3, 0.9);
@@ -98,9 +98,9 @@ describe('elección de copa', () => {
     expect(labelOf('titan').name).toBe('Titan Cup');
     expect(labelOf('wild').name).toBe('X Cup');
     expect(previewCup('titan')).toEqual(CUPS[0].courses);
-    expect([labelOf('spade').name, labelOf('own').name]).toEqual(['Spade Cup', 'Maker Cup']);
+    expect([labelOf('spade').name, labelOf('jade').name, labelOf('own').name]).toEqual(['Spade Cup', 'Jade Cup', 'Maker Cup']);
     expect(previewCup('wild')).toEqual(Array(6).fill(null));
-    for (const kind of ['titan', 'spade', 'wild', 'own'] as const) expect(kindOf(newCup(kind, random))).toBe(kind);
+    for (const kind of ['titan', 'spade', 'jade', 'wild', 'own'] as const) expect(kindOf(newCup(kind, random))).toBe(kind);
   });
 
   it('los códigos que se han usado en una copa siguen dando las mismas pistas', () => {
@@ -108,7 +108,7 @@ describe('elección de copa', () => {
     const courses = ['IXEEC4WF', 'QYIJSLZV', '7CNWYHLM', 'NB3W8NXV'].map((code) => findCourse(idOf(code)));
     expect(courses.map(({ name }) => name)).toEqual(['Cherry Gate', 'Sundown Switchback', 'Winter Tundra', 'Nimbus Arc']);
     expect(courses.map((course) => Math.round(trackOf(course).length / 1000))).toEqual([77, 105, 97, 107]);
-    expect(CUPS.map(({ courses: ids }) => new Set(ids.map((id) => findCourse(id).theme)).size)).toEqual([6, 6]);
+    expect(CUPS.map(({ courses: ids }) => new Set(ids.map((id) => findCourse(id).theme)).size)).toEqual([6, 6, 6]);
   });
 
   it('se recorre con el mando: copa, rivales, empezar y volver', () => {
@@ -123,12 +123,12 @@ describe('elección de copa', () => {
     expect([...document.querySelectorAll('.course b')].map((name) => name.textContent)).toEqual(CUPS[0].courses.map((id) => findCourse(id).name));
 
     // Una copa del original sin el cartucho no empieza: antes hay que elegir el archivo.
-    press('menuRight', 'menuRight');
+    press('menuRight', 'menuRight', 'menuRight');
     expect(lit()).toBe('jack');
     press('accept');
     expect([cartridge, started.length]).toEqual([1, 0]);
 
-    press('menuLeft', 'menuLeft', 'menuLeft');
+    press('menuLeft', 'menuLeft', 'menuLeft', 'menuLeft');
     expect(lit()).toBe(cupKinds().at(-1));
     expect(document.querySelectorAll('.course.unknown')).toHaveLength(6);
     press('accept');

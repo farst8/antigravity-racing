@@ -410,7 +410,7 @@ void main() {
   float facing = abs( dot( normalize( vNormalView ), normalize( vToEye ) ) );
   float pulse = 0.82 + 0.18 * sin( time * 0.9 - vHeight * 9.0 ), veil = 0.8 + 0.2 * sin( vTurn * 50.26 + time * 0.35 );
   vec3 color = mix( vec3( 0.42, 1.0, 0.92 ), vec3( 0.3, 0.72, 1.0 ), vHeight );
-  gl_FragColor = vec4( color * pow( facing, 2.0 ) * pow( 1.0 - vHeight, 1.8 ) * pulse * veil * 0.3, 1.0 );
+  gl_FragColor = vec4( color * pow( facing, 2.0 ) * pow( max( 0.0, 1.0 - vHeight ), 1.8 ) * pulse * veil * 0.3, 1.0 );
   #include <colorspace_fragment>
 }`,
   });

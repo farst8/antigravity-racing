@@ -43,8 +43,22 @@ export interface Loop { readonly x: number; readonly z: number; readonly loop: n
  * Sin `curve` la rampa se empina hasta el filo; con él, solo en esas primeras unidades, y después sube recta. Con `crest` se vuelve a
  * tumbar en las últimas: quien despega apuntando al cielo planea demasiado y pierde velocidad.
  * Con `hollow` no hay bajada: del filo hasta donde acabaría falta la pista, y hay que pasar volando (fzx_course.h, TRACK_SHAPE_AIR).
+ * `aim` dice cuánto más allá del filo conviene caer, para que los rivales lleven allí el morro.
  */
-export interface JumpSpec { readonly at: number; readonly run: number; readonly rise: number; readonly fall: number; readonly drop: number; readonly soft?: boolean; readonly curve?: number; readonly crest?: number; readonly hollow?: boolean }
+export interface JumpSpec { readonly at: number; readonly run: number; readonly rise: number; readonly fall: number; readonly drop: number; readonly soft?: boolean; readonly curve?: number; readonly crest?: number; readonly hollow?: boolean; readonly aim?: number }
+
+/**
+ * Despeñadero: la calzada se dobla hacia abajo con un radio, cae recta con esa inclinación y se vuelve a tender con otro radio. `at` es
+ * donde empieza a doblarse. Con las alturas a mano no sale: sus entradas y salidas suaves cierran más la curva cuanto más empinado es.
+ */
+export interface PlungeSpec {
+  readonly at: number;
+  readonly drop: number;
+  /** Radio de arriba y de abajo, y la inclinación, en radianes. */
+  readonly brow: number;
+  readonly foot: number;
+  readonly angle: number;
+}
 
 /**
  * Banda de salto, en fracción de vuelta. `to` dice dónde cae quien la usa de atajo: fracción de vuelta y carril. Con «find» se busca, por
@@ -68,6 +82,8 @@ export interface CircuitSpec {
   /** Giro de la pista sobre sí misma, en vueltas completas, que se suma al peralte. Al cerrar debe ser entero. */
   readonly roll?: Profile;
   readonly jumps?: readonly JumpSpec[];
+  /** Lo que se baja por ellos no se recupera: las alturas deben devolverlo. */
+  readonly plunges?: readonly PlungeSpec[];
   readonly leaps?: readonly LeapSpec[];
   readonly boostPads: readonly ZoneSpec[];
   /** Los turbos crecen con la calzada como en el original: lo escrito en `boostPads` es lo mínimo que miden. */
@@ -91,6 +107,7 @@ export interface CircuitSpec {
 const POINT_SPACING = 250;
 const TIGHT_POINT_SPACING = 100;
 const JUMP_SEARCH = 900;
+const JUMP_SEARCH_NEAR = 160;
 const BANK_SMOOTHING = 8;
 /** Peralte por unidad de curvatura. */
 const BANK_GAIN = 900;
@@ -280,6 +297,23 @@ function jumpHeight(jumps: readonly JumpSpec[], d: number, total: number): numbe
   return height;
 }
 
+/** Lo que mide un despeñadero en planta. */
+export const plungeReach = ({ drop, brow, foot, angle }: Omit<PlungeSpec, 'at'>): number => (brow + foot) * exact.sin(angle) + ((drop - (brow + foot) * (1 - exact.cos(angle))) * exact.cos(angle)) / exact.sin(angle);
+
+/** Altura que quitan los despeñaderos a `d` unidades de la salida. */
+function plungeDepth(plunges: readonly PlungeSpec[], d: number, total: number): number {
+  let depth = 0;
+  for (const plunge of plunges) {
+    const { at, drop, brow, foot, angle } = plunge, from = d - at * total, reach = plungeReach(plunge), left = reach - from;
+    if (from <= 0) continue;
+    if (left <= 0) depth += drop;
+    else if (from < brow * exact.sin(angle)) depth += brow - Math.sqrt(brow * brow - from * from);
+    else if (left < foot * exact.sin(angle)) depth += drop - foot + Math.sqrt(foot * foot - left * left);
+    else depth += brow * (1 - exact.cos(angle)) + ((from - brow * exact.sin(angle)) * exact.sin(angle)) / exact.cos(angle);
+  }
+  return depth;
+}
+
 /** Loopings de una pista ya trazada: de llano a llano, pasando boca abajo. */
 function findLoops(track: Track): TrackSpan[] {
   const f = createFrame(), step = 50, loops: TrackSpan[] = [];
@@ -297,14 +331,16 @@ function findLoops(track: Track): TrackSpan[] {
 /** Sitio exacto del filo de cada rampa: la cresta más marcada cerca de donde se pidió. */
 function findJumps(track: Track, jumps: readonly JumpSpec[], place: (at: number) => number): JumpZone[] {
   const f = createFrame();
-  return jumps.map(({ at, run, fall }) => {
+  // Con varias crestas seguidas no hay que salirse de la que toca.
+  const range = jumps.some(({ aim }) => aim) ? JUMP_SEARCH_NEAR : JUMP_SEARCH;
+  return jumps.map(({ at, run, fall, aim }) => {
     const asked = place(at);
     let lip = asked, sharpest = 0;
-    for (let s = asked - JUMP_SEARCH; s < asked + JUMP_SEARCH; s += 20) {
+    for (let s = asked - range; s < asked + range; s += 20) {
       const { rise } = track.sample(s, f);
       if (rise < sharpest) { sharpest = rise; lip = s; }
     }
-    return { start: lip - run, lip, end: lip + fall };
+    return { start: lip - run, lip, end: lip + fall, ...(aim ? { aim: lip + aim } : {}) };
   });
 }
 
@@ -317,7 +353,7 @@ export function buildCircuit(spec: CircuitSpec, proven = true): Track {
     const a = outline[i - 1], b = outline[i % m];
     cumulative.push(cumulative[i - 1] + exact.hypot(b.x - a.x, b.y - a.y, b.z - a.z));
   }
-  const total = cumulative[m], jumps = spec.jumps ?? [];
+  const total = cumulative[m], jumps = spec.jumps ?? [], plunges = spec.plunges ?? [];
   // Los escalones piden puntos más juntos que las curvas.
   const spacing = jumps.length || spec.tight ? TIGHT_POINT_SPACING : POINT_SPACING;
   const count = Math.round(total / spacing);
@@ -354,7 +390,7 @@ export function buildCircuit(spec: CircuitSpec, proven = true): Track {
     const f = i / count;
     const bend = profileAt(spec.bends, f), steepest = spec.bankLimits ? profileAt(spec.bankLimits, f) : spec.maxBank;
     return {
-      pos: new Vec3(x, profileAt(spec.heights, f) + jumpHeight(jumps, f * total, total) + y, z),
+      pos: new Vec3(x, profileAt(spec.heights, f) + jumpHeight(jumps, f * total, total) - plungeDepth(plunges, f * total, total) + y, z),
       halfWidth: profileAt(spec.halfWidths, f),
       bend,
       // Ni un tubo ni un cilindro necesitan peralte: la nave gira sola alrededor del eje.

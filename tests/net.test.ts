@@ -14,7 +14,7 @@ import { Autopilot } from '../src/track/autopilot';
 import type { Track } from '../src/track/track';
 
 const SEED = 4711, LEAD = 40;
-const stats = (players: number) => [3, 12, 20].slice(0, players).map((ship) => computeStats(SHIPS[ship], SHIPS[ship].engine));
+const stats = (players: number) => [5, 12, 20].slice(0, players).map((ship) => computeStats(SHIPS[ship], SHIPS[ship].engine));
 
 function newRace(track: Track, players: number, laps = 1) {
   const dice = rollDice(SEED);
@@ -47,9 +47,9 @@ const placesOf = (race: { readonly ships: Race['ships'] }): number[] => race.shi
 interface Parcel { readonly at: number; readonly to: number; readonly from: number; readonly first: number; readonly orders: readonly number[] }
 
 /** Corre la misma carrera en varios equipos, con una red que retrasa y pierde paquetes. */
-function runTogether(track: Track, players: number, steps: number, { delay = 6, jitter = 4, loss = 0.1, laps = 1, each }: { delay?: number; jitter?: number; loss?: number; laps?: number; each?: (nets: readonly NetRace[], events: readonly RaceEvent[][]) => void }) {
+function runTogether(track: Track, players: number, steps: number, { delay = 6, jitter = 4, loss = 0.1, laps = 1, nerves = 90, each }: { delay?: number; jitter?: number; loss?: number; laps?: number; nerves?: number; each?: (nets: readonly NetRace[], events: readonly RaceEvent[][]) => void }) {
   const nets = Array.from({ length: players }, (_, me) => { const { race, dice } = newRace(track, players, laps); return new NetRace(race, track, dice, SEED, me); });
-  const drivers = nets.map((_, me) => nervous(track, 90 + me)), weather = seededRandom(5), heard: RaceEvent[][] = nets.map(() => []), parcels: Parcel[] = [];
+  const drivers = nets.map((_, me) => nervous(track, nerves + me)), weather = seededRandom(5), heard: RaceEvent[][] = nets.map(() => []), parcels: Parcel[] = [];
   let most = 0, waits = 0;
   for (const net of nets) net.reset(LEAD);
   for (let now = 0; nets.some((net) => net.steps < steps); now++) {
@@ -135,7 +135,8 @@ describe('una carrera en varios equipos', () => {
   });
 
   it('cada vuelta, derribo y meta se cuenta una sola vez y a la vez en todos, y cada explosión se ve', () => {
-    const track = trackOf(findCourse('ocho')), { nets, heard } = runTogether(track, 2, 3400, { laps: 1 }), firm = (me: number) => heard[me].filter(({ type }) => ['lap', 'finish', 'ko', 'lead'].includes(type));
+    // Con estos nervios llegan los dos a la meta.
+    const track = trackOf(findCourse('ocho')), { nets, heard } = runTogether(track, 2, 3400, { laps: 1, nerves: 20 }), firm = (me: number) => heard[me].filter(({ type }) => ['lap', 'finish', 'ko', 'lead'].includes(type));
     // Cada equipo da el número 0 al suyo: visto desde el otro, los números van cambiados.
     const swapped = firm(1).map((e) => ({ ...e, player: 1 - (e as { player: number }).player }));
     expect(firm(0).filter(({ type }) => type === 'lap').length).toBe(2);

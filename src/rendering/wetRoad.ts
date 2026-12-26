@@ -80,7 +80,7 @@ const ROAD: Surface = {
   body: `
   vec3 up = normalize( vUpright );
   float wet = texture2D( wetness, vTile ).r;
-  float shine = ${STRENGTH.toFixed(2)} * wet * mix( ${FACING.toFixed(2)}, 1.0, pow( 1.0 - abs( dot( look, up ) ), 2.0 ) );
+  float shine = ${STRENGTH.toFixed(2)} * wet * mix( ${FACING.toFixed(2)}, 1.0, pow( max( 0.0, 1.0 - abs( dot( look, up ) ) ), 2.0 ) );
   vec3 ray = reflect( look, up );
   float rough = mix( 0.22, 0.05, smoothstep( 0.35, 0.85, wet ) );`,
   trust: 'color.a',
@@ -223,7 +223,10 @@ ${body}
     vec4 found = mirror( vPlace, ray, rough );
     light = mix( light, sRGBTransferEOTF( vec4( found.rgb, 1.0 ) ).rgb, found.a );
   }${finish}
-  vec3 color = sRGBTransferEOTF( vec4( seen.rgb, 1.0 ) ).rgb + light * shine * clear * ( 1.0 - seen.a );
+  vec3 shed = light * shine * clear * ( 1.0 - seen.a );
+  // Un reflejo sin valor no puede dejar el píxel negro: se queda sin reflejo.
+  if ( any( isnan( shed ) ) || any( isinf( shed ) ) ) discard;
+  vec3 color = sRGBTransferEOTF( vec4( seen.rgb, 1.0 ) ).rgb + shed;
   gl_FragColor = sRGBTransferOETF( vec4( color, 1.0 ) );
 }`;
 

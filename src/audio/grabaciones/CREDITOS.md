@@ -18,20 +18,20 @@ igualado. Los sonidos sueltos son mezclas de varias grabaciones.
 
 | Archivo | Se oye en | Grabaciones de origen |
 | --- | --- | --- |
-| `antorcha` | motor de Alcotán, Mastín y Vencejo | Endless Sky: ion torch |
-| `turbina` | motor de Galgo y Aguijón | Endless Sky: afterburner |
-| `plasma` | motor de Libélula, Vencejo y Manta | Endless Sky: scplasma small |
-| `impulso` | motor de Bisonte y Abejorro | Endless Sky: impulse engine |
+| `antorcha` | motor de Alcotán, Mastín y otras | Endless Sky: ion torch |
+| `turbina` | motor de Aguijón, Marlín y otras | Endless Sky: afterburner |
+| `plasma` | motor de Manta, Mantis y otras | Endless Sky: scplasma small |
+| `impulso` | motor de Carey, Armadillo y otras | Endless Sky: impulse engine |
 | `rugido` | graves de Alcotán y Aguijón | Endless Sky: korath afterburner |
-| `trueno` | graves de Mastín y Bisonte | Endless Sky: remnant afterburner |
-| `latido` | graves de Manta y Abejorro | Endless Sky: plasma large |
-| `llama` | escape de Galgo y turbo de Mastín | Endless Sky: flamethrower |
+| `trueno` | graves de Mastín, Bogavante y otras | Endless Sky: remnant afterburner |
+| `latido` | graves de Manta, Carey y otras | Endless Sky: plasma large |
+| `llama` | motor de Verbena y turbo de Mastín | Endless Sky: flamethrower |
 | `barrido` | fuego del turbo y graves de Libélula | Endless Sky: ionic afterburner |
 | `siseo` | aire caliente a mucha velocidad | Endless Sky: korath inferno |
-| `turbo-caza` | turbo de Alcotán y Vencejo | Endless Sky: hyperdrive, rocket. SFX Kit: boom-hit-strong, whoosh-slow-hard |
-| `turbo-reactor` | turbo de Galgo y Aguijón | Endless Sky: dragonflame (TheHadnot, freesound 160880), rocket, takeoff. SFX Kit: boom-drop-strong, whoosh-slow-hard |
-| `turbo-pesado` | turbo de Mastín y Bisonte | Endless Sky: jump in, takeoff, dragonflame, rocket. SFX Kit: cinematic-slam-massive, whoosh-slow-hard |
-| `turbo-plasma` | turbo de Libélula, Manta y Abejorro | Endless Sky: torpedo, korath launch, sheragi launch, remnant launch. SFX Kit: boom-hit-strong |
+| `turbo-caza` | turbo de Alcotán, Marlín y otras | Endless Sky: hyperdrive, rocket. SFX Kit: boom-hit-strong, whoosh-slow-hard |
+| `turbo-reactor` | turbo de Aguijón, Armiño y otras | Endless Sky: dragonflame (TheHadnot, freesound 160880), rocket, takeoff. SFX Kit: boom-drop-strong, whoosh-slow-hard |
+| `turbo-pesado` | turbo de Mastín, Carey y otras | Endless Sky: jump in, takeoff, dragonflame, rocket. SFX Kit: cinematic-slam-massive, whoosh-slow-hard |
+| `turbo-plasma` | turbo de Manta, Mantis y otras | Endless Sky: torpedo, korath launch, sheragi launch, remnant launch. SFX Kit: boom-hit-strong |
 | `panel` | bandas de salto | Endless Sky: sheragi launch, human launch. SFX Kit: boom-hit-medium, whoosh-fast-hard |
 | `explosion` | explosión de una nave, de cerca | Endless Sky: final explosion medium y large, missile hit (Nbs Dark, freesound 94185), crunch, fusion blast, explosion ayym, torpedo hit, explosion nuke, dragonflame, firelight hit, asteroid crunch small y medium (AlanCat, freesound 381645). SFX Kit: cinematic-slam-massive, bass-sub-drop-medium, cinematic-metal-big, mechanical-latch-heavy, impact-heavy-hard. Sonic Pi: drum_cowbell, drum_splash_hard |
 | `explosion-lejos` | explosión de una nave, de lejos | Endless Sky: torpedo hit, final explosion medium, crunch, nuke, typhoon, missile hit, fusion blast, flamethrower, asteroid crunch small y medium. SFX Kit: cinematic-thunder-massive, boom-drop-strong, cinematic-metal-big, mechanical-latch-heavy, impact-heavy-hard. Sonic Pi: drum_heavy_kick, drum_cowbell, drum_splash_hard |
@@ -47,4 +47,5 @@ igualado. Los sonidos sueltos son mezclas de varias grabaciones.
 | `golpe` | muros y choques | Endless Sky: crunch, asteroid crunch medium. SFX Kit: impact-heavy-hard, impact-deep-hard, cinematic-metal-big |
 | `latigazo` | golpe lateral y giro | SFX Kit: whoosh-fast-hard, whoosh-medium-hard, impact-deep-soft |
 | `rafaga` | paso bajo un pórtico | SFX Kit: whoosh-medium-medium, whoosh-medium-hard |
+| `cascada` | cruzar una cortina de agua | SFX Kit: props-splash, whoosh-medium-hard. Endless Sky: korath inferno. Sonic Pi: drum_splash_soft |
 | `pasada` | rival que te adelanta | Endless Sky: afterburner, ion torch. SFX Kit: whoosh-slow-hard |

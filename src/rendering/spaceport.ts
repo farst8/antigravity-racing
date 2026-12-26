@@ -360,7 +360,7 @@ void main() { vBeat = beat; gl_Position = projectionMatrix * modelViewMatrix * v
 const CHASE_FRAGMENT = `
 uniform float time; varying float vBeat;
 void main() {
-  float wave = fract( pow( vBeat, 0.7 ) * 3.0 - time * 0.95 );
+  float wave = fract( pow( max( 0.0, vBeat ), 0.7 ) * 3.0 - time * 0.95 );
   float hot = smoothstep( 0.9, 1.0, wave ), ember = pow( wave, 5.0 );
   vec3 color = mix( vec3( 0.30, 0.09, 0.02 ), vec3( 1.0, 0.44, 0.10 ), ember ) + vec3( 0.55, 0.6, 0.7 ) * hot;
   gl_FragColor = vec4( color * ( 0.35 + 0.65 * vBeat + ember * 0.3 ), 1.0 );
@@ -420,7 +420,7 @@ function createLaunches(x: number, y: number, z: number, material: THREE.Materia
         void main() {
           float facing = abs( dot( normalize( vN ), normalize( vToEye ) ) );
           vec3 color = mix( vec3( 1.0, 0.62, 0.3 ), vec3( 0.3, 0.2, 0.2 ), smoothstep( 0.0, 0.35, vDown ) );
-          gl_FragColor = vec4( color * pow( facing, 1.5 ) * pow( 1.0 - vDown, 1.2 ) * power * 0.55, 1.0 );
+          gl_FragColor = vec4( color * pow( facing, 1.5 ) * pow( max( 0.0, 1.0 - vDown ), 1.2 ) * power * 0.55, 1.0 );
           #include <colorspace_fragment>
         }`,
     }));

@@ -39,7 +39,7 @@ const TITLES: Readonly<Record<Page, string>> = { fleet: 'My Ships', fresh: 'Pick
 const FULL = `There is only room for ${MOST_OWN_SHIPS} ships: delete one first`;
 
 /** Las partes del peso, en el orden en el que se dibujan. */
-const LOADS = [['core', 'Pilot and reactor'], ['hull', 'Hull'], ['nose', 'Nose'], ['cockpit', 'Cockpit'], ['wings', 'Wings'], ['fins', 'Fins'], ['engines', 'Engines'], ['extras', 'Extras'], ['ballast', 'Ballast']] as const;
+const LOADS = [['core', 'Pilot and reactor'], ['nose', 'Front'], ['hull', 'Rear'], ['cockpit', 'Cockpit'], ['wings', 'Wings'], ['fins', 'Tail'], ['engines', 'Engines'], ['extras', 'Extras'], ['ballast', 'Ballast']] as const;
 type Load = (typeof LOADS)[number][0];
 function loadOf(plan: Blueprint, load: Load): number {
   if (load === 'core') return CORE_KILOS;

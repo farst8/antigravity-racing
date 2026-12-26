@@ -18,30 +18,54 @@ function turnsAt(f: number): number {
   return lerp(from, to, x / whole);
 }
 
-/** Un punto de un ramal. `side` es 0 en el de ida y medio giro en el de vuelta; `lean`, cuánto se aparta su techo de mirar al eje, en vueltas. */
-function strand(f: number, side: number, lean: number): DrawnPoint {
+/**
+ * La vuelta, en partes del eje y de la horquilla del fondo a casa. Hasta `EYE` baja en espiral desde lo alto, boca abajo, dando solo medio giro, y
+ * entra derecha en el hueco de la hélice; por él va hasta `EXIT`, con los rivales de la ida girando alrededor, y de ahí se aparta hasta la recta de casa, que empieza en `HOME`.
+ */
+const EYE = 0.63, EXIT = 0.33, HOME = 0.09;
+/** De dónde a dónde del eje se corre por dentro de la hélice. */
+export const EYE_SPAN = [HELIX.length * 0.31, HELIX.length * 0.76] as const;
+/** Dentro del hueco serpentea lo justo: quien conozca la línea lo cruza casi recto. Ondas enteras, lo que se aparta del eje y lo que se inclina hacia dentro. */
+const SWAY = { waves: 2, reach: 170, lean: 0.03 } as const;
+/** Lo que se tumba en la curva abierta con la que se separa del eje, en vueltas. */
+const SWEEP_LEAN = 0.045;
+
+/** Paso de 0 a 1 sin tirones ni al empezar ni al acabar. */
+const ease = (t: number): number => { const u = clamp(t, 0, 1); return u * u * u * (u * (u * 6 - 15) + 10); };
+
+/** Un punto de un ramal, a `turns` vueltas y a `r` del eje; `lean`, cuánto se aparta su techo de mirar al eje, en vueltas. */
+function strand(f: number, turns: number, r: number, lean: number): DrawnPoint {
   // Ángulo desde abajo: 0 es el fondo de la hélice, un cuarto un lado, medio la parte de arriba.
-  const a = (turnsAt(f) + side) * Math.PI * 2, r = profileAt(SPREAD, f), b = a + lean * Math.PI * 2;
+  const a = turns * Math.PI * 2, b = a + lean * Math.PI * 2;
   return { x: f * HELIX.length, y: HELIX.height - exact.cos(a) * r, z: exact.sin(a) * r, up: new Vec3(0, exact.cos(b), -exact.sin(b)) };
 }
 
-/**
- * Por dónde mira el techo de cada ramal, en vueltas respecto al eje: 0 se corre por dentro, aplastado; 0.25 o -0.25, de canto, y la
- * misma vuelta es una curva a un lado; 0.5, por fuera, y es una cresta que no se acaba.
- */
+/** Por dónde mira el techo del ramal de ida, en vueltas respecto al eje: 0 se corre por dentro, aplastado; 0.25 o -0.25, de canto, y la misma vuelta es una curva a un lado. */
 const OUT: Profile = [[0, 0.25], [0.2, 0.25], [0.33, 0], [0.5, 0], [0.62, -0.25], [0.74, -0.25], [0.88, 0], [1, 0]];
-const BACK: Profile = [[0, -0.25], [0.2, -0.25], [0.36, -0.5], [0.66, -0.5], [0.86, 0], [1, 0]];
+
+const going = (f: number): DrawnPoint => strand(f, turnsAt(f), profileAt(SPREAD, f), profileAt(OUT, f));
+function returning(f: number): DrawnPoint {
+  if (f >= EYE) { const t = ease((1 - f) / (1 - EYE)); return strand(f, TURNS[2][1] + 0.5 * (1 - t), profileAt(SPREAD, 1) * (1 - t), 0); }
+  const x = f * HELIX.length, y = HELIX.height, turn = Math.PI * 2;
+  if (f >= EXIT) {
+    // Las ondas entran y salen poco a poco, para que las dos puntas empalmen con lo recto.
+    const t = (EYE - f) / (EYE - EXIT), wave = exact.sin(t * SWAY.waves * turn) * ease(t * 5) * ease((1 - t) * 5), lean = -wave * SWAY.lean * turn;
+    return { x, y, z: wave * SWAY.reach, up: new Vec3(0, exact.cos(lean), exact.sin(lean)) };
+  }
+  const t = clamp((EXIT - f) / (EXIT - HOME), 0, 1), lean = exact.sin(t * turn) * SWEEP_LEAN * turn;
+  return { x, y, z: ease(t) * profileAt(SPREAD, 0), up: new Vec3(0, exact.cos(lean), exact.sin(lean)) };
+}
 
 function outline(): DrawnPoint[] {
   const out: DrawnPoint[] = [], steps = Math.round(HELIX.length / STEP), start = Math.round(HELIX.start / STEP);
-  for (let i = start; i <= steps; i++) out.push(strand(i / steps, 0, profileAt(OUT, i / steps)));
+  for (let i = start; i <= steps; i++) out.push(going(i / steps));
   // Al fondo, medio looping: se sube por la pared y se vuelve por el ramal de arriba, boca abajo.
   const far = profileAt(SPREAD, 1), arc = Math.ceil((Math.PI * far) / STEP);
   for (let i = 1; i < arc; i++) {
     const a = (Math.PI * i) / arc, sin = exact.sin(a), cos = exact.cos(a);
     out.push({ x: HELIX.length + sin * far, y: HELIX.height - cos * far, z: 0, up: new Vec3(-sin, cos, 0) });
   }
-  for (let i = steps; i >= 0; i--) out.push(strand(i / steps, 0.5, profileAt(BACK, i / steps)));
+  for (let i = steps; i >= 0; i--) out.push(returning(i / steps));
   // Y en casa, una horquilla llana.
   const home = profileAt(SPREAD, 0), bend = Math.ceil((Math.PI * home) / STEP), first = out[out.length - 1];
   for (let i = 1; i < bend; i++) {
@@ -49,51 +73,49 @@ function outline(): DrawnPoint[] {
     out.push({ x: -exact.sin(a) * home, y: first.y, z: exact.cos(a) * first.z, up: new Vec3(0, 1, 0) });
   }
   // La recta que queda hasta la salida: ahí forma la parrilla.
-  for (let i = 0; i < start; i++) out.push(strand(i / steps, 0, profileAt(OUT, i / steps)));
+  for (let i = 0; i < start; i++) out.push(going(i / steps));
   return out;
 }
 
-/** Arco de la sección: en canal por dentro de la hélice, y en lomo por fuera. */
-const GUTTER = 1.4, RIDGE = -1.5;
+/** Arco de la sección, en canal hondo: la nave se agarra a él también en el aire. */
+const GUTTER = 1.4;
 
 const pad = (at: number, lateral: number): ZoneSpec => ({ at, length: 170, lateral, halfWidth: 60 });
 
 /**
- * Dos ramales que se enroscan alrededor del mismo eje, como los de una cadena de ADN: por uno se va y por el otro se vuelve. El
- * trazado casi no tiene curvas dibujadas: la curva es siempre la de la hélice, y lo que cambia es de qué lado la toma la pista. Con el
- * techo hacia el eje la nave va aplastada contra el suelo; de canto, es una curva larga; y por fuera, una cresta sin fin y sin muros
- * de la que sale despedido quien pase de unos 1200 km/h con el morro alto. Mientras se corre se ve a los rivales boca abajo en el
- * otro ramal. La torsión como recurso viene de los trazados del original (course.c, Course_SplineGetBasis); la forma es propia.
+ * Un ramal que se enrosca alrededor de un eje, como los de una cadena de ADN, y una vuelta que pasa por dentro. La ida casi no tiene curvas
+ * dibujadas: la curva es siempre la de la hélice, y lo que cambia es de qué lado la toma la pista, aplastado contra el suelo o de canto. Medio
+ * looping al fondo, medio giro para ponerse derecho, y a casa por el hueco de la hélice, a toda velocidad y con los rivales de la ida dando
+ * vueltas alrededor. La torsión como recurso viene de los trazados del original (course.c, Course_SplineGetBasis); la forma es propia.
  */
 export const HELIX_CIRCUIT: CircuitSpec = {
   corners: { drawn: outline() },
   startAt: 0,
   heights: [[0, 0], [1, 0]],
   halfWidths: [
-    [0, 330], [0.04, 300], [0.36, 300], [0.395, 400], [0.435, 400], [0.475, 300], [0.58, 300], [0.605, 420], [0.735, 420], [0.785, 300],
-    [0.85, 330], [0.895, 480], [0.94, 480], [0.97, 330], [1, 330],
+    [0, 330], [0.041, 300], [0.373, 300], [0.409, 400], [0.451, 400], [0.492, 310], [0.76, 310], [0.79, 330],
+    [0.845, 330], [0.891, 480], [0.938, 480], [0.969, 330], [1, 330],
   ],
-  // Por dentro, la sección se cierra en canal; por fuera, se dobla al revés, en lomo. En los dos casos la nave se agarra a ella también en el aire.
   bends: [
-    [0, 0], [0.07, 0], [0.095, GUTTER], [0.165, GUTTER], [0.195, 0], [0.29, 0], [0.305, GUTTER], [0.345, GUTTER], [0.365, 0],
-    [0.465, 0], [0.485, GUTTER], [0.53, GUTTER], [0.545, 0], [0.55, 0], [0.572, RIDGE], [0.75, RIDGE], [0.775, 0], [1, 0],
+    [0, 0], [0.073, 0], [0.098, GUTTER], [0.171, GUTTER], [0.202, 0], [0.3, 0], [0.316, GUTTER], [0.358, GUTTER], [0.378, 0], [1, 0],
   ],
   maxBank: 0,
   padsToScale: true,
   boostPads: [
-    pad(0.024, 0),
+    pad(0.025, 0),
     // Por dentro: uno a cada lado, cruzando la pista de punta a punta mientras gira.
-    pad(0.095, 170), pad(0.13, -170), pad(0.165, 170),
+    pad(0.098, 170), pad(0.135, -170), pad(0.171, 170),
     // De canto: el primero, por fuera de la curva, donde sobra pista; el segundo, por dentro.
-    pad(0.226, -170), pad(0.272, 170),
+    pad(0.234, -170), pad(0.282, 170),
     // Para subir el medio looping con fuerza, y otro ya boca abajo.
-    pad(0.378, 0), pad(0.448, -190),
-    // La tentación: justo antes de empezar a correr por fuera. Dentro de la cresta, dos más para quien la lleve controlada.
-    pad(0.566, 0), pad(0.638, 130), pad(0.7, -130),
-    pad(0.79, 0), pad(0.858, -170),
+    pad(0.392, 0), pad(0.464, -190),
+    // En el hueco, los cuatro sobre la línea recta que cruza las ondas: quien la clave los coge todos.
+    pad(0.647, -120), pad(0.672, 130), pad(0.702, -130), pad(0.731, 120),
+    // Y el último, por fuera antes de la horquilla.
+    pad(0.853, -170),
   ],
-  // Dos, y las dos con la nave aplastada: antes y después del medio looping, cada una pegada a un borde.
-  pits: [{ at: 0.296, length: 4300, lateral: -205, halfWidth: 80 }, { at: 0.482, length: 4300, lateral: 205, halfWidth: 80 }],
-  open: [[0.615, 0.722]],
+  // Dos: una por la hélice y otra mientras se da el medio giro, cada una pegada a un borde.
+  pits: [{ at: 0.307, length: 4300, lateral: -205, halfWidth: 80 }, { at: 0.51, length: 4300, lateral: 205, halfWidth: 80 }],
+  open: [],
   clearance: 700,
 };

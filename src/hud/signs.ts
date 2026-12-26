@@ -17,18 +17,16 @@ interface SignSpec {
 }
 const FIRE = '#ff3c0a', GOLD = '#ff9a14', BLUE = '#2f9dff', EMBER = '#c22a08';
 const SIGNS = {
-  'finish': { width: 58, tall: 22, glow: GOLD },
-  'final-lap': { width: 46, tall: 18, glow: FIRE },
-  'rival-destroyed': { width: 42, tall: 17, glow: FIRE },
-  'boost-power': { width: 46, tall: 18, glow: BLUE },
-  'lap-record': { width: 44, tall: 17, glow: GOLD },
-  'go': { width: 44, tall: 24, glow: FIRE },
-  'new-record': { width: 46, tall: 18, glow: GOLD },
-  'first-place': { width: 56, tall: 21, glow: GOLD },
-  'in-the-lead': { width: 44, tall: 17, glow: GOLD },
-  'destroyed': { width: 54, tall: 20, glow: EMBER },
-  'off-track': { width: 52, tall: 20, glow: EMBER },
-  'wrong-way': { width: 42, tall: 16, glow: FIRE },
+  'finish': { width: 58, tall: 16, glow: GOLD },
+  'final-lap': { width: 48, tall: 10, glow: FIRE },
+  'boost-power': { width: 50, tall: 9, glow: BLUE },
+  'lap-record': { width: 46, tall: 8, glow: GOLD },
+  'go': { width: 44, tall: 17, glow: GOLD },
+  'new-record': { width: 52, tall: 10, glow: GOLD },
+  'first-place': { width: 60, tall: 14, glow: GOLD },
+  'destroyed': { width: 54, tall: 15, glow: EMBER },
+  'game-over': { width: 56, tall: 11, glow: EMBER },
+  'wrong-way': { width: 46, tall: 9, glow: FIRE },
 } as const satisfies Record<string, SignSpec>;
 export type SignName = keyof typeof SIGNS;
 
@@ -37,12 +35,20 @@ export interface Sign { readonly art: HTMLCanvasElement; readonly spec: SignSpec
 /** Anchura a la que se guarda cada rótulo: la mayor que llega a ocupar en 1920×1080. */
 const STORED_WIDTH = 1240;
 const GLOW = 26;
-/** Cifras y terminaciones ya cortadas de sus hojas; todas con la altura de su fila, para que casen por la base. */
+/** Cifras, signos, terminaciones y la palabra «Lap», ya recortados; todos con la altura de su fila, para que casen por la base. */
 const FIGURES = 'cifras';
-const PIECES = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'st', 'nd', 'rd', 'th'] as const;
+const PIECES = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'st', 'nd', 'rd', 'th', 'lap', 'colon', 'point'] as const;
+const MARKS: Readonly<Record<string, string>> = { ':': 'colon', '.': 'point' };
 const FIGURE_HEIGHT = 500;
 const ENDING_SCALE = 0.5;
+/** Lo que se montan dos piezas seguidas y el hueco de un espacio, en partes de la altura. */
 const OVERLAP = 0.02;
+const SPACE = 0.18;
+/** Píxeles por centésima del ancho de la ventana con los que se dibuja un texto montado: los de una pantalla de 1920 y algo más. */
+const DETAIL = 26;
+
+interface Part { readonly name: string; readonly scale: number; /** Hueco que deja detrás. */ readonly gap: number }
+const digits = (n: number): Part[] => [...String(n)].map((name) => ({ name, scale: 1, gap: -OVERLAP }));
 
 /** Terminación inglesa de un puesto: 1st, 2nd, 3rd, 4th… y 11th, 12th, 13th. */
 export function ordinalEnding(n: number): 'st' | 'nd' | 'rd' | 'th' {
@@ -95,6 +101,7 @@ export class Signs {
   private readonly signs = new Map<SignName, Sign>();
   private readonly pieces = new Map<string, HTMLImageElement>();
   private readonly figures = new Map<number, HTMLCanvasElement>();
+  private written: { readonly text: string; readonly sign: Sign } | null = null;
 
   /** Lee lo que haya en la carpeta. Se dibuja todo al cargar: en plena carrera se notaría. */
   async load(): Promise<void> {
@@ -120,22 +127,40 @@ export class Signs {
 
   /** Puesto compuesto con las cifras del jugador y su terminación, o nada si falta alguna. */
   figure(n: number): HTMLCanvasElement | null {
-    const made = this.figures.get(n);
-    if (made) return made;
-    const parts = [...String(n)].map((digit) => ({ name: digit, scale: 1 }));
-    parts.push({ name: ordinalEnding(n), scale: ENDING_SCALE });
+    const art = this.figures.get(n) ?? this.compose([...digits(n), { name: ordinalEnding(n), scale: ENDING_SCALE, gap: 0 }], FIGURE_HEIGHT);
+    if (art) this.figures.set(n, art);
+    return art;
+  }
+
+  /**
+   * Un texto montado con las piezas del jugador, como «Lap 3» o «1:47.65», o nada si falta alguna.
+   * Solo se guarda el último: en Practice las vueltas no se acaban nunca.
+   * @param tall altura en pantalla, en las unidades de `SignSpec`
+   */
+  write(text: string, tall: number): Sign | null {
+    if (this.written?.text === text) return this.written.sign;
+    const names = text.toLowerCase().match(/[a-z]+|\S| /g) ?? [], height = tall * DETAIL;
+    const art = this.compose(names.flatMap((name, i) => (name === ' ' ? [] : [{ name: MARKS[name] ?? name, scale: 1, gap: names[i + 1] === ' ' ? SPACE : -OVERLAP }])), height);
+    if (!art) return null;
+    const sign: Sign = { art, spec: { width: (tall * art.width) / height, tall, glow: GOLD } };
+    this.written = { text, sign };
+    return sign;
+  }
+
+  /** Pone las piezas en fila, apoyadas en la misma base. */
+  private compose(parts: readonly Part[], height: number): HTMLCanvasElement | null {
     const placed: { image: HTMLImageElement; x: number; w: number; h: number }[] = [];
-    let x = 0;
-    for (const { name, scale } of parts) {
+    let x = 0, width = 0;
+    for (const { name, scale, gap } of parts) {
       const image = this.pieces.get(name);
       if (!image) return null;
-      const h = FIGURE_HEIGHT * scale, w = (image.naturalWidth / image.naturalHeight) * h;
+      const h = height * scale, w = (image.naturalWidth / image.naturalHeight) * h;
       placed.push({ image, x, w, h });
-      x += w - FIGURE_HEIGHT * OVERLAP;
+      width = x + w;
+      x = width + height * gap;
     }
-    const [art, c] = canvasOf(x + FIGURE_HEIGHT * OVERLAP, FIGURE_HEIGHT, BLUE);
-    for (const { image, x: left, w, h } of placed) c?.drawImage(image, GLOW + left, GLOW + FIGURE_HEIGHT - h, w, h);
-    this.figures.set(n, art);
+    const [art, c] = canvasOf(width, height, GOLD);
+    for (const { image, x: left, w, h } of placed) c?.drawImage(image, GLOW + left, GLOW + height - h, w, h);
     return art;
   }
 }

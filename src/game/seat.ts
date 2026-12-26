@@ -1,7 +1,7 @@
 import type { CameraPose } from '../camera/chaseCamera';
 import { ChaseCamera } from '../camera/chaseCamera';
 import { ShowCamera } from '../camera/showCamera';
-import type { Hud } from '../hud/hud';
+import { TIME_TALL, type Hud } from '../hud/hud';
 import type { Controller } from '../input/inputManager';
 import type { Vec3 } from '../math/vec3';
 import { clamp } from '../math/vec3';
@@ -102,12 +102,8 @@ export class Seat {
         chase.shake(1.2);
         rumble?.hit(0.3, 0.55, 380);
         break;
-      case 'lead': if (e.player === id) hud.proclaim({ text: 'In the lead!', tone: 'gold', sign: 'in-the-lead' }); break;
-      case 'ko':
-        if (e.player !== id) break;
-        rumble?.hit(0.5, 0.8, 260);
-        hud.proclaim({ text: 'Rival destroyed!', tone: 'fire', sign: 'rival-destroyed', detail: race.hunt ? leftToGo(race.left) : 'Energy +12%' });
-        break;
+      // Sin rótulo: de un derribo ya avisan la estrella y el sonido, y de ponerse primero, la voz.
+      case 'ko': if (e.player === id) rumble?.hit(0.5, 0.8, 260); break;
       case 'explosion':
         chase.shake(e.ship === id ? 14 : 5 / (1 + separation(e.pos, race.ships[id].pos) / 400));
         if (e.ship === id) rumble?.hit(1, 1, 950);
@@ -146,7 +142,8 @@ export class Seat {
       this.cut(this.show.pose);
       this.hud.showEnding({ text: 'Finish!', tone: 'gold', sign: 'finish' });
     } else {
-      this.hud.showEnding(v.status === 'lost' ? { text: 'Off track', tone: 'fire', sign: 'off-track' } : { text: 'Destroyed', tone: 'fire', sign: 'destroyed' });
+      // De quien cae al vacío ya se ve y se oye lo que ha pasado: no lleva rótulo.
+      this.hud.showEnding(v.status === 'lost' ? null : { text: 'Destroyed', tone: 'fire', sign: 'destroyed' });
     }
     this.hud.setRacing(false);
   }
@@ -156,7 +153,7 @@ export class Seat {
     const me = race.racers[this.id], step = ++this.overSteps;
     if (me.finishSteps > 0) {
       if (step === PLACE_AT) {
-        if (race.racers.length === 1 || race.hunt) this.hud.showEnding({ text: formatTime(me.finishSteps), tone: 'steel' });
+        if (race.racers.length === 1 || race.hunt) this.hud.showEnding({ text: formatTime(me.finishSteps), tone: 'steel', tall: TIME_TALL });
         else this.hud.showPlace(me.position);
       }
       if (this.record && step === RECORD_AT) this.hud.showEnding({ text: 'New record!', tone: 'gold', sign: 'new-record', detail: formatTime(me.finishSteps) });
@@ -183,6 +180,4 @@ export class Seat {
   }
 }
 
-/** Lo que falta para ganar en Death Race. */
-const leftToGo = (left: number): string => (left > 1 ? `${left} left` : left === 1 ? 'One left' : 'None left');
 const separation = (a: Vec3, b: Vec3): number => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);

@@ -65,8 +65,8 @@ export function padSize(halfRoad: number): Pick<TrackZone, 'length' | 'halfWidth
 }
 /** Tramo de la vuelta, en unidades. */
 export interface TrackSpan { readonly start: number; readonly length: number }
-/** Rampa de salto: dónde empieza a subir, dónde está el filo y dónde termina el escalón, en unidades. */
-export interface JumpZone { readonly start: number; readonly lip: number; readonly end: number }
+/** Rampa de salto: dónde empieza a subir, dónde está el filo, dónde termina el escalón y, si se sabe, dónde conviene caer, en unidades. */
+export interface JumpZone { readonly start: number; readonly lip: number; readonly end: number; readonly aim?: number }
 /** Dónde se cae al atajar con una banda: el tramo de más adelante, su carril y, si se sabe, desde qué velocidad se llega y con cuál se pasa uno de largo, en km/h. */
 export interface LeapLanding { readonly s: number; readonly lateral: number; readonly kmh?: number; readonly most?: number }
 /** Banda que lanza la nave por el aire (course_gadgets.c, Course_JumpsInit). */
@@ -129,6 +129,8 @@ const SLOPE_STEP = 20;
 const SEARCH_STRIDE = 4;
 /** Hueco entre el punto más bajo de la pista y el suelo, si el trazado no dice otro. */
 const GROUND_CLEARANCE = 420;
+/** Antes del filo de un salto, desde dónde se empieza a mirar adónde caer. */
+const AIM_BEFORE = 120;
 
 /**
  * Circuito cerrado sobre una curva Catmull-Rom (course.c, Course_SplineGetPosition),
@@ -342,6 +344,11 @@ export class Track {
   /** El hueco en el que se está o, si no, el primero que haya a menos de `sight` por delante. */
   gapAhead(s: number, sight: number): TrackSpan | null {
     return this.zones.gaps.find((g) => this.wrap(g.start + g.length - s) < g.length + sight) ?? null;
+  }
+
+  /** Dónde conviene caer del salto que se está dando en `s`; nada si no se está en ninguno que lo diga. */
+  aimAt(s: number): number | null {
+    return this.zones.jumps.find(({ lip, aim }) => aim !== undefined && this.wrap(s - lip + AIM_BEFORE) < aim - lip + AIM_BEFORE)?.aim ?? null;
   }
 
   /** Altura a la que sigue la pista al otro lado del hueco que hay en `s`; infinita si no hay ninguno. */

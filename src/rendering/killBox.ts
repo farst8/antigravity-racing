@@ -200,7 +200,7 @@ void main() {
   vec3 p = vPlace * 3.4;
   for ( int i = 0; i < 3; i ++ ) p += sin( p.yzx * 1.75 + time * vec3( 0.7, -0.5, 0.9 ) ) * 0.62;
   float heat = 0.5 + 0.5 * sin( p.x + p.y * 1.3 + p.z );
-  float rim = pow( 1.0 - abs( vNormalView.z ), 1.6 );
+  float rim = pow( max( 0.0, 1.0 - abs( vNormalView.z ) ), 1.6 );
   vec3 color = mix( vec3( 0.62, 0.05, 0.02 ), vec3( 1.0, 0.36, 0.1 ), smoothstep( 0.1, 0.62, heat ) );
   color = mix( color, vec3( 1.0, 0.93, 0.8 ), smoothstep( 0.62, 1.0, heat ) );
   gl_FragColor = vec4( color + vec3( 1.0, 0.42, 0.16 ) * rim * 0.75, 1.0 );

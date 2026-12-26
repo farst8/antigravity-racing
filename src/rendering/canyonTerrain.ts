@@ -2,13 +2,11 @@ import * as THREE from 'three';
 import { valueNoise } from '../math/noise';
 import { seededRandom } from '../math/random';
 import { Vec3, clamp } from '../math/vec3';
+import type { LinePoint } from './clearance';
 import { MeshBuilder } from './meshBuilder';
 import type { Pool } from './monuments/monument';
 import type { Flood, RockLight } from './rock';
 import { RockBuilder } from './rock';
-
-/** Punto del trazado en planta, con su altura, lo que la calzada pasa de la anchura corriente y lo que cuelga su borde de abajo si va inclinada. */
-export type PathPoint = readonly [x: number, z: number, y: number, extra: number, dip: number];
 
 /** Sitio donde las paredes se cierran sobre la pista. */
 export interface Narrows { readonly x: number; readonly z: number; readonly reach: number; readonly squeeze: number }
@@ -57,7 +55,7 @@ const SHADE = { first: 170, growth: 1.28, steps: 15, soft: 70, spread: 0.045 } a
 const broad = valueNoise(11), medium = valueNoise(12), fine = valueNoise(13), roughness = valueNoise(14), homes = valueNoise(15), lonely = valueNoise(16);
 
 /** Meandros: el río sigue la pista pasando de un lado a otro por debajo. */
-function riverPath(path: readonly PathPoint[]): Array<readonly [number, number]> {
+function riverPath(path: readonly LinePoint[]): Array<readonly [number, number]> {
   const n = path.length;
   return path.map(([x, z], i) => {
     const [ax, az] = path[(i + n - 1) % n], [bx, bz] = path[(i + 1) % n], d = Math.hypot(bx - ax, bz - az) || 1;
@@ -88,7 +86,7 @@ const WINDOW_LIGHTS = [0xffc070, 0xffa850, 0xffd9a0, 0xff8a4a, 0x8fe8f0] as cons
  * verdad en vez de un relieve estirado. El contorno sale de recorrer una rejilla y cortar cada celda por donde la pasa.
  * @param level altura del río; @param pools claros redondos, llenos hasta la misma altura
  */
-export function raiseCanyon(path: readonly PathPoint[], level: number, narrows: readonly Narrows[], floods: readonly Flood[], sunlight: Sunlight, pools: readonly Pool[] = []): CanyonGround {
+export function raiseCanyon(path: readonly LinePoint[], level: number, narrows: readonly Narrows[], floods: readonly Flood[], sunlight: Sunlight, pools: readonly Pool[] = []): CanyonGround {
   const xs = path.map((p) => p[0]), zs = path.map((p) => p[1]);
   const x0 = Math.min(...xs) - MARGIN, z0 = Math.min(...zs) - MARGIN;
   const nx = Math.ceil((Math.max(...xs) + MARGIN - x0) / CELL) + 1, nz = Math.ceil((Math.max(...zs) + MARGIN - z0) / CELL) + 1;

@@ -1,5 +1,6 @@
 import type { Action } from '../input/inputManager';
 import type { TouchInput } from '../input/touch';
+import { clamp } from '../math/vec3';
 import './touch.css';
 
 /** Cómo está el turbo de quien corre: en la primera vuelta todavía no hay. */
@@ -14,17 +15,17 @@ const LABELS: ReadonlyArray<readonly [key: Key, mark: string, label: string]> = 
 
 /** Un dedo cuenta para un botón hasta esta distancia de su borde, en píxeles: entre dos vecinos, para los dos. */
 const REACH = 11;
-/** Parte de la pantalla, desde la izquierda, en la que nace la palanca. */
-const STICK_SIDE = 0.48;
+/** Hasta dónde se coge la palanca, desde su centro y respecto a su radio: no hace falta mirar para acertar. */
+const GRASP = 2.8;
 /** Recorrido de la palanca hasta el tope, respecto al tamaño de un botón. */
-const THROW = 0.8;
+const THROW = 0.86;
 
 interface Spot { readonly key: Key | 'pause'; readonly box: DOMRect }
 interface Finger { on: Set<Key> }
 
 /**
- * Los mandos de la carrera en una pantalla táctil. La palanca nace donde se apoya el pulgar izquierdo y va detrás de él si se pasa
- * del tope; los botones se pueden recorrer sin levantar el derecho, y entre dos se pulsan ambos.
+ * Los mandos de la carrera en una pantalla táctil. La palanca está siempre en el mismo sitio y apunta desde su centro hacia donde esté el
+ * pulgar izquierdo; los botones se pueden recorrer sin levantar el derecho, y entre dos se pulsan ambos.
  */
 export class TouchPad {
   private readonly root = document.createElement('div');
@@ -34,11 +35,10 @@ export class TouchPad {
   private readonly halt = document.createElement('div');
   private spots: readonly Spot[] = [];
   private readonly fingers = new Map<number, Finger>();
-  /** El dedo que lleva la palanca y dónde está su centro. */
+  /** El dedo que lleva la palanca. */
   private steering = -1;
-  private originX = 0;
-  private originY = 0;
-  private travel = 50;
+  /** Dónde está su centro, hasta dónde se coge y lo que recorre, en píxeles. */
+  private stick = { x: 0, y: 0, grasp: 0, travel: 50 };
   private shown = '';
 
   constructor(container: HTMLElement, private readonly input: TouchInput) {
@@ -73,6 +73,7 @@ export class TouchPad {
     if (look === this.shown) return;
     const [before] = this.shown.split(' '), [now] = look.split(' ');
     this.shown = look;
+    this.input.driving = state !== null && state !== 'watch';
     this.root.hidden = state === null;
     this.root.classList.toggle('watch', state === 'watch');
     if (state === null || state === 'watch') {
@@ -95,7 +96,7 @@ export class TouchPad {
     this.steering = -1;
     this.input.letGo();
     this.thumb.classList.remove('held');
-    this.thumb.style.transform = this.knob.style.transform = '';
+    this.knob.style.transform = '';
     for (const button of this.keys.values()) button.classList.remove('down');
   }
 
@@ -107,7 +108,8 @@ export class TouchPad {
       const box = button.getBoundingClientRect();
       if (box.width > 0) spots.push({ key, box });
     }
-    this.travel = (this.keys.get('boost')?.getBoundingClientRect().width || 62) * THROW;
+    const { left, top, width } = this.thumb.getBoundingClientRect();
+    this.stick = { x: left + width / 2, y: top + width / 2, grasp: (width / 2) * GRASP, travel: (this.keys.get('boost')?.getBoundingClientRect().width || 62) * THROW };
     return this.spots = spots;
   }
 
@@ -120,20 +122,21 @@ export class TouchPad {
       this.input.tap('accept');
       return;
     }
-    const spots = this.under(x, y);
+    const spots = this.under(x, y), { stick } = this;
     if (spots.some(({ key }) => key === 'pause')) {
       this.input.tap('pause');
       return;
     }
-    if (spots.length === 0 && x < window.innerWidth * STICK_SIDE) {
+    // Un dedo en un mando sacude el teléfono, y no es el golpecito del turbo.
+    if (spots.length === 0 && Math.hypot(x - stick.x, y - stick.y) < stick.grasp) {
+      this.input.knock.touched(performance.now());
       if (this.steering >= 0) return;
       this.steering = pointerId;
-      this.originX = x;
-      this.originY = y;
       this.thumb.classList.add('held');
       this.steer(x, y);
       return;
     }
+    if (spots.length > 0) this.input.knock.touched(performance.now());
     this.fingers.set(pointerId, { on: new Set() });
     this.touch(pointerId, x, y);
   }
@@ -147,26 +150,24 @@ export class TouchPad {
     if (pointerId === this.steering) {
       this.steering = -1;
       this.input.lean(0, 0);
+      this.input.knock.touched(performance.now());
       this.thumb.classList.remove('held');
-      this.thumb.style.transform = this.knob.style.transform = '';
+      this.knob.style.transform = '';
       return;
     }
     const finger = this.fingers.get(pointerId);
     if (!finger) return;
+    if (finger.on.size > 0) this.input.knock.touched(performance.now());
     this.fingers.delete(pointerId);
     for (const key of finger.on) this.lift(key);
   }
 
   private steer(x: number, y: number): void {
-    const { travel } = this, clamp = (v: number): number => Math.max(-travel, Math.min(travel, v));
     this.measure();
-    // Pasado el tope, el centro va detrás: al volver, la nave responde enseguida.
-    this.originX = x - clamp(x - this.originX);
-    this.originY = y - clamp(y - this.originY);
-    const dx = x - this.originX, dy = y - this.originY;
-    this.input.lean(dx / travel, dy / travel);
-    this.thumb.style.transform = `translate(${this.originX}px, ${this.originY}px) translate(-50%, -50%)`;
-    this.knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    const { stick } = this, dx = (x - stick.x) / stick.travel, dy = (y - stick.y) / stick.travel, most = Math.max(1, Math.hypot(dx, dy)) / stick.travel;
+    // Cada sentido llega al tope por su cuenta: girar del todo no quita bajar el morro del todo.
+    this.input.lean(clamp(dx, -1, 1), clamp(dy, -1, 1));
+    this.knob.style.transform = `translate(${dx / most}px, ${dy / most}px)`;
   }
 
   /** Un dedo está en un punto: se pulsan los botones que tiene debajo y se sueltan los que ha dejado. */

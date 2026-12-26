@@ -22,8 +22,6 @@ vi.hoisted(() => {
   Object.assign(HTMLCanvasElement.prototype, { getContext: () => brush });
 });
 
-/** De la primera fila de una rejilla de cuatro, a la primera medida. */
-const DOWN = ['menuDown', 'menuDown', 'menuDown', 'menuDown'] as const;
 const quiet = (): void => undefined;
 /** Un mando que hace lo que se le dice. */
 const hand = { pressed: '', look: { x: 0, y: 0 }, wasPressed(action: Action) { return this.pressed === action; }, isDown: () => false };
@@ -57,36 +55,37 @@ describe('el astillero', () => {
     const [ship] = ownShips();
     expect([page(), planOf(ship)?.name]).toEqual(['bench', MODELS[1].name]);
     press('menuRight', 'accept');
-    expect(planOf(ship)?.hull).toBe(MODELS[1].hull + 1);
-    // Bajo la rejilla, el largo: es una fila corta y no da la vuelta.
-    press(...DOWN, ...Array.from({ length: 9 }, () => 'menuRight'));
-    expect(planOf(ship)?.length).toBe(4);
+    expect(planOf(ship)?.nose).toBe(MODELS[1].nose + 1);
+    // Dos filas más abajo se acaba la rejilla y está el tamaño: es una fila corta y no da la vuelta.
+    press('menuDown', 'menuDown', ...Array.from({ length: 9 }, () => 'menuRight'));
+    expect(planOf(ship)?.noseSize).toBe(4);
     press('undo', 'undo');
-    expect(planOf(ship)?.length).toBe(2);
+    expect(planOf(ship)?.noseSize).toBe(2);
     press('redo');
-    expect(planOf(ship)?.length).toBe(3);
+    expect(planOf(ship)?.noseSize).toBe(3);
     // Todo queda guardado al momento.
     expect(JSON.parse(localStorage.getItem('nave-propia.0') ?? '{}')).toMatchObject({ code: writeDesign(planOf(ship)!) });
   });
 
   it('pasar por encima de las piezas solo las enseña: se llega a las medidas sin cambiar la que está puesta', () => {
-    const { yard, press, texts } = build(), ship = addShip({ ...MODELS[0], hull: 6 })!, chosen = (): string[] => texts('.pick.grid .chosen span');
+    const { yard, press, texts } = build(), ship = addShip({ ...MODELS[0], hull: 2 })!, chosen = (): string[] => texts('.pick.grid .chosen span');
     yard.open(true, ship);
-    expect(chosen()).toEqual(['Ray']);
+    press('next');
+    expect([texts('.tabs .lit'), chosen()]).toEqual([['Rear'], ['Shoulders']]);
     const before = writeDesign(planOf(ship)!);
-    // De una fila de en medio, abajo hasta la primera medida.
+    // De la primera fila de tres, abajo hasta la última pieza y de ahí a la primera medida.
     press('menuDown', 'menuDown');
-    expect([texts('.pick.grid .pointed span'), chosen()]).toEqual([[PARTS.hull[16].name], ['Ray']]);
-    expect(texts('.panel > .about')).toEqual([PARTS.hull[16].note]);
+    expect([texts('.pick.grid .pointed span'), chosen()]).toEqual([[PARTS.hull[10].name], ['Shoulders']]);
+    expect(texts('.panel > .about')).toEqual([PARTS.hull[10].note]);
     expect(writeDesign(planOf(ship)!)).toBe(before);
     press('menuDown', 'menuRight');
-    expect(planOf(ship)).toMatchObject({ hull: 6, length: MODELS[0].length + 1 });
-    expect(texts('.panel > .about')).toEqual([PARTS.hull[6].note]);
+    expect(planOf(ship)).toMatchObject({ hull: 2, length: MODELS[0].length + 1 });
+    expect(texts('.panel > .about')).toEqual([PARTS.hull[2].note]);
     // Al volver a la rejilla se vuelve a la puesta, y las otras dos medidas también están a mano.
     press('menuUp');
-    expect(texts('.pick.grid .pointed span')).toEqual(['Ray']);
+    expect(texts('.pick.grid .pointed span')).toEqual(['Shoulders']);
     press('accept', 'menuDown', 'menuRight', 'menuDown', 'menuLeft');
-    expect(planOf(ship)).toMatchObject({ hull: 6, width: MODELS[0].width + 1, height: MODELS[0].height - 1 });
+    expect(planOf(ship)).toMatchObject({ hull: 2, width: MODELS[0].width + 1, height: MODELS[0].height - 1 });
   });
 
   it('aceptar pone la pieza señalada, y cambiar de sección o salir la deja como estaba', () => {
@@ -95,7 +94,7 @@ describe('el astillero', () => {
     press('menuRight', 'menuRight', 'next');
     expect(planOf(ship)).toMatchObject({ hull, nose });
     press('menuRight', 'accept');
-    expect(planOf(ship)).toMatchObject({ hull, nose: nose + 1 });
+    expect(planOf(ship)).toMatchObject({ hull: hull + 1, nose });
     press('undo');
     expect(planOf(ship)).toMatchObject({ hull, nose });
     press('menuRight', 'back');
@@ -105,8 +104,8 @@ describe('el astillero', () => {
   it('con el dedo o el ratón se elige la pieza directamente', () => {
     const { yard, click } = build(), ship = addShip(MODELS[0])!;
     yard.open(true, ship);
-    click('Submarine');
-    expect(planOf(ship)?.hull).toBe(PARTS.hull.findIndex(({ name }) => name === 'Submarine'));
+    click('Trident');
+    expect(planOf(ship)?.nose).toBe(PARTS.nose.findIndex(({ name }) => name === 'Trident'));
   });
 
   it('la nave al azar de la lista es siempre la misma, hasta que se pide otra o se usa', () => {
@@ -153,7 +152,7 @@ describe('el astillero', () => {
       press('menuDown', 'menuRight', 'menuDown', 'menuDown', 'menuLeft', 'menuUp', 'menuUp', 'menuUp', 'next');
     }
     expect(seen.size).toBe(11);
-    expect(texts('.tabs .lit')).toEqual(['Hull']);
+    expect(texts('.tabs .lit')).toEqual(['Front']);
   });
 
   it('el nombre se escribe con el teclado, o letra a letra con el mando', () => {

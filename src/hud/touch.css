@@ -28,10 +28,10 @@ html { touch-action: none; overscroll-behavior: none; -webkit-text-size-adjust: 
 .knob[data-key="boost"]:is([data-state="on"], [data-state="ready"].down) { border-color: #d5ffdf; background: #00ff418c; box-shadow: 0 0 18px #00ff4180; }
 .knob[data-key="brake"].down { border-color: #ff9a8a; background: #ff4d3d85; }
 
-.thumb { position: absolute; left: max(12vw, calc(env(safe-area-inset-left) + 24px)); bottom: calc(var(--foot) + 14px); box-sizing: border-box; width: calc(var(--u) * 1.9); height: calc(var(--u) * 1.9); display: grid; place-content: center;
+.thumb { position: absolute; left: max(12vw, calc(env(safe-area-inset-left) + 24px)); bottom: calc(var(--foot) + 8px); box-sizing: border-box; width: calc(var(--u) * 2.3); height: calc(var(--u) * 2.3); display: grid; place-content: center;
   border: 2px solid #ffffff40; border-radius: 50%; background: radial-gradient(#0b0f1e00 40%, #0b0f1e52); }
-.thumb i { width: calc(var(--u) * 0.84); height: calc(var(--u) * 0.84); border-radius: 50%; background: #ffffff42; box-shadow: inset 0 0 0 2px #ffffff6b; }
-.thumb.held { left: 0; top: 0; bottom: auto; border-color: #ffffff80; }
+.thumb i { width: calc(var(--u) * 0.94); height: calc(var(--u) * 0.94); border-radius: 50%; background: #ffffff42; box-shadow: inset 0 0 0 2px #ffffff6b; }
+.thumb.held { border-color: #ffffff80; }
 .thumb.held i { background: #ffffff80; }
 .halt { position: absolute; right: var(--side); top: max(8px, env(safe-area-inset-top)); width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(90deg, transparent 13px, #fff 13px 18px, transparent 18px 22px, #fff 22px 27px, transparent 27px) center / 100% 15px no-repeat, #0b0f1e80; box-shadow: inset 0 0 0 2px #ffffff5c; }
 
@@ -49,6 +49,13 @@ html { touch-action: none; overscroll-behavior: none; -webkit-text-size-adjust: 
 .touch .hint:has(kbd) { display: none; }
 .touch .fps { display: none; }
 .touch #game:has(.touchpad:not([hidden])) .fps { display: block; }
+/* La prueba del golpecito: una barra que salta con cada uno y la raya que hay que pasar. */
+.handheld .after { margin-top: 14px; }
+.handheld .after p { min-height: 2.6em; margin: 0; color: #c6cde0; font-weight: 600; line-height: 1.3; }
+.handheld .after p.felt { color: #00ff41; font-weight: 800; }
+.strength { position: relative; height: 18px; background: linear-gradient(#ffc61a, #ffc61a) left / calc(var(--level, 0) * 100%) 100% no-repeat #2a3357; }
+.strength.felt { background-image: linear-gradient(#00ff41, #00ff41); }
+.strength::after { content: ''; position: absolute; inset: -5px auto -5px 50%; width: 3px; margin-left: -1px; background: #fff; }
 .help .fingers, .touch .help .keys { display: none; }
 .touch .help table.fingers { display: table; } .touch .help p.fingers { display: block; margin-top: 10px; color: #c6cde0; font-weight: 500; }
 

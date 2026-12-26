@@ -37,7 +37,7 @@ varying vec3 vNormalEye;
 varying vec3 vEye;
 float band( float x, float width ) { return smoothstep( width, 0.0, abs( fract( x ) - 0.5 ) ); }
 void main() {
-  float rim = pow( 1.0 - abs( dot( normalize( vNormalEye ), normalize( vEye ) ) ), 2.4 );
+  float rim = pow( max( 0.0, 1.0 - abs( dot( normalize( vNormalEye ), normalize( vEye ) ) ) ), 2.4 );
   float turn = atan( vSpot.x, vSpot.y ) / 6.2831853, along = vSpot.z;
   // Las puntas del huevo se cierran: ahí las cintas se juntarían en un borrón.
   float taper = smoothstep( 1.0, 0.72, abs( along ) );

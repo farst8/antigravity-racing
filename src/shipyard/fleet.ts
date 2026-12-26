@@ -108,12 +108,14 @@ export function pose(plan: Blueprint, place: typeof DRAFT | typeof SAMPLE): void
 export function admitShip(code: string, name: string): number | null {
   const plan = planFrom(code, name);
   if (!plan) return null;
+  // Se compara con el código de ahora: el que llega puede ser de una versión anterior.
+  const visitor = berth(plan);
   let ship = GUEST_FIRST;
   for (; all().has(ship); ship++) {
     const guest = all().get(ship);
-    if (guest?.code === code && guest.plan.name === plan.name) return ship;
+    if (guest?.code === visitor.code && guest.plan.name === plan.name) return ship;
   }
-  all().set(ship, berth(plan));
+  all().set(ship, visitor);
   return ship;
 }
 

@@ -90,10 +90,10 @@ export const hasExtra = ({ extras }: Traits, i: number): boolean => (extras & (1
 const sizeWord = (weight: number): string => (weight < 1050 ? 'Featherweight' : weight < 1350 ? 'Light' : weight < 1700 ? 'Middleweight' : weight < 2050 ? 'Heavy' : 'Heavyweight');
 /** La nave tal como la entiende el resto del juego. */
 export function classOf(plan: Blueprint): ShipClass {
-  const weight = weightOf(plan), part = (slot: Slot): string => PARTS[slot][plan[slot]].phrase ?? PARTS[slot][plan[slot]].name.toLowerCase(), hull = part('hull').replace(/ hull$/, '');
+  const weight = weightOf(plan), part = (slot: Slot): string => PARTS[slot][plan[slot]].phrase ?? PARTS[slot][plan[slot]].name.toLowerCase(), hull = part('hull').replace(/ hull$/, '-hull'), front = part('nose');
   return {
     name: plan.name, body: GRADES[plan.body], boost: GRADES[plan.boost], grip: GRADES[plan.grip], weight, engine: 0.5, role: `${sizeWord(weight)}, your own design`,
-    description: `${hull[0].toUpperCase()}${hull.slice(1)} hull, ${part('nose')} nose, ${part('wings')}, ${part('fins')} and ${part('engines')}.`,
+    description: `${front[0].toUpperCase()}${front.slice(1)} front, ${hull} rear, ${part('wings')}, ${part('fins')} and ${part('engines')}.`,
   };
 }
 
@@ -101,14 +101,15 @@ export function classOf(plan: Blueprint): ShipClass {
 type Layout = ReadonlyArray<readonly [Trait | 'gear' | 'gearSize', number]>;
 interface Format {
   readonly version: bigint; readonly layout: Layout; readonly space: bigint; readonly length: number;
-  /** Para lo que se guardó con otras listas: el número que tiene ahora cada pieza de entonces, o la que ocupa el sitio de una retirada. */
-  readonly moved: Partial<Record<Trait, readonly number[]>>;
+  /** Para lo que se guardó con otras listas: el número que tiene ahora cada pieza de entonces, o la que ocupa el sitio de una retirada. Un paso por cada vez que han cambiado. */
+  readonly moved: readonly Moves[];
 }
+type Moves = Partial<Record<Trait, readonly number[]>>;
 /** Suma de comprobación: una letra cambiada no da otra nave, sino ninguna. */
 const VERSIONS = 8n, CHECK = 997n;
 const BASE = BigInt(SYMBOLS.length);
 
-function format(version: bigint, layout: Layout, moved: Format['moved'] = {}): Format {
+function format(version: bigint, layout: Layout, ...moved: readonly Moves[]): Format {
   const space = layout.reduce((product, [, room]) => product * BigInt(room), 1n) * VERSIONS * CHECK;
   let length = 0;
   for (let reach = 1n; reach < space; reach *= BASE) length++;
@@ -116,18 +117,39 @@ function format(version: bigint, layout: Layout, moved: Format['moved'] = {}): F
   return { version, layout, space, length: Math.ceil(length / 4) * 4, moved };
 }
 
+/** Extra retirado: se queda sin poner. */
+const GONE = -1;
+/**
+ * De las piezas sueltas (diecinueve cascos, veinte morros) a las proas y popas de ahora, que casan unas con otras: en el sitio de cada
+ * una va la que hace el mismo papel.
+ */
+const TO_BLOCKS: Moves = {
+  // Dart, Arrowhead, Barrel, Brick, Shell, Twin hull, Ray, Wasp, Hauler, Speedboat, Saucer, Airship, Express, Submarine, Coupe, Orbiter, Stealth, Strike, Flying wing.
+  hull: [1, 0, 7, 4, 3, 10, 8, 6, 5, 4, 3, 3, 5, 7, 2, 5, 0, 2, 8],
+  // Needle, Wedge, Duckbill, Ram, Fork, Fangs, Hammerhead, Intake, Drill, Beak, Trident, Formula, Chrome grille, Bullet, Shark, Droop, Deflector, Radome, Facet, Snub.
+  nose: [0, 2, 7, 4, 3, 3, 6, 9, 1, 0, 10, 5, 9, 7, 7, 0, 9, 1, 1, 8],
+  // Bubble, Fighter, Visor, Open top, Turret, Slit, Side by side, Long glass, Hardtop, Capsule, Jet canopy, Faceted, Flight deck.
+  cockpit: [4, 0, 2, 4, 3, 5, 6, 7, 1, 3, 0, 1, 2],
+  // None, Delta, Swept, Straight, Forward swept, Gull, Cross, Crescent, Outriggers, Blades, Rotors, Claws, Biplane, Triplane, Ellipse, Supersonic, Bat, Strike, Sawtooth, Arrow.
+  wings: [0, 2, 3, 5, 3, 9, 5, 8, 6, 4, 6, 7, 1, 1, 2, 2, 9, 3, 3, 3],
+  // None, Single, Twin, Canted, T-tail, Wingtips, Shark, Spoiler, Fifties, Crest, Rocket fins, Cross tail, Box tail, Strike tail, V-tail.
+  fins: [0, 1, 2, 3, 6, 9, 1, 5, 2, 7, 7, 6, 4, 3, 3],
+  // Single, Twin, Triple, Quad, Slot, Nacelles, Rocket, Stacked, Turbines, Battery, Moon rocket, Pylons, Outboards, Big block, Afterburners, Buried, Letterbox.
+  engines: [0, 1, 2, 3, 4, 5, 6, 1, 5, 7, 3, 5, 7, 6, 1, 4, 4],
+  // Canards, Side intakes, Skids, Cannons, Roof scoop, Exhausts, Aerials, Armour, Spark gap, Lamps, Blower, Siren, Underglow, Missiles.
+  extras: [0, 1, 3, GONE, 2, 4, GONE, GONE, 5, 6, 2, GONE, 7, GONE],
+};
+
 /** Los primeros códigos, de cuando solo había piezas de carreras: se siguen leyendo, y lo que no dicen es lo normal. */
 const FIRST = format(1n, [
   ['hull', 16], ['length', 5], ['width', 5], ['height', 5], ['nose', 20], ['noseSize', 5], ['cockpit', 16], ['seat', 5], ['wings', 20], ['span', 5], ['wingPlace', 5], ['wingTilt', 5],
   ['fins', 16], ['finSize', 5], ['engines', 16], ['engineSize', 5], ['extras', 4096], ['pattern', 20], ['paint', 32], ['second', 32], ['trim', 32], ['glass', 16], ['number', 101],
   ['body', 5], ['boost', 5], ['grip', 5], ['ballast', 8],
-]);
+], TO_BLOCKS);
 const UNSAID: Partial<Record<Trait, number>> = { finish: 0, emblem: 0, flame: 0 };
 
 /** Una lista igual hasta `same`, y desde ahí, lo que se dice. */
 const after = (same: number, ...rest: readonly number[]): readonly number[] => [...Array.from({ length: same }, (_, i) => i), ...rest];
-/** Extra retirado: se queda sin poner. */
-const GONE = -1;
 /** Los de cuando hubo drakkars, tronos y ruedas. Donde iba una pieza retirada queda la más parecida de las que siguen. */
 const LEGENDS = format(2n, [
   ['hull', 48], ['length', 5], ['width', 5], ['height', 5], ['nose', 48], ['noseSize', 5], ['cockpit', 48], ['seat', 5], ['wings', 48], ['span', 5], ['wingPlace', 5], ['wingTilt', 5],
@@ -142,14 +164,18 @@ const LEGENDS = format(2n, [
   engines: after(14, 8),
   extras: after(10, GONE, 10, 11, GONE, GONE, GONE, GONE, 12, GONE, GONE),
   pattern: after(12, 0, 12, 13, 14, 15, 16, 17, 18),
-});
+}, TO_BLOCKS);
 
-/** Los de ahora. Hay sitio para más piezas de las que hay: así valdrán cuando haya más. */
-const CURRENT = format(3n, [
+/** Lo que ocupa cada cosa desde la tercera versión. Hay sitio para más piezas de las que hay: así valdrán cuando haya más. */
+const ROOMY: Layout = [
   ['hull', 48], ['length', 5], ['width', 5], ['height', 5], ['nose', 48], ['noseSize', 5], ['cockpit', 48], ['seat', 5], ['wings', 48], ['span', 5], ['wingPlace', 5], ['wingTilt', 5],
   ['fins', 48], ['finSize', 5], ['engines', 48], ['engineSize', 5], ['extras', 2 ** 28], ['pattern', 48], ['paint', 48], ['second', 48], ['trim', 48], ['glass', 24],
   ['finish', 24], ['emblem', 48], ['flame', 32], ['number', 101], ['body', 5], ['boost', 5], ['grip', 5], ['ballast', 8],
-]);
+];
+/** Los de cuando el casco era de una pieza y el morro, un remate. */
+const LOOSE = format(3n, ROOMY, TO_BLOCKS);
+/** Los de ahora. */
+const CURRENT = format(4n, ROOMY);
 const TRAITS = Object.keys(COUNTS) as Trait[];
 export const DESIGN_LENGTH = CURRENT.length;
 
@@ -182,7 +208,7 @@ export function readDesign(code: string): Traits | null {
     rest = rest * BASE + BigInt(digit);
   }
   let value = rest / CHECK;
-  const found = [CURRENT, LEGENDS, FIRST].find(({ length, version, space }) => length === code.length && rest < space && value % VERSIONS === version);
+  const found = [CURRENT, LOOSE, LEGENDS, FIRST].find(({ length, version, space }) => length === code.length && rest < space && value % VERSIONS === version);
   if (!found || checkOf(value) !== rest % CHECK) return null;
   value /= VERSIONS;
   const traits: Partial<Record<Layout[number][0], number>> = found === FIRST ? { ...UNSAID } : {};
@@ -191,7 +217,7 @@ export function readDesign(code: string): Traits | null {
     value /= BigInt(room);
   }
   const { gear: _, gearSize: __, ...now } = traits;
-  for (const [trait, list] of Object.entries(found.moved) as Array<[Trait, readonly number[]]>) {
+  for (const moves of found.moved) for (const [trait, list] of Object.entries(moves) as Array<[Trait, readonly number[]]>) {
     const before = now[trait] ?? 0;
     now[trait] = trait === 'extras' ? list.reduce((sum, i, old) => (i !== GONE && (before & (1 << old)) !== 0 ? sum | (1 << i) : sum), 0) : list[before] ?? before;
   }

@@ -66,7 +66,7 @@ export class Autopilot {
     this.input.accelerate = v.kmh < limit;
     // Con la pista de canto o boca abajo, despegarse es perderse: morro abajo a tope.
     // Y tras una banda de salto, cuanto antes se vuelva al asfalto, mejor.
-    this.input.pitch = this.overGap(v) ?? (v.leaping || (v.airborne && isSteep(surface.basis.up)) ? -1 : 0);
+    this.input.pitch = this.overGap(v) ?? this.toTouchdown(v) ?? (v.leaping || (v.airborne && isSteep(surface.basis.up)) ? -1 : 0);
     return this.input;
   }
 
@@ -75,6 +75,14 @@ export class Autopilot {
     const gap = v.airborne ? this.track.gapAhead(v.s, GAP_SIGHT) : null;
     if (!gap) return null;
     const { pos } = this.track.sample(gap.start + gap.length + TOUCHDOWN, this.beyond);
+    return glide(v, exact.hypot(pos.x - v.pos.x, pos.z - v.pos.z), pos.y - v.pos.y);
+  }
+
+  /** En un salto que dice dónde caer, el morro se lleva allí. */
+  private toTouchdown(v: Vehicle): number | null {
+    const aim = v.airborne ? this.track.aimAt(v.s) : null;
+    if (aim === null) return null;
+    const { pos } = this.track.sample(this.track.wrap(aim), this.beyond);
     return glide(v, exact.hypot(pos.x - v.pos.x, pos.z - v.pos.z), pos.y - v.pos.y);
   }
 }

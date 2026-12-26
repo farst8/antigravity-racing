@@ -7,13 +7,10 @@ import type { CityPlan, HologramSpot, Lane } from './cityLife';
 import { planLanes } from './cityLife';
 import type { CitySpec } from './cityPlans';
 import { arcologyTexture, FACADE_HEIGHT, FACADE_WIDTH, facades, signTexture, SIGN_COUNT } from './cityTextures';
+import type { LinePoint } from './clearance';
 import { MeshBuilder, settleDepth } from './meshBuilder';
 import type { Keep, UV } from './meshBuilder';
 import type { Theme } from './palette';
-
-/** Punto de la línea central de la pista, en planta, con su altura. */
-/** Punto del trazado; `extra` es lo que la pista se ensancha ahí por encima de lo normal. */
-export type LinePoint = readonly [x: number, z: number, y: number, extra: number, dip: number];
 
 const CLEARANCE = 600;
 /** Los edificios junto a la pista son más bajos, para no tapar la siguiente curva. */

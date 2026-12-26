@@ -1,6 +1,7 @@
 import { clamp } from '../math/vec3';
 import type { DriveInput } from './driveInput';
 import { neutralInput } from './driveInput';
+import { KNOCK_LIMITS, MotionSensor } from './knock';
 import { Rumble } from './rumble';
 import { TouchInput } from './touch';
 
@@ -131,7 +132,7 @@ export class Controller implements Buttons {
   readonly rumble = new Rumble(() => {
     const pads = this.pads(), last = pads.filter((pad) => pad.index === this.inHand);
     return last.length > 0 ? last : pads.slice(0, 1);
-  }, () => this.touch?.active ?? false);
+  }, () => this.touch?.active ?? false, (ms) => this.touch?.knock.buzzing(ms, performance.now()));
 
   /** @param name con el que se recuerda; @param pads mandos de juego que escucha en cada paso; @param touch los mandos de la pantalla, si también valen */
   constructor(readonly name: string, private readonly keyboard: Keyboard | null, private readonly pads: () => readonly Gamepad[], private readonly touch: TouchInput | null = null) {}
@@ -214,6 +215,8 @@ export class InputManager {
   readonly all: Controller;
   /** Los mandos dibujados en la pantalla. */
   readonly touch = new TouchInput();
+  /** El sensor de movimiento del teléfono, para dar el turbo con un golpecito. */
+  readonly motion: MotionSensor;
   /** El teclado y cada mando, por separado. */
   readonly devices: readonly Controller[];
   /** Hora de la última vez que alguien tocó el teclado, un mando o el ratón. */
@@ -226,6 +229,7 @@ export class InputManager {
 
   constructor(target: Window) {
     this.keyboard = new Keyboard(target);
+    this.motion = new MotionSensor(target, this.touch.knock);
     this.all = new Controller('todos', this.keyboard, () => this.pads, this.touch);
     this.devices = [
       new Controller('teclado', this.keyboard, () => []),
@@ -234,6 +238,16 @@ export class InputManager {
     for (const type of ['keydown', 'pointerdown', 'pointermove', 'wheel']) target.addEventListener(type, () => { this.lastUse = performance.now(); }, { passive: true });
     // Se juega con lo último que se haya tocado: con el dedo salen los mandos de la pantalla, y con el ratón o con un mando de verdad se quitan.
     target.addEventListener('pointerdown', (event) => { this.touch.active = event.pointerType === 'touch' || (this.touch.active && event.pointerType !== 'mouse'); }, { passive: true, capture: true });
+    // Tocar un botón de un menú también sacude el teléfono, y no es un golpe. En carrera lo dicen los mandos; un toque donde no hay nada que pulsar sí vale.
+    for (const type of ['pointerdown', 'pointerup'] as const) {
+      target.addEventListener(type, ({ target: on }) => { if (!this.touch.driving && on instanceof Element && on.closest('button, a, .row')) this.touch.knock.touched(performance.now()); }, { passive: true, capture: true });
+    }
+  }
+
+  /** Cuánto cuesta el golpecito del turbo. @param strength puesto en KNOCK_LIMITS; nulo, no se usa */
+  set knocking(strength: number | null) {
+    this.touch.knock.limit = strength === null ? Infinity : KNOCK_LIMITS[strength];
+    this.motion.use(strength !== null);
   }
 
   /** Con las físicas del original, la palanca gira como allí. */
@@ -254,6 +268,7 @@ export class InputManager {
       this.touch.active = false;
       this.touch.letGo();
     }
+    if (this.touch.knock.take(performance.now()) && this.touch.active && this.touch.driving) this.touch.tap('boost');
     if (this.all.poll()) this.lastUse = performance.now();
     for (const device of this.devices) device.poll();
     for (const hand of [this.all, ...this.devices]) hand.rumble.step(this.rumbleGain);

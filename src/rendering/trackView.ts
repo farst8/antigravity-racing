@@ -14,6 +14,7 @@ import { createLeapBands } from './leapBands';
 import { createMinesView } from './minesView';
 import { COASTER_LOOP, NEON_LOOP, createLoopFrames } from './loopFrame';
 import { createRingGates } from './ringGates';
+import { woodRoadTexture } from './jungle/woodRoad';
 import { SLAB_DEPTH, WALL_HEIGHT, WALL_WIDTH, point, roadHalf } from './roadShape';
 import { PAINT_GAIN, ROAD_TILE, roadTexture } from './textures';
 import { createTrackDetail } from './trackDetail';
@@ -52,6 +53,8 @@ const TALL = 100;
 const TALL_TRIM = 6;
 /** Lo que se recorta el asfalto en un hueco, para dar con el sitio exacto. */
 const LIP = 0.5;
+/** Desde qué arco es ya un tronco, si la pista los tiene. */
+const WOODEN = Math.PI * 0.8;
 /** Divisiones laterales de una sección curva. */
 const CURVED_COLUMNS = 24;
 /**
@@ -95,6 +98,11 @@ function buildRoad(track: Track, theme: Theme, group: THREE.Group): THREE.Buffer
   const asphalt = new THREE.MeshLambertMaterial({ vertexColors: true, map: roadTexture(theme) });
   asphalt.color.setScalar(PAINT_GAIN);
   if (theme.smog) markRoad(asphalt);
+  const wood = theme.timber ? asphalt.clone() : asphalt;
+  if (theme.timber) {
+    wood.map = woodRoadTexture(theme.timber);
+    if (theme.smog) markRoad(wood);
+  }
   const solid = mixedMaterial();
   const spill = new THREE.MeshBasicMaterial({
     vertexColors: true, transparent: true, ...LIGHT_BLENDING, depthWrite: false, fog: false,
@@ -112,7 +120,7 @@ function buildRoad(track: Track, theme: Theme, group: THREE.Group): THREE.Buffer
   const lifts = liftsOf(track, steps);
 
   for (let start = 0; start < steps; start += CHUNK_STEPS) {
-    const road = new MeshBuilder(), body = new MeshBuilder(), glow = new MeshBuilder();
+    const road = new MeshBuilder(), timber = new MeshBuilder(), body = new MeshBuilder(), glow = new MeshBuilder();
     const wash = new MeshBuilder(), window = new MeshBuilder();
     const end = Math.min(start + CHUNK_STEPS, steps);
     let bend = 0;
@@ -139,9 +147,10 @@ function buildRoad(track: Track, theme: Theme, group: THREE.Group): THREE.Buffer
         m.quad(...corners(e0, i0, height, e1, i1, height, lifts[i], lifts[i + 1]), color);
       /** Normal del asfalto: continua a lo largo de la pista, para que los reflejos no se corten entre tramos. */
       const upright = (f: TrackFrame, w: number, e: number): Vec3 => new Vec3().subVectors(point(f, e * w, 1), point(f, e * w, 0)).normalize();
+      const rounded = theme.timber && Math.abs(a.bend) > WOODEN && Math.abs(b.bend) > WOODEN;
       const paved = (e0: number, e1: number, repeat: number, color: number, i0 = 0, i1 = 0): void => {
         const across = (e: number, inset: number, w: number): number => ((1 - e + inset / w) / 2) * repeat;
-        road.quad(...corners(e0, -i0, 0, e1, -i1, 0), color, [[across(e0, i0, wa), v0], [across(e1, i1, wa), v0], [across(e1, i1, wb), v1], [across(e0, i0, wb), v1]],
+        (rounded ? timber : road).quad(...corners(e0, -i0, 0, e1, -i1, 0), color, [[across(e0, i0, wa), v0], [across(e1, i1, wa), v0], [across(e1, i1, wb), v1], [across(e0, i0, wb), v1]],
           [upright(a, wa, e0 - i0 / wa), upright(a, wa, e1 - i1 / wa), upright(b, wb, e1 - i1 / wb), upright(b, wb, e0 - i0 / wb)]);
       };
 
@@ -255,13 +264,13 @@ function buildRoad(track: Track, theme: Theme, group: THREE.Group): THREE.Buffer
         }
       }
     }
-    for (const [builder, material] of [[road, asphalt], [body, solid], [wash, spill], [window, glass]] as const) {
+    for (const [builder, material] of [[road, asphalt], [timber, wood], [body, solid], [wash, spill], [window, glass]] as const) {
       // El cilindro no tiene más cuerpo que sus luces.
       if (builder.isEmpty && (builder !== body || glow.isEmpty)) continue;
       const chunk = new THREE.Mesh(builder.build(builder === body ? { glow } : {}), material);
       chunk.matrixAutoUpdate = false;
       group.add(chunk);
-      if (builder === road) surface.push(chunk.geometry);
+      if (builder === road || builder === timber) surface.push(chunk.geometry);
     }
   }
   return surface;
@@ -277,12 +286,13 @@ export function createTrackView(track: Track, name: string, theme: Theme, landma
   const course = name.toUpperCase();
   const group = new THREE.Group(), surface = buildRoad(track, theme, group);
   group.add(createGroundView(track, theme.place !== 'glacier'));
-  buildLandmarks(track, landmarks, group);
+  // En la selva los pórticos son árboles (jungle/bowers.ts).
+  if (theme.place !== 'jungle') buildLandmarks(track, landmarks, group);
   buildSigns(track, group);
   buildStart(track, course, theme.place === 'arena' ? '30 SHIPS  ·  LAST ONE STANDING' : `START  ·  ${laps} LAPS`, group);
   if (landmarks.some(({ kind }) => kind === 'ring')) group.add(createRingGates(track, landmarks, track.ground));
   // En el cañón y en Death Race la sostiene su propia estructura (trestle.ts, killBox.ts).
-  else if (theme.place !== 'canyon' && theme.place !== 'arena') buildPillars(track, theme, track.ground, group);
+  else if (theme.place !== 'canyon' && theme.place !== 'arena' && theme.place !== 'jungle') buildPillars(track, theme, track.ground, group);
   const detail = createTrackDetail(track, course, theme, landmarks);
   const parts = [detail, createLightTunnels(track, theme.tunnel), createLoopFrames(track, landmarks, track.ground, theme.place === 'canyon' ? COASTER_LOOP : NEON_LOOP), createJumpRamps(track), createLeapBands(track), createMinesView(track)];
   for (const part of parts) group.add(part.group);

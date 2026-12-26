@@ -41,8 +41,11 @@ export class Rumble {
   /** El golpe más fuerte de este paso. */
   private knock = 0;
 
-  /** @param pads mandos que vibran; @param handheld se está jugando con el teléfono en la mano: vibra él, y solo con los golpes */
-  constructor(private readonly pads: () => readonly Gamepad[], private readonly handheld: () => boolean = () => false) {}
+  /**
+   * @param pads mandos que vibran; @param handheld se está jugando con el teléfono en la mano: vibra él, y solo con los golpes
+   * @param onBuzz aviso de que el teléfono va a vibrar, y cuántos milisegundos
+   */
+  constructor(private readonly pads: () => readonly Gamepad[], private readonly handheld: () => boolean = () => false, private readonly onBuzz: (ms: number) => void = () => undefined) {}
 
   /** Golpe suelto. */
   hit(strong: number, weak: number, milliseconds: number): void {
@@ -97,8 +100,9 @@ export class Rumble {
   /** El motor de un teléfono solo sabe estar encendido o apagado: la fuerza del golpe se da con lo que dura. */
   private buzz(force: number): void {
     if (force < KNOCK || !this.handheld() || !canBuzz()) return;
-    const [least, most] = KNOCK_MS;
-    navigator.vibrate(Math.round(least + (most - least) * force ** 2));
+    const [least, most] = KNOCK_MS, ms = Math.round(least + (most - least) * force ** 2);
+    navigator.vibrate(ms);
+    this.onBuzz(ms);
   }
 
   private stop(): void {

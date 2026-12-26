@@ -5,8 +5,9 @@ import type { Championship, TimedArrival } from '../game/championship';
 import type { Plan } from '../game/modes';
 import { fastest, formatGap, formatMark, formatTime } from '../game/records';
 import type { Settings } from '../game/settings';
-import { FULLSCREENS, GRAPHICS, GRAPHICS_NOTES, PACES, PHYSICS, PHYSICS_NOTES, REFLECTIONS, RUMBLES, SCENERIES, SCENERY_NOTES, SPLITS, THROTTLES, THROTTLE_NOTES } from '../game/settings';
+import { FULLSCREENS, GRAPHICS, GRAPHICS_NOTES, KNOCKS, KNOCK_OFF, PACES, PHYSICS, PHYSICS_NOTES, REFLECTIONS, RUMBLES, SCENERIES, SCENERY_NOTES, SPLITS, THROTTLES, THROTTLE_NOTES } from '../game/settings';
 import type { Buttons } from '../input/inputManager';
+import type { SensorState } from '../input/knock';
 import { canBuzz, canRumble } from '../input/rumble';
 import { isHandheld } from '../input/touch';
 import type { RaceView } from '../race/race';
@@ -17,7 +18,7 @@ import { PLAYER_COLORS } from './minimap';
 import { ordinal } from './signs';
 import { byTouch } from './touchMode';
 
-export type ScreenName = 'pause' | 'help' | 'results' | 'volume' | 'options' | 'gp' | 'pack';
+export type ScreenName = 'pause' | 'help' | 'results' | 'volume' | 'options' | 'gp' | 'pack' | 'handheld';
 /** Lo que ofrece GP Race: seguir la copa a medias, una nueva para uno o para dos, o una carrera suelta. */
 export type GrandPrix = 'continue' | 'one' | 'two' | 'single';
 /** Cómo acaba una carrera del campeonato: puntúa, hay que repetirla o se han terminado las naves. */
@@ -50,12 +51,24 @@ export interface ScreenActions {
   readonly tuned: (channel: Channel) => void;
   /** La pantalla completa de un teléfono: si este navegador la da y, si no, si vale la pena añadir el juego a la pantalla de inicio. */
   readonly fullscreen: { readonly offered: () => boolean; readonly installable: () => boolean };
+  /** Cómo va lo de dar el turbo con un golpecito, para probarlo. */
+  readonly knock: () => KnockTrial;
   /** Copia el registro de tirones. */
   readonly copyLog: () => void;
   /** El pack del jugador, que solo hay que elegir si el juego viene de una web. */
   readonly pack: PackActions;
   readonly sound: (sound: 'move' | 'accept') => void;
 }
+
+export interface KnockTrial {
+  readonly sensor: SensorState;
+  /** Lo fuerte que ha sido lo último, de 0 a 1; el golpe cuenta desde KNOCK_MARK. */
+  readonly force: number;
+  /** Acaba de contar uno. */
+  readonly felt: boolean;
+}
+/** Dónde está en la barra de prueba lo que tiene que pesar un golpe. */
+export const KNOCK_MARK = 0.5;
 
 export interface PackActions {
   /** Se puede elegir uno. Si el juego está en el disco, se lee solo. */
@@ -74,14 +87,14 @@ const SOURCE = 'https://github.com/farst8/antigravity-racing';
 
 /** Los mandos de la pantalla. */
 const TOUCH_CONTROLS: ReadonlyArray<readonly [string, string]> = [
-  ['Steer', 'Slide your left thumb sideways, anywhere on the left'],
-  ['Nose down (fly less), nose up (glide)', 'The same thumb, well up or well down'],
-  ['Accelerate', 'On its own. Options has a Gas button if you prefer it'],
+  ['Steer', 'The stick on the left, sideways'],
+  ['Nose down (fly less), nose up (glide)', 'The same stick, well up or well down'],
+  ['Accelerate', 'On its own, or with a Gas button: choose in Touch controls'],
   ['Brake', 'Brake'],
   ['Side slide', '« and »'],
   ['Side attack', '« or » twice'],
   ['Spin attack', 'Spin'],
-  ['Boost (from lap 2)', 'Boost'],
+  ['Boost (from lap 2)', 'Boost, or a tap on the phone itself'],
   ['Pause, and change camera', 'The button in the corner'],
 ];
 
@@ -108,6 +121,16 @@ const touchTable = (): string => `<table class="fingers"><tr><th></th><th>Touch 
 
 const controlsTable = (): string => `<table class="keys"><tr><th></th><th>Keyboard</th><th>Controller</th></tr>${
   CONTROLS.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join('')}</tr>`).join('')}</table>`;
+
+/** Lo que se dice al probar el golpecito, según cómo esté el sensor. */
+const TRIAL: Record<SensorState, string> = {
+  off: 'The Boost button is always there',
+  waiting: 'Looking for the motion sensor',
+  asking: 'Touch the screen to allow the motion sensor',
+  denied: 'The motion sensor was refused. Allow it for this site in the browser settings, or open the game again and say yes',
+  missing: 'This browser gives no motion data. Allow Motion sensors for this site in its settings, or try Chrome: Brave blocks them',
+  ready: 'Try it now: tap the phone with a finger',
+};
 
 /** Qué tiene que haber en la carpeta. */
 const PACK_HELP = `<h1>Your own pack</h1>
@@ -193,7 +216,7 @@ export class Screens {
     const [pilot] = settings.pilots;
     this.root.className = 'screens';
     container.append(this.root);
-    const cycle = (key: 'split' | 'reflections' | 'pace' | 'rumble' | 'scenery' | 'physics' | 'throttle' | 'graphics' | 'fullscreen', count: number) => (d: number): void => {
+    const cycle = (key: 'split' | 'reflections' | 'pace' | 'rumble' | 'scenery' | 'physics' | 'throttle' | 'knock' | 'graphics' | 'fullscreen', count: number) => (d: number): void => {
       settings[key] = (settings[key] + d + count) % count;
       actions.changed();
     };
@@ -212,7 +235,8 @@ export class Screens {
     };
     // Lo de los teléfonos solo se ofrece en ellos; y lo que decide el nivel gráfico no se ofrece aparte.
     const desk = isHandheld, table = (): boolean => !isHandheld();
-    const throttle: MenuRow = { label: 'Accelerate', value: () => THROTTLES[settings.throttle], change: cycle('throttle', THROTTLES.length), note: () => THROTTLE_NOTES[settings.throttle], hidden: table };
+    const throttle: MenuRow = { label: 'Accelerate', value: () => THROTTLES[settings.throttle], change: cycle('throttle', THROTTLES.length), note: () => THROTTLE_NOTES[settings.throttle] };
+    const handheld: MenuRow = { label: 'Touch controls', accept: () => this.open('handheld'), hidden: table, note: () => `Accelerate: ${THROTTLES[settings.throttle].toLowerCase()}. Tap to boost: ${settings.knock === KNOCK_OFF ? 'off' : 'on'}` };
     const graphics: MenuRow = { label: 'Graphics', value: () => GRAPHICS[settings.graphics], change: cycle('graphics', GRAPHICS.length), note: () => GRAPHICS_NOTES[settings.graphics], hidden: table };
     // Empezar otra vez una carrera de una copa gasta una nave, también si es para ajustarla (menus.c, Menus_DrawGpRacePause).
     const spare = (): string => (this.cup ? `Uses a spare ship. You have ${this.cup.spares}` : '');
@@ -223,9 +247,9 @@ export class Screens {
         back,
         { label: 'Continue', accept: actions.resume, note: () => (this.online ? 'The race does not stop' : '') },
         edit,
+        handheld,
         view,
         split(() => !this.shared),
-        throttle,
         graphics,
         { label: 'Reflections', value: () => REFLECTIONS[settings.reflections], change: cycle('reflections', REFLECTIONS.length), hidden: desk },
         { label: 'Frame rate', value: () => PACES[settings.pace], change: cycle('pace', PACES.length), hidden: desk },
@@ -249,10 +273,10 @@ export class Screens {
         { label: 'Back', accept: () => this.back() },
       ], actions.sound),
       options: new Menu([
+        handheld,
         { label: 'Volume', accept: () => this.open('volume') },
         view,
         split(desk),
-        throttle,
         graphics,
         {
           label: 'Full screen', value: () => (actions.fullscreen.offered() ? FULLSCREENS[settings.fullscreen] : 'No'), change: cycle('fullscreen', FULLSCREENS.length), hidden: table,
@@ -266,6 +290,11 @@ export class Screens {
         { label: 'Your own pack', accept: () => { this.open('pack'); this.refreshPack(); }, hidden: () => !actions.pack.offered, note: () => actions.pack.contents() || 'Music, voices, pictures and original courses of yours' },
         { label: 'Controls', accept: () => this.open('help') },
         { label: 'Source code', accept: () => { window.open(SOURCE, '_blank', 'noopener'); }, note: () => `Free software, AGPL-3.0. Version ${__BUILD__}` },
+        { label: 'Back', accept: () => this.back() },
+      ], actions.sound, () => this.back()),
+      handheld: new Menu([
+        throttle,
+        { label: 'Tap the phone to boost', value: () => KNOCKS[settings.knock], change: cycle('knock', KNOCKS.length), note: () => (settings.knock === KNOCK_OFF ? 'Only with the Boost button' : 'Knock on it with a finger, anywhere') },
         { label: 'Back', accept: () => this.back() },
       ], actions.sound, () => this.back()),
       pack: new Menu([
@@ -315,6 +344,7 @@ export class Screens {
       options: this.panel('options', '<h1>Options</h1>', ''),
       gp: this.panel('gp', '<h1>GP Race</h1>', ''),
       pack: this.panel('pack', PACK_HELP, '<p data-id="state"></p>'),
+      handheld: this.panel('handheld', '<h1>Touch controls</h1>', '<p data-id="trial"></p><div class="strength" data-id="strength"></div>'),
       volume: this.panel('volume', '<h1>Volume</h1>', '<p class="hint">Left and right turn each one down and up. You hear it as you move it.</p>'),
       results: this.panel('results', '<h1 data-id="title"></h1><dl data-id="summary"></dl><ol data-id="table"></ol>', ''),
     };
@@ -350,11 +380,26 @@ export class Screens {
     this.find('pack', 'state').textContent = news() || (has ? `In this browser: ${has}` : 'Nothing in this browser yet');
   }
 
+  /** Lo que se ve moverse sin tocar nada: la prueba del golpecito. Se llama en cada fotograma. */
+  update(): void {
+    if (this.current !== 'handheld') return;
+    const { sensor, force, felt } = this.actions.knock(), strength = this.find('handheld', 'strength'), text = felt ? 'Boost!' : TRIAL[sensor], trial = this.find('handheld', 'trial');
+    if (trial.textContent !== text) trial.textContent = text;
+    trial.classList.toggle('felt', felt);
+    strength.hidden = sensor !== 'ready';
+    strength.classList.toggle('felt', felt);
+    strength.style.setProperty('--level', force.toFixed(2));
+  }
+
   /** Cierra la pantalla y vuelve a la anterior. */
-  back(): void { this.reveal(this.trail.pop() ?? null); }
+  back(): void {
+    this.reveal(this.trail.pop() ?? null);
+    // Lo que se haya cambiado en ella puede contarse en la de debajo.
+    if (this.current) this.menus[this.current].refresh();
+  }
 
   /** Es una pantalla que se abre encima de otra cosa y se cierra volviendo a ella. */
-  get nested(): boolean { return this.trail.length > 0 || this.current === 'help' || this.current === 'volume' || this.current === 'options' || this.current === 'gp'; }
+  get nested(): boolean { return this.trail.length > 0 || this.current === 'help' || this.current === 'volume' || this.current === 'options' || this.current === 'gp' || this.current === 'handheld'; }
 
   /** Abre las opciones de GP Race. @param saved la copa a medias, si hay alguna */
   openGrandPrix(saved: Championship | null): void {

@@ -6,7 +6,7 @@ import type { SoundState } from '../src/audio/shipSound';
 import { ShipSound, soundSet } from '../src/audio/shipSound';
 import type { SampleName, Stereo } from '../src/audio/synth';
 import { SAMPLE_NAMES, SAMPLE_RATE } from '../src/audio/synth';
-import { SHIPS } from '../src/race/roster';
+import { FLEET } from '../src/race/roster';
 
 interface FakeBuffer { length: number; sampleRate: number; numberOfChannels: number; getChannelData(c: number): Float32Array }
 
@@ -41,12 +41,12 @@ describe('efectos de sonido', () => {
   const recordings = new Map<RecordingName, AudioBuffer>(RECORDING_NAMES.map((name) => [name, { duration: 6.3 } as AudioBuffer]));
 
   it('dan un motor propio a cada nave', () => {
-    expect(ENGINE_VOICES).toHaveLength(SHIPS.length);
-    const mixes = ENGINE_VOICES.map(({ voice, body }) => `${voice.loop} ${voice.rate} ${body.loop} ${body.rate}`);
-    expect(new Set(mixes).size).toBe(SHIPS.length);
+    expect(Object.keys(ENGINE_VOICES).map(Number)).toEqual(FLEET);
+    const mixes = Object.values(ENGINE_VOICES).map(({ voice, body }) => `${voice.loop} ${voice.rate} ${body.loop} ${body.rate}`);
+    expect(new Set(mixes).size).toBe(FLEET.length);
     const { context } = fakeContext(48000);
     const sound = new ShipSound(context, context.createGain(), soundSet(context, samples, recordings));
-    SHIPS.forEach((_, i) => expect(() => sound.setEngine(i)).not.toThrow());
+    FLEET.forEach((ship) => expect(() => sound.setEngine(ship)).not.toThrow());
   });
 
   it.each([44100, 48000, 96000, 192000])('arrancan con una tarjeta de sonido a %i Hz', (rate) => {

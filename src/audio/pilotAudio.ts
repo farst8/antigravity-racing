@@ -65,6 +65,8 @@ export class PilotAudio {
   sound: ShipSound | null = null;
   /** Pórticos de la pista: el aire que cortan suena al pasar. */
   landmarks: readonly Landmark[] = [];
+  /** Dónde cruza la pista una cascada. */
+  veils: readonly number[] = [];
   private context: BaseAudioContext | null = null;
   private place: StereoPannerNode | null = null;
   /** Nave cuyo motor suena, y qué motor es: el de una propia se puede cambiar. */
@@ -179,6 +181,7 @@ export class PilotAudio {
       const pace = clamp(v.kmh / 900, 0, 1.4);
       this.play('rafaga', 0.2 * pace, (Math.random() - 0.5) * 0.5, 0.75 + 0.45 * pace);
     }
+    if (this.veils.some((s) => previousS < s && v.s >= s && v.s - s < 300)) this.play('cascada', 0.5 + 0.3 * clamp(v.kmh / 900, 0, 1), 0, 0.92 + 0.16 * Math.random(), true);
     // Zona de energía: aviso al entrar y otro, más agudo, al llenarse la barra.
     const full = v.energy >= v.stats.maxEnergy;
     if (v.onPit && full && !this.wasFull) this.play('energia', 0.5, 0, 1.12, true);

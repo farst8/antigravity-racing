@@ -31,7 +31,7 @@ const PANELS = `
   float on = step( 0.86 - 0.62 * busy, chance( cell + beat * 0.37 ) );
   float soft = fwidth( spot.x ), near = 1.0 - smoothstep( 0.25, 0.9, soft );
   float lamp = ( 1.0 - smoothstep( 0.24, 0.24 + soft, in_.x ) ) * ( 1.0 - smoothstep( 0.2, 0.2 + soft * 1.7, in_.y ) );
-  float wave = pow( 0.5 + 0.5 * cos( 6.2832 * ( p.y - time * 620.0 ) / 2300.0 ), 10.0 );
+  float wave = pow( max( 0.0, 0.5 + 0.5 * cos( 6.2832 * ( p.y - time * 620.0 ) / 2300.0 ) ), 10.0 );
   float kind = chance( rack * 3.1 + 7.0 );
   vec3 tone = kind < 0.62 ? vec3( 0.05, 1.0, 0.36 ) : kind < 0.9 ? vec3( 0.06, 0.66, 0.9 ) : vec3( 1.0, 0.42, 0.05 );
   float lit = mix( 0.12 + 0.24 * busy, on * lamp, near );
@@ -43,7 +43,7 @@ const STREAM = `
   vec2 bit = vec2( floor( vUv.x * 40.0 ), 0.0 );
   float run = vPlace.y / 240.0 - time * ( 3.0 + 5.0 * chance( bit ) );
   float on = step( 0.72, chance( bit + vec2( 0.0, floor( run ) ) ) ) * ( 1.0 - smoothstep( 0.0, 1.0, fract( - run ) ) * 0.4 );
-  color = mix( vec3( 0.1, 1.0, 0.45 ), vec3( 0.1, 0.75, 1.0 ), vUv.y ) * ( 0.1 + 0.5 * on ) * pow( facing, 1.5 ) * pow( 1.0 - vUv.y, 1.6 ) * 0.62;`;
+  color = mix( vec3( 0.1, 1.0, 0.45 ), vec3( 0.1, 0.75, 1.0 ), vUv.y ) * ( 0.1 + 0.5 * on ) * pow( facing, 1.5 ) * pow( max( 0.0, 1.0 - vUv.y ), 1.6 ) * 0.62;`;
 
 /**
  * El procesador que da nombre a Dark Mainframe: un bloque del tamaño de un barrio en mitad de la espiral, con las paredes llenas de pilotos,

@@ -35,7 +35,7 @@ const FALL = `
 const GLASS = `
   float facing = abs( dot( normalize( vSide ), normalize( vToEye ) ) );
   float shine = pow( max( 0.0, dot( reflect( - normalize( vToEye ), normalize( vSide ) ), normalize( vec3( 0.94, 0.3, -0.16 ) ) ) ), 26.0 );
-  color = vec3( 0.32, 0.6, 0.72 ) * ( 0.02 + 0.5 * pow( 1.0 - facing, 3.0 ) ) + vec3( 1.0, 0.8, 0.5 ) * shine * 0.5;`;
+  color = vec3( 0.32, 0.6, 0.72 ) * ( 0.02 + 0.5 * pow( max( 0.0, 1.0 - facing ), 3.0 ) ) + vec3( 1.0, 0.8, 0.5 ) * shine * 0.5;`;
 
 /** El reloj de arena colosal que dibuja la propia pista: el monumento de Hourglass Dunes, con la arena cayendo de verdad. */
 export const HOURGLASS: MonumentPlan = {

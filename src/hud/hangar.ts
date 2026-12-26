@@ -4,7 +4,7 @@ import type { Hands } from '../input/hands';
 import type { Controller, InputManager } from '../input/inputManager';
 import { clamp } from '../math/vec3';
 import { computeStats } from '../physics/machine';
-import { SHIPS } from '../race/roster';
+import { FLEET, SHIPS } from '../race/roster';
 import type { Showroom, Slot } from '../rendering/showroom';
 import { designOfShip, isKept, ownShips, shipAt } from '../shipyard/fleet';
 import { drawModel, fitCanvas, lengthOf, modelOf } from './courseArt';
@@ -61,6 +61,8 @@ interface Stand {
 const COLUMNS = [[[30, 5], [60, 6], [Infinity, 7]], [[30, 11], [52, 13], [60, 15], [Infinity, 17]]] as const;
 /** En un teléfono, para uno: menos y mayores, que se tocan con el dedo, y la rejilla se desplaza. */
 const SMALL_COLUMNS = 4;
+/** Con más letras que estas, el nombre va más pequeño para que quepa en la casilla. */
+const LONG_NAME = 13;
 /** Alto de una nave respecto al lado menor de su hueco. */
 const FILL = 1.08;
 
@@ -88,7 +90,7 @@ export class Hangar {
   private readonly cells = new Map<number, HTMLButtonElement>();
   private readonly fresh = document.createElement('button');
   /** Las naves de la rejilla, por orden: las de serie y, detrás, las propias. */
-  private fleet: readonly number[] = SHIPS.map((_, i) => i);
+  private fleet: readonly number[] = FLEET;
   /** Cambiar la nave propia que se ha señalado. */
   private readonly modify = document.createElement('button');
   /** Se señala la casilla de hacer una nueva. */
@@ -161,7 +163,7 @@ export class Hangar {
 
   /** Pone en la rejilla las naves que haya ahora: las propias van y vienen. */
   private stock(): void {
-    this.fleet = [...SHIPS.keys(), ...ownShips()];
+    this.fleet = [...FLEET, ...ownShips()];
     for (const [ship, cell] of this.cells) {
       if (this.fleet.includes(ship)) continue;
       cell.remove();
@@ -171,14 +173,16 @@ export class Hangar {
     for (const ship of this.fleet) {
       const cell = this.cells.get(ship) ?? this.cellOf(ship);
       cell.style.setProperty('--tint', hex(this.paints.of({ ship, livery: 0 }).accent));
-      (cell.lastElementChild as HTMLElement).textContent = shipAt(ship).name;
+      const label = cell.lastElementChild as HTMLElement, { name } = shipAt(ship);
+      label.textContent = name;
+      label.classList.toggle('long', name.length > LONG_NAME);
     }
     this.rack.replaceChildren(...[...this.cells].sort(([a], [b]) => a - b).map(([, cell]) => cell), this.fresh);
   }
 
   private cellOf(ship: number): HTMLButtonElement {
     const cell = document.createElement('button');
-    cell.className = ship < SHIPS.length ? 'cell' : 'cell own';
+    cell.className = SHIPS[ship] ? 'cell' : 'cell own';
     cell.tabIndex = -1;
     cell.append(document.createElement('span'));
     pointAt(cell, { pointed: () => !this.building && this.stands[0].pilot.ship === ship, point: () => { if (this.choosing) this.pick(0, ship); }, choose: () => { if (this.choosing) this.advance(0); } });
@@ -226,6 +230,8 @@ export class Hangar {
       this.refresh(i, true);
     });
     this.layout();
+    // En un teléfono la rejilla no cabe entera: se abre por donde está la nave que ya se llevaba.
+    if (purpose === 'choose' && players === 1) this.expose(this.cells.get(this.stands[0].pilot.ship));
     this.seat(0);
   }
 

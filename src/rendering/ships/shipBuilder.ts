@@ -15,9 +15,6 @@ export interface Nozzle { readonly x: number; readonly y: number; readonly z: nu
 /** Centro, semiancho y semialto de la banda de motor. */
 export interface EngineBar { readonly y: number; readonly z: number; readonly halfWidth: number; readonly halfHeight: number }
 
-/** Rotor de luz: centro, radio e inclinación lateral en radianes. Tiene su simétrico. */
-export interface RotorGlow { readonly x: number; readonly y: number; readonly z: number; readonly radius: number; readonly tilt: number }
-
 /** Con qué brillo se acaba la pintura (FINISHES, en shipyard/catalogue.ts), y qué colores son pintura: los metales, las gomas y el cristal se quedan como son. */
 export interface Coating { readonly finish: number; readonly paints: ReadonlySet<number> }
 
@@ -30,7 +27,6 @@ export interface ShipDesign {
   readonly nozzles: readonly Nozzle[];
   /** Banda de luz continua que cruza la popa. */
   readonly bar?: EngineBar;
-  readonly rotors?: RotorGlow;
   readonly arc?: EnergyArc;
   /** Color de su fuego, si no es el de siempre. */
   readonly flame?: number;

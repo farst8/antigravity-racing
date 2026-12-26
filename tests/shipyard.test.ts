@@ -13,8 +13,8 @@ import { HULLS } from '../src/rendering/shipyard/hulls';
 import { NOSES } from '../src/rendering/shipyard/noses';
 import { WINGS } from '../src/rendering/shipyard/wings';
 import { designOf, shipGeometry } from '../src/rendering/shipModel';
-import type { Blueprint, Trait } from '../src/shipyard/blueprint';
-import { BALLASTS, COSTS, DESIGN_LENGTH, GRADES, HEAVIEST, LIGHTEST, POINTS, RATED, classOf, cleanDesign, cleanShipName, countOf, readDesign, spacedDesign, spent, weightOf, withTrait, writeDesign } from '../src/shipyard/blueprint';
+import type { Blueprint, Trait, Traits } from '../src/shipyard/blueprint';
+import { BALLASTS, COSTS, DESIGN_LENGTH, GRADES, HEAVIEST, LIGHTEST, POINTS, RATED, classOf, cleanDesign, cleanShipName, countOf, hasExtra, readDesign, spacedDesign, spent, weightOf, withTrait, writeDesign } from '../src/shipyard/blueprint';
 import { EMBLEMS, EXTRAS, FINISHES, PARTS, PATTERNS } from '../src/shipyard/catalogue';
 import type { Slot } from '../src/shipyard/catalogue';
 import { MODELS, randomPlan } from '../src/shipyard/drafts';
@@ -23,6 +23,7 @@ import type * as Fleet from '../src/shipyard/fleet';
 const [FALCONET] = MODELS;
 /** Todos los extras puestos. */
 const EVERY = 2 ** EXTRAS.length - 1;
+const partOf = (slot: Slot, name: string): number => PARTS[slot].findIndex((part) => part.name === name);
 const some = (count: number, seed = 11): Blueprint[] => { const random = seededRandom(seed); return Array.from({ length: count }, () => randomPlan(random)); };
 
 let store: Map<string, string>;
@@ -60,43 +61,86 @@ describe('código de una nave propia', () => {
     expect([readDesign(''), readDesign('A'.repeat(DESIGN_LENGTH)), readDesign('9'.repeat(DESIGN_LENGTH)), readDesign(`${'A'.repeat(DESIGN_LENGTH - 1)}0`)]).toEqual([null, null, null, null]);
   });
 
-  it('los códigos de antes, más cortos, siguen siendo de la misma nave', () => {
-    // Escritos con la versión que se publicó sin ruedas, emblemas ni acabados: los ocho primeros modelos, en su orden.
-    const former = ['AAB6PMO5KSTF6455EEZNKYF4', 'AANMKRYNQV8NFLR363BBCTRW', 'AABDOZ4IYCBDNJGWEAD6FCC3', 'AAU98JZPEYHRUULOYK47EST9', 'AAY27EDZTVYZE4PKLMLDJNCD', 'ABCPDZBKA4AGVU6RR5MA8TBI', 'AA4WFUKZ7WVO7YO2LVM5OEL4', 'AA9H8CBJWYZ779Y3CJAGG877'];
-    former.forEach((code, i) => {
-      const { name, about, ...traits } = MODELS[i];
-      expect(cleanDesign(spacedDesign(code).toLowerCase()), name).toBe(code);
-      expect(readDesign(code), `${name}: ${about}`).toEqual({ ...traits, finish: 0, emblem: 0, flame: 0 });
-      expect(readDesign(`${code.slice(0, -1)}${code.endsWith('A') ? 'B' : 'A'}`), name).toBeNull();
-    });
+  // Lo que se hizo con las piezas de antes del cambio de estilo: cada nave guardada pasa a la pieza de ahora que más se le parece, y lo demás queda como estaba.
+  const PLACES = ['nose', 'hull', 'cockpit', 'wings', 'fins', 'engines'] as const satisfies readonly Slot[];
+  const partsOf = (plan: Traits): string => PLACES.map((slot) => PARTS[slot][plan[slot]].name).join(' | ');
+  const extrasOf = (plan: Traits): string[] => EXTRAS.filter((_, i) => hasExtra(plan, i)).map(({ name }) => name);
+  const wrong = (code: string): string => `${code.slice(0, -1)}${code.endsWith('A') ? 'B' : 'A'}`;
+
+  it('las naves guardadas con cualquier versión anterior siguen siendo suyas: mismos colores, medidas y letras, con las piezas de ahora', () => {
+    // La misma nave con el código que daba cada versión: la primera, sin emblemas ni acabados; la de los drakkars y las ruedas; y la última antes del cambio.
+    const former: ReadonlyArray<readonly [readonly [string, string, string], string, readonly string[], Partial<Traits>]> = [
+      [['AAB6PMO5KSTF6455EEZNKYF4', 'AF75UAW5R4YZBUPCG4NGLKFUFWST8HCR', 'AAE4YXN53VMJ42FET2WCUFOUX2KHJSGV'], 'Lance | Spine | Blade | Delta | Twin | Twin', ['Canards', 'Side intakes'], { paint: 10, second: 19, trim: 2, glass: 0, pattern: 4, number: 7, body: 3, boost: 2, grip: 3, wingPlace: 1 }],
+      [['AANMKRYNQV8NFLR363BBCTRW', 'BH46R7AASVUIVZ5VQ9ZSPWH3IC2Z7OOH', 'ABAFC544KIETIKRGK33RXNGMMGM4L6MG'], 'Plough | Slab | Slit | Floats | Spoiler | Drum', ['Exhausts'], { paint: 22, second: 4, trim: 3, glass: 2, pattern: 5, number: 44, body: 4, boost: 3, grip: 1, span: 1 }],
+      [['AABDOZ4IYCBDNJGWEAD6FCC3', 'ADPHYR6RAKDCO87EVT2WNKZEK4JJAFAX', 'AAC3WL5AXEK8ONWWK2DQP9D3CVG8W4DN'], 'Lance | Spine | Bubble | Swept | Canted | Single', [], { paint: 5, number: 88, body: 1, boost: 2, grip: 4, ballast: 0, length: 1, height: 1 }],
+      [['AAU98JZPEYHRUULOYK47EST9', 'B72TSVU5TG9YE8OJL437ZEYSGK8QMRQM', 'ABTXBSGZY79YROQAFJ6UZFDCFXGZUXZX'], 'Lance | Twin hull | Bubble | Endplates | Twin | Twin', ['Spark gap'], { paint: 19, number: 21, body: 1, boost: 3, grip: 2 }],
+      [['AAY27EDZTVYZE4PKLMLDJNCD', 'CJWNQRAQ5BXJJFVSXTSTQ4UV2AYPOF7V', 'AB5MTFTUI5E68QSVVJSU57SYSEXV357T'], 'Bow | Delta | Visor | Crescent | Winglets | Slot', ['Lamps'], { paint: 8, number: 12, body: 2, boost: 2, grip: 4 }],
+      [['ABCPDZBKA4AGVU6RR5MA8TBI', 'DMFDESQBQ5T4IA3IUNBH8MITYN5V635S', 'ACZE9AYK7E25H9KB3C3TGG25YJEJFXQH'], 'Grille | Slab | Bubble | None | Twin | Nacelles', ['Roof scoop', 'Exhausts'], { paint: 23, number: 66, width: 3, body: 2, boost: 4, grip: 1 }],
+      [['AA4WFUKZ7WVO7YO2LVM5OEL4', 'CVY99PHW23CVPBFR2GBJUBXDAR77WNPF', 'ACFHU7V8DMLZ3PVHXFW9W92WUGC5EZMT'], 'Arrow | Waist | Bubble | Endplates | None | Quad', [], { paint: 20, number: 5, body: 2, boost: 3, grip: 2 }],
+      [['AA9H8CBJWYZ779Y3CJAGG877', 'DCDGUQ86QZA3J3MEU54CT53FNJT7F9ID', 'ACQ79NY97EXEY6EJG7PMM6FCF2ORAY29'], 'Hammer | Barge | Cab | Spears | Spoiler | Nacelles', ['Skids', 'Lamps'], { paint: 16, number: 30, length: 3, body: 4, boost: 1, grip: 2 }],
+    ];
+    for (const [codes, parts, extras, rest] of former) {
+      for (const code of codes) {
+        const plan = readDesign(code)!;
+        expect(cleanDesign(spacedDesign(code).toLowerCase()), code).toBe(code);
+        expect([partsOf(plan), extrasOf(plan)], code).toEqual([parts, extras]);
+        expect(plan, code).toMatchObject({ ...rest, finish: 0, emblem: 0, flame: 0 });
+        expect(plan, code).toEqual(readDesign(codes[2]));
+        // Guardada otra vez, ya va en el código de ahora y es la misma.
+        expect(readDesign(writeDesign(plan)), code).toEqual(plan);
+        expect(readDesign(wrong(code)), code).toBeNull();
+      }
+    }
   });
 
-  it('los códigos de cuando había drakkars, tronos y ruedas también valen: donde iba una pieza retirada queda otra', () => {
-    // Escritos con la 1D0F4F. Los primeros modelos no llevaban ninguna de las retiradas, y salen iguales.
-    const same = ['AF75UAW5R4YZBUPCG4NGLKFUFWST8HCR', 'BH46R7AASVUIVZ5VQ9ZSPWH3IC2Z7OOH', 'ADPHYR6RAKDCO87EVT2WNKZEK4JJAFAX', 'B72TSVU5TG9YE8OJL437ZEYSGK8QMRQM', 'CJWNQRAQ5BXJJFVSXTSTQ4UV2AYPOF7V', 'DMFDESQBQ5T4IA3IUNBH8MITYN5V635S', 'CVY99PHW23CVPBFR2GBJUBXDAR77WNPF', 'DCDGUQ86QZA3J3MEU54CT53FNJT7F9ID'];
-    same.forEach((code, i) => {
-      const { name, about, ...traits } = MODELS[i];
-      expect(readDesign(code), `${name}: ${about}`).toEqual(traits);
-      expect(readDesign(`${code.slice(0, -1)}${code.endsWith('A') ? 'B' : 'A'}`), name).toBeNull();
-    });
-    const index = (slot: Slot, name: string): number => PARTS[slot].findIndex((part) => part.name === name);
-    const extras = (...names: readonly string[]): number => names.reduce((sum, name) => sum + 2 ** EXTRAS.findIndex((extra) => extra.name === name), 0);
-    const moved: ReadonlyArray<readonly [string, Partial<Record<Slot, string>>, Partial<Blueprint>]> = [
-      // Drakkar: casco, mascarón, remos, vela, escudos y madera, retirados.
-      ['EBVBHJQLGN9KYIHNURCY6ZM2L8UL3D99', { hull: 'Speedboat', nose: 'Beak', wings: 'None', fins: 'Shark', engines: 'Slot' }, { extras: 0, pattern: 0, paint: 27, number: 93, body: 4, boost: 3, grip: 2 }],
-      ['ENUBTAPCEOPTVK7BBPK37U5UDG5U9H2Z', { hull: 'Barrel', nose: 'Ram', cockpit: 'Slit', engines: 'Rocket' }, { extras: 0, flame: 7 }],
-      ['F55JB9K7WDAJ3TL4ZKPLZLZSK96KDNG2', { hull: 'Coupe', nose: 'Chrome grille', cockpit: 'Hardtop', fins: 'Fifties' }, { length: 3, finish: 4, paint: 24 }],
-      ['DXWSN6D6WHIY3ML9ZRX7GJOHV4IOCWXL', { hull: 'Saucer', nose: 'Deflector' }, { extras: extras('Underglow'), emblem: 10 }],
-      ['GFO5VITDOWW8Z3FB4CJ9SSN57YYEXPYZ', { hull: 'Orbiter', nose: 'Bullet', engines: 'Moon rocket' }, { emblem: 9 }],
-      ['AKGLOPCWAWYLVT6TKJGGLJMH776UN43P', { nose: 'Droop', wings: 'Supersonic' }, { pattern: PATTERNS.indexOf('Pinstripes') }],
-      // Una con todos los extras de entonces y orugas: quedan los que siguen.
-      ['AF75UBPVAZEEPXNJHD7M2CIGH2BEJH5L', { wings: 'Straight' }, { extras: 1023 + extras('Blower', 'Siren', 'Underglow'), pattern: PATTERNS.indexOf('Dazzle'), emblem: 7 }],
+  it('también las que llevaban piezas que ya se habían retirado antes', () => {
+    // Escritos con la 1D0F4F: el drakkar, el submarino, el cadillac, la nave de exploración, el transbordador, el avión supersónico y una con orugas y todos los extras de entonces.
+    const moved: ReadonlyArray<readonly [string, string, readonly string[], Partial<Traits>]> = [
+      ['EBVBHJQLGN9KYIHNURCY6ZM2L8UL3D99', 'Lance | Slab | Bubble | None | Single | Slot', [], { pattern: 0, paint: 27, number: 93, body: 4, boost: 3, grip: 2 }],
+      ['ENUBTAPCEOPTVK7BBPK37U5UDG5U9H2Z', 'Plough | Hump | Slit | None | None | Drum', [], { flame: 7 }],
+      ['F55JB9K7WDAJ3TL4ZKPLZLZSK96KDNG2', 'Grille | Shoulders | Fastback | None | Twin | Twin', [], { length: 3, finish: 4, paint: 24 }],
+      ['DXWSN6D6WHIY3ML9ZRX7GJOHV4IOCWXL', 'Grille | Shell | Bubble | None | None | Slot', ['Underglow'], { emblem: 10 }],
+      ['GFO5VITDOWW8Z3FB4CJ9SSN57YYEXPYZ', 'Bow | Barge | Visor | Delta | Single | Quad', [], { emblem: 9 }],
+      ['AKGLOPCWAWYLVT6TKJGGLJMH776UN43P', 'Lance | Spine | Dorsal | Delta | Single | Quad', [], { pattern: PATTERNS.indexOf('Pinstripes') }],
+      ['AF75UBPVAZEEPXNJHD7M2CIGH2BEJH5L', 'Lance | Spine | Blade | Endplates | Twin | Twin', EXTRAS.map(({ name }) => name), { pattern: PATTERNS.indexOf('Dazzle'), emblem: 7 }],
     ];
-    for (const [code, parts, rest] of moved) {
+    for (const [code, parts, extras, rest] of moved) {
       const plan = readDesign(code)!;
-      expect(plan, code).toMatchObject({ ...Object.fromEntries((Object.keys(parts) as Slot[]).map((slot) => [slot, index(slot, parts[slot]!)])), ...rest });
-      // Guardada otra vez, ya va en el código de ahora y es la misma.
+      expect([partsOf(plan), extrasOf(plan)], code).toEqual([parts, extras]);
+      expect(plan, code).toMatchObject(rest);
       expect(readDesign(writeDesign(plan)), code).toEqual(plan);
+    }
+  });
+
+  it('cada pieza de la versión anterior tiene la suya entre las de ahora', () => {
+    // Escritos con la DAB7C5: entre todos llevan todas las piezas que había, por orden de lista, con todos los extras puestos.
+    const every: ReadonlyArray<readonly [string, string]> = [
+      ['AAE4YXE2MS4GI9PSNWV8HVFG6VLH2J89', 'Lance | Spine | Bubble | None | None | Single'],
+      ['AAOU4ZGXRCO7TVOXN6RJ8DRD4Q57TQ6V', 'Shovel | Wedge | Blade | Delta | Single | Twin'],
+      ['AAYM83IUVUBW6JN4OEMVWT5A2MOVMX4J', 'Bow | Hump | Visor | Swept | Twin | Triple'],
+      ['ABAFC5KR2DWOG7M9OMH9NCG7YH9LF6Z7', 'Plough | Slab | Bubble | Endplates | Canted | Quad'],
+      ['ABJ7G7MO6VJFRTMEOUDLDSS4WDSA9ES6', 'Fork | Shell | Cab | Swept | T-tail | Slot'],
+      ['ABTXK9OMBE564HLJO38W4A6ZT9CY2LQS', 'Fork | Twin hull | Slit | Drooped | Winglets | Nacelles'],
+      ['AB5PPBQJFWQWE5KOPB4ASRIWR4VOTSOG', 'Hammer | Delta | Side by side | Endplates | Single | Drum'],
+      ['ACFHTDSGKGDNPRJTPJXMI9UTPYGEMZL4', 'Grille | Waist | Dorsal | Crescent | Spoiler | Twin'],
+      ['ACO9XFUDOXYE2FIYPRSX9P8QNTY4F9E3', 'Arrow | Barge | Fastback | Floats | Twin | Nacelles'],
+      ['ACYZ3HWATHK6C3H5PZOBX8KNLPJR9GCP', 'Lance | Slab | Cab | Uprights | Triple | Row'],
+      ['ADAR7JX7XY7VNPHAP9JNOOWKJK4H2NAD', 'Trident | Shell | Blade | Floats | Triple | Quad'],
+      ['ADKKBLZ44ISMYDGFQHEZE7AHHGM7TT7Z', 'Whiskers | Shell | Fastback | Spears | T-tail | Nacelles'],
+      ['ADUCFN3Z82FEAZFKQPAC5NMEFB7VM3YY', 'Grille | Barge | Visor | Stubs | Hoop | Row'],
+      ['AD54JMN5BBFZUCQBNIXBG589TZY2MSY3', 'Bow | Hump | Bubble | Stubs | Canted | Drum'],
+      ['AEFUNOP2FS2Q6YPGNQSM7MK6RVJQFZWP', 'Bow | Shoulders | Blade | Delta | Canted | Twin'],
+      ['AEPMRQRXJ8XCUFI36ETXWL7BWISL6ACS', 'Lance | Barge | Visor | Delta | None | Slot'],
+      ['AEZEVSTUOQJ363H86MPBM4I8UEDBXHAG', 'Grille | Wedge | Bubble | Drooped | Single | Slot'],
+      ['AFA6ZUVRS9588YVNQ7NYPEN2OB5FT4EJ', 'Arrow | Shoulders | Cab | Swept | Twin | Single'],
+      ['AFKW5WXOXRQYJMUSRFJCFUZXL7N5NBB7', 'Arrow | Delta | Slit | Swept | Canted | Twin'],
+      ['AAE52QLOQ8K62ZXB4N36F4UQHH6VBIBS', 'Snub | Spine | Side by side | Swept | T-tail | Triple'],
+    ];
+    for (const [code, parts] of every) {
+      const plan = readDesign(code)!;
+      expect(partsOf(plan), code).toBe(parts);
+      expect(plan, code).toMatchObject({ extras: EVERY, paint: 10, number: 7, pattern: 4 });
+      expect(readDesign(wrong(code)), code).toBeNull();
     }
   });
 
@@ -127,7 +171,7 @@ describe('límites de una nave propia', () => {
 
   it('las naves de serie que vienen del original también cumplen el reparto', () => {
     // Las treinta primeras de la lista del original: ninguna gasta más de lo que puede gastar una propia.
-    const costs = SHIPS.map(({ body, boost, grip }) => COSTS.body[GRADES.indexOf(body)] + COSTS.boost[GRADES.indexOf(boost)] + COSTS.grip[GRADES.indexOf(grip)]);
+    const costs = Object.values(SHIPS).map(({ body, boost, grip }) => COSTS.body[GRADES.indexOf(body)] + COSTS.boost[GRADES.indexOf(boost)] + COSTS.grip[GRADES.indexOf(grip)]);
     expect(costs.filter((cost) => cost <= POINTS).length).toBeGreaterThanOrEqual(30);
   });
 
@@ -136,13 +180,13 @@ describe('límites de una nave propia', () => {
     const heavier = (change: Partial<Blueprint>): void => expect(weightOf({ ...base, ...change }), JSON.stringify(change)).toBeGreaterThan(weightOf(base));
     for (const size of ['length', 'width', 'height', 'noseSize', 'span', 'finSize', 'engineSize'] as const) heavier({ [size]: 4 });
     EXTRAS.forEach((_, i) => heavier({ extras: 1 << i }));
-    heavier({ hull: 8 });
-    heavier({ engines: 6 });
+    heavier({ hull: partOf('hull', 'Barge') });
+    heavier({ engines: partOf('engines', 'Drum') });
     heavier({ ballast: 6 });
     // Ni las letras ni la pintura pesan.
     expect(weightOf({ ...base, body: 0, boost: 0, grip: 0, pattern: 7, paint: 1, number: 100, finish: 3, flame: 4, emblem: 5 })).toBe(weightOf(base));
     const small = { length: 0, width: 0, height: 0, noseSize: 0, span: 0, finSize: 0, engineSize: 0 }, big = { length: 4, width: 4, height: 4, noseSize: 4, span: 4, finSize: 4, engineSize: 4 };
-    const lightest = weightOf({ ...base, ...small, hull: 0, nose: 0, cockpit: 3, wings: 0, fins: 0, engines: 0, ballast: 0 }), heaviest = weightOf({ ...base, ...big, hull: 8, nose: 3, cockpit: 5, wings: 8, fins: 8, engines: 6, extras: EVERY, ballast: 6 });
+    const lightest = weightOf({ ...base, ...small, hull: partOf('hull', 'Delta'), nose: partOf('nose', 'Snub'), cockpit: partOf('cockpit', 'Bubble'), wings: 0, fins: 0, engines: partOf('engines', 'Single'), ballast: 0 }), heaviest = weightOf({ ...base, ...big, hull: partOf('hull', 'Barge'), nose: partOf('nose', 'Grille'), cockpit: partOf('cockpit', 'Slit'), wings: partOf('wings', 'Floats'), fins: partOf('fins', 'Tower'), engines: partOf('engines', 'Drum'), extras: EVERY, ballast: 6 });
     expect([lightest, heaviest]).toEqual([LIGHTEST, HEAVIEST]);
     for (const plan of some(200)) {
       const weight = weightOf(plan);
@@ -153,7 +197,7 @@ describe('límites de una nave propia', () => {
   });
 
   it('el peso se nota al correr: la ligera gira mejor y la pesada corre más', () => {
-    const light = computeStats(classOf({ ...FALCONET, ballast: 0 }), 0.5), heavy = computeStats(classOf({ ...FALCONET, ballast: BALLASTS.length - 1, hull: 8 }), 0.5);
+    const light = computeStats(classOf({ ...FALCONET, ballast: 0 }), 0.5), heavy = computeStats(classOf({ ...FALCONET, ballast: BALLASTS.length - 1, hull: partOf('hull', 'Barge') }), 0.5);
     expect(light.mass).toBeLessThan(heavy.mass);
     expect(light.turnGrip).toBeGreaterThan(heavy.turnGrip);
     expect(topSpeed(light)).toBeLessThan(topSpeed(heavy));
@@ -224,6 +268,21 @@ describe('flota', () => {
     expect(() => fleet.shipAt(b)).toThrow();
     // El hueco que quedó lo ocupa la siguiente.
     expect(fleet.addShip(MODELS[4])).toBe(b);
+  });
+
+  it('las guardadas con las piezas de antes se abren con las de ahora, y venir dos veces de fuera no las repite', async () => {
+    // Tal como la dejó la DAB7C5 en el navegador.
+    const code = 'ACQ79NY97EXEY6EJG7PMM6FCF2ORAY29';
+    store.set('nave-propia.3', JSON.stringify({ code, name: 'Vieja amiga' }));
+    let fleet = await reopened();
+    expect([fleet.ownShips(), fleet.shipAt(103).name]).toEqual([[103], 'Vieja amiga']);
+    const plan = fleet.planOf(103)!;
+    expect([PARTS.nose[plan.nose].name, PARTS.hull[plan.hull].name, plan.paint, plan.number]).toEqual(['Hammer', 'Barge', 16, 30]);
+    // Cambiada y vuelta a guardar, sigue en su sitio al volver.
+    fleet.keepShip(103, { ...plan, length: 4 });
+    fleet = await reopened();
+    expect(fleet.planOf(103)).toEqual({ ...plan, length: 4 });
+    expect(fleet.admitShip(code, 'Visita')).toBe(fleet.admitShip(code, 'Visita'));
   });
 
   it('no caben más de las que hay sitio, y lo que no se entiende se pasa por alto', async () => {

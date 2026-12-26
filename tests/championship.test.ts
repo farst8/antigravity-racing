@@ -8,7 +8,7 @@ import { DIFFICULTIES } from '../src/race/difficulty';
 import { Race } from '../src/race/race';
 import { SHIPS } from '../src/race/roster';
 
-const [CUP] = CUPS, MOUNT = { ship: 3, livery: 2 }, known = (): boolean => true;
+const [CUP] = CUPS, MOUNT = { ship: 5, livery: 2 }, known = (): boolean => true;
 let store: Map<string, string>;
 
 beforeEach(() => {

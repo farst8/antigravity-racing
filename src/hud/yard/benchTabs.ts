@@ -42,7 +42,7 @@ const BARE = { ...NO_WINGS, extras: 0 } as const satisfies Partial<Blueprint>;
 const bare = (slot: Slot): Partial<Blueprint> => (slot === 'hull' ? { ...BARE, fins: 0 } : slot === 'wings' ? { extras: 0 } : BARE);
 const CLOSE_UPS: Partial<Record<Slot, Shot>> = {
   nose: { zoom: 2.1, aim: [1, -17] },
-  cockpit: { zoom: 2.3, aim: [6, 0] },
+  cockpit: { zoom: 2.2, aim: [6, 1] },
   fins: { zoom: 1.9, aim: [6, 15], yaw: REAR_YAW },
   engines: { zoom: 1.9, aim: [3, 18], yaw: REAR_YAW },
 };
@@ -77,11 +77,11 @@ export function benchTabs(bench: Bench): readonly Tab[] {
   const wingless = { hidden: () => plan().wings === 0 }, numberless = (): boolean => plan().number === NO_NUMBER;
   const noteOf = (slot: Slot) => (p: Blueprint): string => PARTS[slot][p[slot]].note;
   return [
-    { name: 'Hull', slot: 'hull', about: noteOf('hull'), lines: [parts('hull'), strip('Length', 'length', SIZES), strip('Width', 'width', SIZES), strip('Height', 'height', SIZES)] },
-    { name: 'Nose', slot: 'nose', about: noteOf('nose'), lines: [parts('nose'), strip('Size', 'noseSize', SIZES)] },
+    { name: 'Front', slot: 'nose', about: noteOf('nose'), lines: [parts('nose'), strip('Size', 'noseSize', SIZES)] },
+    { name: 'Rear', slot: 'hull', about: noteOf('hull'), lines: [parts('hull'), strip('Length', 'length', SIZES), strip('Width', 'width', SIZES), strip('Height', 'height', SIZES)] },
     { name: 'Cockpit', slot: 'cockpit', about: noteOf('cockpit'), lines: [parts('cockpit'), strip('Position', 'seat', PLACES)] },
     { name: 'Wings', slot: 'wings', about: noteOf('wings'), lines: [parts('wings'), strip('Span', 'span', SIZES, wingless), strip('Position', 'wingPlace', PLACES, wingless), strip('Angle', 'wingTilt', TILTS, wingless)] },
-    { name: 'Fins', slot: 'fins', about: noteOf('fins'), lines: [parts('fins'), strip('Size', 'finSize', SIZES, { hidden: () => plan().fins === 0 })] },
+    { name: 'Tail', slot: 'fins', about: noteOf('fins'), lines: [parts('fins'), strip('Size', 'finSize', SIZES, { hidden: () => plan().fins === 0 })] },
     { name: 'Engines', slot: 'engines', rear: true, about: (p) => `${noteOf('engines')(p)}. They also change how it sounds`, lines: [parts('engines'), strip('Size', 'engineSize', SIZES), flames] },
     {
       name: 'Extras', slot: 'extras', about: () => 'Put on as many as you like, or none',

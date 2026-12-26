@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { valueNoise } from '../../math/noise';
 import { moonTexture } from '../cityTextures';
 import { stars } from '../sky';
-import { SUNWARD_POWER } from '../sunset';
+import { SUNWARD_POWER } from '../tones';
 import { glowTexture } from '../textures';
 import { createHorizon } from './horizon';
 import type { ClassicLook } from './look';
@@ -85,7 +85,7 @@ float thick( vec2 p ) {
 void main() {
   vec3 look = normalize( vLook );
   // La bruma del horizonte, la misma que tapa el suelo (atmosphere.ts).
-  float sunward = pow( 0.5 + 0.5 * dot( normalize( look.xz + vec2( 0.0001 ) ), normalize( sun.xz ) ), ${SUNWARD_POWER.toFixed(2)} );
+  float sunward = pow( max( 0.0, 0.5 + 0.5 * dot( normalize( look.xz + vec2( 0.0001 ) ), normalize( sun.xz ) ) ), ${SUNWARD_POWER.toFixed(2)} );
   vec3 air = mix( ramp[ 0 ], glow, sunward ), color = air;
   for ( int i = 1; i < 8; i ++ ) color = mix( color, ramp[ i ], smoothstep( heights[ i - 1 ], heights[ i ], look.y ) );
   float facing = max( 0.0, dot( look, sun ) );

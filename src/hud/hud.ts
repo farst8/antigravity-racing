@@ -66,17 +66,27 @@ const THREAT_DISTANCE = 700;
 const BANNER_MS = 2100;
 const COUNT_MS = 950;
 const WRONG_WAY = 'Wrong way!';
+/** Altura de los rótulos montados con piezas. El de la vuelta sale en plena carrera, y es el más pequeño. */
+export const LAP_TALL = 8.5;
+export const TIME_TALL = 13;
 /** Fotogramas seguidos en sentido contrario antes de avisar: un trompo no cuenta. */
 const WRONG_WAY_FRAMES = 24;
 /** Rótulos que conviene dibujar al cargar. */
 export const KNOWN_NOTICES: ReadonlyArray<readonly [string, Tone]> = [
-  ['Go!', 'fire'], ['Rival destroyed!', 'fire'], ['Boost power!', 'steel'], ['Final lap!', 'fire'], ['Lap record!', 'gold'],
-  ['In the lead!', 'gold'], ['Finish!', 'gold'], ['First place!', 'gold'], ['New record!', 'gold'], ['Extra ship!', 'gold'], ['Game over', 'fire'],
-  ['Destroyed', 'fire'], ['Off track', 'fire'], [WRONG_WAY, 'fire'],
+  ['Go!', 'fire'], ['Boost power!', 'steel'], ['Final lap!', 'fire'], ['Lap record!', 'gold'], ['Finish!', 'gold'], ['First place!', 'gold'],
+  ['New record!', 'gold'], ['Destroyed', 'fire'], ['Game over', 'fire'], [WRONG_WAY, 'fire'],
 ];
 
 /** Un rótulo: su texto y acabado, y la imagen del jugador que lo sustituye si existe. */
-export interface Notice { readonly text: string; readonly tone: Tone; readonly sign?: SignName; /** Línea pequeña debajo. */ readonly detail?: string }
+export interface Notice {
+  readonly text: string;
+  readonly tone: Tone;
+  readonly sign?: SignName;
+  /** Si se puede montar con las piezas del jugador (signs.ts, write), así de alto: en centésimas del ancho de la ventana. */
+  readonly tall?: number;
+  /** Línea pequeña debajo. */
+  readonly detail?: string;
+}
 
 const GO: Notice = { text: 'Go!', tone: 'fire', sign: 'go' };
 
@@ -287,8 +297,8 @@ export class Hud {
    * @param duration en ms; con 0 se queda hasta que se quite
    * @param figure número ya compuesto con las cifras del jugador, que sustituye al texto
    */
-  private slam(place: HTMLElement, { text, tone, sign: name, detail }: Notice, duration: number, figure: HTMLCanvasElement | null = null): void {
-    const box = document.createElement('div'), sign: Sign | null = name ? this.signs.get(name) : null;
+  private slam(place: HTMLElement, { text, tone, sign: name, tall, detail }: Notice, duration: number, figure: HTMLCanvasElement | null = null): void {
+    const box = document.createElement('div'), sign: Sign | null = name ? this.signs.get(name) : tall ? this.signs.write(text, tall) : null;
     const art = spare(sign?.art ?? figure ?? lettering(text, tone));
     box.className = sign ? 'metal sign' : text.length > 4 ? 'metal' : 'metal short';
     if (sign) {

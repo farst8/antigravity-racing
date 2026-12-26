@@ -3,16 +3,14 @@ import { valueNoise } from '../math/noise';
 import { seededRandom } from '../math/random';
 import { clamp } from '../math/vec3';
 import { draw } from './canvas';
+import { ridgeTexture } from './jungle/ridges';
 import type { DuskSky, Theme } from './palette';
 import { glowTexture } from './textures';
+import type { Tone } from './tones';
+import { css, facing, hex, mix } from './tones';
 
-/** Color en valores de pantalla, de 0 a 255. */
-type Tone = readonly [number, number, number];
 type Ramp = ReadonlyArray<readonly [degrees: number, color: Tone]>;
 
-const hex = (n: number): Tone => [n >> 16, (n >> 8) & 255, n & 255];
-const mix = (a: Tone, b: Tone, t: number): Tone => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-const css = ([r, g, b]: Tone, a = 1): string => `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${a})`;
 const smooth = (a: number, b: number, v: number): number => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 const ZENITH = hex(0x1a1c4c);
@@ -33,9 +31,6 @@ const along = (ramp: Ramp, base: Tone, degrees: number): Tone => {
   return from[1];
 };
 
-/** Cuánto mira al sol una dirección del horizonte, de 0 a 1. Es la misma cuenta que hace la bruma (atmosphere.ts). */
-export const SUNWARD_POWER = 2.4;
-const facing = (cos: number): number => (0.5 + 0.5 * cos) ** SUNWARD_POWER;
 
 const puffs = valueNoise(71), wisps = valueNoise(72), curls = valueNoise(73);
 const clouds = (x: number, z: number): number => {
@@ -141,7 +136,7 @@ export function createSunset(theme: Theme, sun: THREE.Vector3, radius: number): 
   disc.renderOrder = -9;
   const band = new THREE.Mesh(
     new THREE.CylinderGeometry(BAND_RADIUS, BAND_RADIUS, BAND_HEIGHT, 48, 1, true),
-    new THREE.MeshBasicMaterial({ map: buttesTexture(theme, sun), side: THREE.BackSide, transparent: true, ...FLAT }));
+    new THREE.MeshBasicMaterial({ map: theme.place === 'jungle' ? ridgeTexture(theme, sun, BAND_SUNK / BAND_HEIGHT) : buttesTexture(theme, sun), side: THREE.BackSide, transparent: true, ...FLAT }));
   band.position.y = BAND_HEIGHT / 2 - BAND_SUNK;
   band.renderOrder = -7;
   out.push(disc, band);

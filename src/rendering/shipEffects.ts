@@ -4,11 +4,11 @@ import type { Vehicle } from '../physics/vehicle';
 import type { GroundKind } from '../track/track';
 import { Overcharge } from './overcharge';
 import type { Particles } from './particles';
-import type { EnergyArc, EngineBar, Nozzle, RotorGlow, ShipDesign } from './ships/shipBuilder';
+import type { EnergyArc, EngineBar, Nozzle, ShipDesign } from './ships/shipBuilder';
 import { SHIP_SCALE } from './shipModel';
 import type { ShipView } from './shipView';
 import type { SpriteBatch, Tint } from './spriteBatch';
-import { SPRITE, tint } from './spriteBatch';
+import { SHEET_HALF, SPRITE, tint } from './spriteBatch';
 
 /** Luz de motor: azul blanquecina la del jugador, cálida la de los rivales, para distinguirse de un vistazo. */
 export const ION_COLD = tint(0x5fa4ff);
@@ -50,6 +50,8 @@ const FLAME_PER_SPEED = 1.15;
 const FLAME_IDLE = 1.1;
 /** Media anchura mínima, en la escala de la nave: con menos, una tobera pequeña daría una aguja que no se ve. */
 const FLAME_WIDTH = 3.4;
+/** Un motor en barra echa fuego por toda ella: la tobera que quede justo en su centro no saca otra llama aparte. */
+const BAR_CENTRE = 1;
 
 /** El fuego de una nave: el color que tenga elegido o, si no, el que le toca. */
 const fireOf = ({ flame }: ShipDesign, ion: Tint): Tint => (flame === undefined ? ion : tint(flame));
@@ -198,9 +200,8 @@ export class ShipEffects {
 
     this.drawTrails(batch, view, color, distance > FINE_TRAIL_DISTANCE ? 3 : 1, t);
     this.drawGround(batch, view, v, color, power);
-    const { bar, rotors, arc } = this.design, flame = lerp(this.prevFlame, this.flame, t) * (1 + 0.2 * (this.flicker - 1));
+    const { bar, arc } = this.design, flame = lerp(this.prevFlame, this.flame, t) * (1 + 0.2 * (this.flicker - 1));
     if (bar) this.drawEngineBar(bar, batch, view, color, power, flame, rise);
-    if (rotors) this.drawRotors(rotors, batch, view, color, power);
     if (arc && rise > 0.5) this.drawArc(arc, batch, view, color, power);
     // Las luces se suman: sin este reparto, una nave de toberas grandes quema la imagen y se tapa a sí misma.
     const { nozzles } = this.design, lit = Math.min(1, power);
@@ -215,12 +216,14 @@ export class ShipEffects {
         this.drawSlit(n, n.wide * rise, reach, batch, view, color, lit);
         continue;
       }
-      const wide = Math.max(FLAME_WIDTH * this.size * rise, radius * 1.25);
-      this.to.copy(this.at).addScaled(this.back, reach);
-      batch.strip(SPRITE.flame, this.at, this.to, wide, color, (0.62 + 0.3 * lit) * lerp(1, 0.85, this.heat), this.core);
-      // Un velo más ancho y algo más corto, que le quita el filo de recorte.
-      this.to.copy(this.at).addScaled(this.back, reach * 0.86);
-      batch.strip(SPRITE.ion, this.at, this.to, wide * 2, color, 0.24 + 0.16 * lit, 0.1);
+      if (!bar || Math.abs(n.x) > BAR_CENTRE) {
+        const wide = Math.max(FLAME_WIDTH * this.size * rise, radius * 1.25);
+        this.to.copy(this.at).addScaled(this.back, reach);
+        batch.strip(SPRITE.flame, this.at, this.to, wide, color, (0.62 + 0.3 * lit) * lerp(1, 0.85, this.heat), this.core);
+        // Un velo más ancho y algo más corto, que le quita el filo de recorte.
+        this.to.copy(this.at).addScaled(this.back, reach * 0.86);
+        batch.strip(SPRITE.ion, this.at, this.to, wide * 2, color, 0.24 + 0.16 * lit, 0.1);
+      }
       batch.billboard(SPRITE.glow, this.at, radius * (1.8 + 0.4 * lit), color, 0.5 + 0.4 * lit, this.core);
       batch.billboard(SPRITE.glow, this.at, radius * (3.4 + 1.6 * lit), color, (0.22 + 0.1 * lit) * share, 0.1);
     }
@@ -244,18 +247,31 @@ export class ShipEffects {
     view.toWorld(0, y + halfHeight, z + 0.6, this.b);
     this.a.addScaled(this.at, -1);
     this.b.addScaled(this.at, -1);
-    // Estela: sale de la banda con todo su ancho y se pierde hacia atrás.
+    // Fuego: sale de la banda con todo su ancho.
     view.toWorld(0, y, z + 30, this.to);
     this.back.subVectors(this.to, this.at).normalize();
-    const reach = 10 * this.size * rise + flame;
-    this.to.copy(this.at).addScaled(this.back, reach);
-    this.ground.copy(this.back).scale(reach / 2);
-    this.to.copy(this.at).addScaled(this.back, reach / 2);
-    batch.quad(SPRITE.ion, this.to, this.wide.copy(this.a).scale(1.75), this.ground, color, lit * (0.34 + 0.06 * heat), 0.3);
+    this.drawSheet(batch, this.a, this.b, 10 * this.size * rise + flame, color, (0.5 + 0.26 * lit) * lerp(1, 0.85, heat) * rise);
     // La banda: el sprite tiene el núcleo en el 62 % central de su ancho.
     batch.quad(SPRITE.bar, this.at, this.wide.copy(this.a).scale(1.5), this.tall.copy(this.b).scale(5.2 + 1.5 * heat), color, lit * lerp(1, 0.85, heat), this.core);
     batch.billboard(SPRITE.glow, this.at, halfWidth * (2.1 + 0.6 * lit + 0.45 * heat), color, 0.14 + 0.08 * lit, 0);
     batch.horizontal(SPRITE.streak, this.at, halfWidth * (3 + 1.6 * power + 2.8 * heat), halfWidth * (0.9 + 0.3 * heat), color, lit * (0.4 + 0.25 * heat), this.core);
+  }
+
+  /**
+   * Fuego de un motor en barra, con sitio en `at` y hacia `back`. Son dos láminas que nacen en los cantos de arriba y de abajo de la barra y se juntan
+   * en la punta: así tiene cuerpo se mire desde donde se mire. @param half media barra, hacia un lado; @param thick medio canto, hacia arriba
+   */
+  private drawSheet(batch: SpriteBatch, half: Vec3, thick: Vec3, reach: number, color: Tint, alpha: number): void {
+    this.wide.copy(half).scale(1 / SHEET_HALF);
+    this.to.copy(this.at).addScaled(this.back, reach / 2);
+    for (const side of [1, -1]) {
+      this.ground.copy(this.to).addScaled(thick, side / 2);
+      this.tall.copy(this.back).scale(reach / 2).addScaled(thick, -side / 2);
+      batch.quad(SPRITE.sheet, this.ground, this.wide, this.tall, color, alpha * 0.58, this.core);
+    }
+    // Y un velo más ancho y más corto, que le quita el filo de recorte.
+    this.ground.copy(this.at).addScaled(this.back, reach * 0.43);
+    batch.quad(SPRITE.ion, this.ground, this.wide.scale(1.6), this.tall.copy(this.back).scale(reach * 0.43), color, alpha * 0.28, 0.1);
   }
 
   /** Encendido: el aire que la levanta sale por debajo en corona y arrastra el polvo de la pista. */
@@ -288,34 +304,11 @@ export class ShipEffects {
   private drawSlit(n: Nozzle, wide: number, reach: number, batch: SpriteBatch, view: ShipView, color: Tint, lit: number): void {
     view.toWorld(n.x + wide, n.y, n.z - 1, this.a);
     this.a.addScaled(this.at, -1);
-    this.to.copy(this.at).addScaled(this.back, reach / 2);
-    this.b.copy(this.back).scale(reach / 2);
-    batch.quad(SPRITE.flame, this.to, this.wide.copy(this.a).scale(1.25), this.b, color, (0.5 + 0.3 * lit) * lerp(1, 0.85, this.heat), 0.9);
     view.toWorld(n.x, n.y + n.radius, n.z - 1, this.b);
     this.b.addScaled(this.at, -1);
+    this.drawSheet(batch, this.a, this.b, reach, color, (0.5 + 0.3 * lit) * lerp(1, 0.85, this.heat));
     batch.quad(SPRITE.bar, this.at, this.wide.copy(this.a).scale(1.6), this.tall.copy(this.b).scale(4 + 2 * this.heat), color, 0.55 + 0.45 * lit, this.core);
     batch.billboard(SPRITE.glow, this.at, wide * (2.1 + 0.8 * lit), color, 0.16 + 0.08 * lit, 0.1);
-  }
-
-  /** Rotores: aro de luz que late y disco tenue de aire ionizado debajo. */
-  private drawRotors({ x, y, z, radius, tilt }: RotorGlow, batch: SpriteBatch, view: ShipView, color: Tint, power: number): void {
-    const c = Math.cos(tilt), s = Math.sin(tilt), lit = Math.min(1.3, power);
-    for (const side of [1, -1]) {
-      view.toWorld(side * x, y, z, this.at);
-      view.toWorld(side * (x + c), y + s, z, this.a);
-      view.toWorld(side * x, y, z + 1, this.b);
-      this.a.addScaled(this.at, -1);
-      this.b.addScaled(this.at, -1);
-      // El anillo del sprite está al 80 % de su radio.
-      const ring = radius * (1.25 + 0.03 * Math.sin(this.tick * 0.9));
-      batch.quad(SPRITE.ring, this.at, this.wide.copy(this.a).scale(ring), this.tall.copy(this.b).scale(ring), color, 0.35 + 0.5 * lit, 0.9);
-      batch.quad(SPRITE.glow, this.at, this.wide.copy(this.a).scale(radius * 1.15), this.tall.copy(this.b).scale(radius * 1.15), color, 0.22 + 0.3 * lit, 0.4);
-      // Aspa de luz que gira tan deprisa que se ve a saltos.
-      const turn = this.tick * 1.1 * side, u = Math.cos(turn) * radius, w = Math.sin(turn) * radius;
-      this.to.copy(this.at).addScaled(this.a, u).addScaled(this.b, w);
-      this.ground.copy(this.at).addScaled(this.a, -u).addScaled(this.b, -w);
-      batch.strip(SPRITE.beam, this.ground, this.to, 1.6 * this.size, color, 0.3 + 0.3 * lit, 0.8);
-    }
   }
 
   /** Arco eléctrico entre las dos turbinas: cambia de forma en cada paso. */

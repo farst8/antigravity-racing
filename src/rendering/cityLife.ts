@@ -311,7 +311,7 @@ function createSearchlights(spots: readonly THREE.Vector3[]): Living {
       varying vec3 vToEye;
       void main() {
         float facing = abs( dot( normalize( vNormalView ), normalize( vToEye ) ) );
-        gl_FragColor = vec4( vec3( 0.55, 0.72, 0.8 ) * pow( facing, 2.2 ) * pow( 1.0 - vHeight, 1.6 ) * 0.2, 1.0 );
+        gl_FragColor = vec4( vec3( 0.55, 0.72, 0.8 ) * pow( facing, 2.2 ) * pow( max( 0.0, 1.0 - vHeight ), 1.6 ) * 0.2, 1.0 );
         #include <colorspace_fragment>
       }`,
   });

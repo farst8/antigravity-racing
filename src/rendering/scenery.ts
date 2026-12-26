@@ -4,7 +4,6 @@ import type { Vec3 } from '../math/vec3';
 import type { Landmark } from '../track/landmarks';
 import type { Track } from '../track/track';
 import { createFrame } from '../track/track';
-import type { LinePoint } from './city';
 import type { Drop } from './city';
 import { AbyssMist } from './abyssMist';
 import { createCanyon } from './canyon';
@@ -14,12 +13,15 @@ import { createBeacons, createCityLife } from './cityLife';
 import type { Living } from './cityLife';
 import type { CitySpec } from './cityPlans';
 import { ABYSS_CITY, ARENA_CITY, ARENA_TOWERS, CLOUD_CITY, DISTRICT_CITY, METRO_CITY, OCEAN_CITY, PORT_CITY, PORT_YARDS } from './cityPlans';
+import { ROOMY, lineOf } from './clearance';
 import { CloudSea } from './clouds';
 import { FrozenLake } from './frozenLake';
 import { createGlacier } from './glacier';
 import { createIcefield } from './icefield';
 import { DECK, createIslands } from './islands';
 import { centreOf, createKillBox } from './killBox';
+import { createJungle } from './jungle/jungle';
+import { Wayside } from './jungle/wayside';
 import { createLightning } from './lightning';
 import type { MonumentKind } from './monuments';
 import { MONUMENTS } from './monuments';
@@ -35,8 +37,6 @@ import { HEART } from './titan';
 import { createDesertTown } from './town';
 
 const CITY_MARGIN = 7000;
-/** Semiancho de calzada que la separación normal de los edificios ya tiene en cuenta. */
-const ROOMY = 430;
 /** Lo que mide el suelo y, en las pistas muy largas, lo que sigue más allá de ellas: hasta donde la bruma lo tapa todo. */
 const GROUND_SIZE = 90000, GROUND_BEYOND = 34000;
 
@@ -54,6 +54,8 @@ export interface Scenery {
   readonly lookout: THREE.Vector3;
   /** Punto del que sale la luz principal, si no viene del cielo. */
   readonly core?: THREE.Vector3;
+  /** Lo que reacciona al paso de las naves. */
+  readonly wayside?: Wayside;
   /** ¿Hay un edificio ahí? */
   readonly solid: ((pos: Vec3) => boolean) | null;
   animate(seconds: number, camera: THREE.Camera): void;
@@ -123,22 +125,17 @@ function sinkSkyline(band: THREE.Object3D, ground: number): Living {
 
 /** @param name nombre de la pista, para los rótulos; @param own lo que se reparte solo, en vez de lo que hay puesto a mano; @param kind lo que distingue a esta pista */
 export function createScenery(track: Track, name: string, theme: Theme, landmarks: readonly Landmark[], own?: Surroundings, kind?: MonumentKind): Scenery {
-  const group = new THREE.Group(), sky = createSky(theme), plan = kind && MONUMENTS[kind], monument = plan?.raise(track, track.ground);
+  const group = new THREE.Group(), sky = createSky(theme), plan = kind && MONUMENTS[kind];
   group.add(sky);
 
-  const f = createFrame(), line: LinePoint[] = [], bounds = new THREE.Box2();
-  for (let s = 0; s < track.length; s += 250) {
-    track.sample(s, f);
-    const extra = f.bend === 0 ? Math.max(0, f.halfWidth - ROOMY) : 0;
-    line.push([f.pos.x, f.pos.z, f.pos.y, extra, extra ? f.halfWidth * Math.abs(f.basis.left.y) : 0]);
-    bounds.expandByPoint(new THREE.Vector2(f.pos.x, f.pos.z));
-  }
+  const f = createFrame(), line = lineOf(track), bounds = new THREE.Box2();
+  for (const [x, z] of line) bounds.expandByPoint(new THREE.Vector2(x, z));
   const spread = bounds.getSize(new THREE.Vector2()), size = Math.max(GROUND_SIZE, Math.max(spread.x, spread.y) + GROUND_BEYOND * 2);
   bounds.expandByScalar(CITY_MARGIN);
 
   const center = bounds.getCenter(new THREE.Vector2()), living: Living[] = [];
   const lookout = new THREE.Vector3(center.x, track.ground + 700, center.y);
-  let ground: THREE.Mesh, sea: Sea | undefined, lake: FrozenLake | undefined, core: THREE.Vector3 | undefined, solid: Scenery['solid'] = null;
+  let ground: THREE.Mesh, sea: Sea | undefined, lake: FrozenLake | undefined, core: THREE.Vector3 | undefined, wayside: Wayside | undefined, solid: Scenery['solid'] = null, heightAt = (_x: number, _z: number): number => track.ground;
   const raiseCity = (spec: CitySpec, streets: number): void => {
     const city = new City(theme, spec, streets, line, bounds, spec.islands ? [] : theme.place === 'arena' ? PLAZA_PATHS : [...fallPaths(track), ...leapPaths(track), ...(plan?.clear ?? [])]);
     group.add(city.group);
@@ -169,6 +166,16 @@ export function createScenery(track: Track, name: string, theme: Theme, landmark
     ground = floor.mesh;
     living.push(floor, createCanyon(track, line, track.ground, theme, own?.rocks, plan?.pools));
     // El centro es roca maciza: se mira desde encima de la salida.
+    track.sample(0, f);
+    lookout.set(f.pos.x, f.pos.y + 260, f.pos.z);
+  } else if (theme.place === 'jungle' && plan?.land) {
+    sea = new Sea(theme, track.ground, center, size);
+    ground = sea.mesh;
+    const jungle = createJungle(track, landmarks, track.ground, plan.land);
+    ({ heightAt } = jungle);
+    living.push(sea, jungle);
+    wayside = new Wayside(track, plan.land, plan.veils ?? []);
+    group.add(wayside.group);
     track.sample(0, f);
     lookout.set(f.pos.x, f.pos.y + 260, f.pos.z);
   } else if (theme.place === 'glacier') {
@@ -224,11 +231,12 @@ export function createScenery(track: Track, name: string, theme: Theme, landmark
     lookout.set(f.pos.x, f.pos.y + 420, f.pos.z);
   }
   if (theme.storm) living.push(createLightning());
-  if (monument) {
+  if (plan) {
+    const monument = plan.raise(track, track.ground, heightAt);
     living.push(monument);
     const { contains } = monument, others = solid;
     if (contains) solid = (pos) => contains(pos) || (others?.(pos) ?? false);
   }
   for (const part of living) group.add(part.group);
-  return { group, sky, ground, sea, lake, lookout, core, solid, animate: (seconds, camera) => { for (const part of living) part.animate(seconds, camera); } };
+  return { group, sky, ground, sea, lake, lookout, core, wayside, solid, animate: (seconds, camera) => { for (const part of living) part.animate(seconds, camera); } };
 }

@@ -34,10 +34,14 @@ export function createJumpRamps(track: Track): TrackDetail {
   const group = new THREE.Group(), { jumps } = track.zones;
   if (jumps.length === 0) return { group, animate: () => undefined };
   const a = createFrame(), b = createFrame(), floor = new MeshBuilder(), solid = new MeshBuilder();
-  for (const { lip, end } of jumps) {
-    const slices = Math.round(APPROACH / SLICE);
-    for (let i = 0; i < slices; i++) {
-      const s0 = lip - 30 - APPROACH + i * SLICE, s1 = s0 + SLICE;
+  // En una serie de dobles (track/mounds.ts) se señala la rampa que lanza y la espalda donde se cae; lo de en medio, no.
+  const paired = jumps.some(({ aim }) => aim !== undefined);
+  for (const { start, lip, end, aim } of jumps) {
+    const launch = !paired || aim !== undefined, landing = !paired || jumps.some((jump) => jump.aim !== undefined && jump.aim > lip && jump.aim < end);
+    if (!launch && !landing) continue;
+    const approach = aim === undefined ? APPROACH : lip - start + 80, slices = Math.round(approach / SLICE);
+    for (let i = 0; launch && i < slices; i++) {
+      const s0 = lip - 30 - approach + i * SLICE, s1 = s0 + SLICE;
       track.sample(s0, a); track.sample(s1, b);
       const wa = a.halfWidth * 0.8, wb = b.halfWidth * 0.8, v0 = (i * SLICE) / TILE, v1 = ((i + 1) * SLICE) / TILE;
       // Se van encendiendo al acercarse al filo.
@@ -47,13 +51,13 @@ export function createJumpRamps(track: Track): TrackDetail {
     // Filo.
     track.sample(lip - 26, a); track.sample(lip - 8, b);
     const w = roadHalf(track, lip, a);
-    solid.quad(point(a, w, 2), point(a, -w, 2), point(b, -w, 2), point(b, w, 2), PALETTE.white);
-    for (const side of [1, -1]) {
+    if (launch) solid.quad(point(a, w, 2), point(a, -w, 2), point(b, -w, 2), point(b, w, 2), PALETTE.white);
+    for (const side of launch ? [1, -1] : []) {
       const out = side * (w + WALL_WIDTH + 14);
       solid.box((x, y, z) => point(z ? a : b, out + side * (x ? 16 : 0), y ? WALL_HEIGHT + 120 : -SLAB_DEPTH), AMBER);
     }
     // Escalón: barras a todo lo ancho, cada vez más separadas hacia abajo.
-    for (let s = lip + 30, i = 0; s < end - 40; i++) {
+    for (let s = lip + 30, i = 0; landing && s < end - 40; i++) {
       const thick = 26 - Math.min(16, i * 1.6);
       track.sample(s, a); track.sample(s + thick, b);
       solid.quad(point(a, w, 2), point(a, -w, 2), point(b, -w, 2), point(b, w, 2), i % 2 ? AMBER : PALETTE.arrow);

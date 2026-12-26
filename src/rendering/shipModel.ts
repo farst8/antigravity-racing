@@ -2,14 +2,12 @@ import type * as THREE from 'three';
 import { designOfShip, planOf } from '../shipyard/fleet';
 import type { Paint } from './palette';
 import { LIVERIES } from './palette';
-import { ABEJORRO } from './ships/abejorro';
 import { AGUIJON } from './ships/aguijon';
 import { AJOLOTE } from './ships/ajolote';
 import { ALCOTAN } from './ships/alcotan';
 import { ARMADILLO } from './ships/armadillo';
 import { ARMINO } from './ships/armino';
 import { BARRACUDA } from './ships/barracuda';
-import { BISONTE } from './ships/bisonte';
 import { BOGAVANTE } from './ships/bogavante';
 import { BUNKER } from './ships/bunker';
 import { CAMALEON } from './ships/camaleon';
@@ -19,9 +17,10 @@ import { CHACAL } from './ships/chacal';
 import { CIERVO } from './ships/ciervo';
 import { CORALILLO } from './ships/coralillo';
 import { CUERVO } from './ships/cuervo';
+import { CUANTICA } from './ships/cuantica';
+import { DESFASE } from './ships/desfase';
 import { ERMITANO } from './ships/ermitano';
 import { ESCARABAJO } from './ships/escarabajo';
-import { GALGO } from './ships/galgo';
 import { GALLO } from './ships/gallo';
 import { GARZA } from './ships/garza';
 import { GEMINIS } from './ships/geminis';
@@ -30,7 +29,6 @@ import { HAMSTER } from './ships/hamster';
 import { HIPOPOTAMO } from './ships/hipopotamo';
 import { IBICE } from './ships/ibice';
 import { LECHUZA } from './ships/lechuza';
-import { LIBELULA } from './ships/libelula';
 import { MANTA } from './ships/manta';
 import { MANTIS } from './ships/mantis';
 import { MARLIN } from './ships/marlin';
@@ -44,11 +42,13 @@ import { OCELOTE } from './ships/ocelote';
 import { PANTERA } from './ships/pantera';
 import { PESCADORA } from './ships/pescadora';
 import { PEZ_GLOBO } from './ships/pezglobo';
+import { PRISMA } from './ships/prisma';
+import { ROTOR } from './ships/rotor';
 import { SALAMANDRA } from './ships/salamandra';
 import type { ShipDesign } from './ships/shipBuilder';
 import { TEJON } from './ships/tejon';
 import { TINTORERA } from './ships/tintorera';
-import { VENCEJO } from './ships/vencejo';
+import { TORMENTA } from './ships/tormenta';
 import { VERBENA } from './ships/verbena';
 import { VIBORA } from './ships/vibora';
 import { ZAPATERO } from './ships/zapatero';
@@ -62,13 +62,12 @@ import { designFrom } from './shipyard/assembly';
  */
 export const SHIP_SCALE = 0.82;
 
-const resize = <T extends object>(part: T, scale: number, keep = ''): T =>
-  Object.fromEntries(Object.entries(part).map(([key, value]) => [key, key === keep ? value : (value as number) * scale])) as T;
+const resize = <T extends object>(part: T, scale: number): T =>
+  Object.fromEntries(Object.entries(part).map(([key, value]) => [key, (value as number) * scale])) as T;
 
 const toScale = (d: ShipDesign, scale: number): ShipDesign => ({
   nozzles: d.nozzles.map((n) => resize(n, scale)),
   bar: d.bar && resize(d.bar, scale),
-  rotors: d.rotors && resize(d.rotors, scale, 'tilt'),
   arc: d.arc && resize(d.arc, scale),
   flame: d.flame,
   under: d.under,
@@ -76,17 +75,16 @@ const toScale = (d: ShipDesign, scale: number): ShipDesign => ({
   build: (livery) => d.build(livery).scale(scale, scale, scale),
 });
 
-/** Mismo orden que SHIPS en race/roster.ts. */
-const DESIGNS: readonly ShipDesign[] = [
-  ALCOTAN, MASTIN, LIBELULA, VENCEJO, GALGO, MANTA, BISONTE, AGUIJON, ABEJORRO,
-  MARLIN, CAREY, ARMINO, GARZA, IBICE,
-  MANTIS, GEMINIS, ARMADILLO, BOGAVANTE, VERBENA, BUNKER, NOCTULA, GUACAMAYA,
-  TINTORERA, MARSOPA, ESCARABAJO, SALAMANDRA, LECHUZA, OCELOTE, CORALILLO, HIPOPOTAMO,
-  CARDENAL, AJOLOTE, BARRACUDA, TEJON,
-  CIERVO, MARTILLO, CAMALEON, PESCADORA,
-  NARVAL, ZORRO, CHACAL, PANTERA, HAMSTER, VIBORA, GALLO,
-  ZAPATERO, MARTIN_PESCADOR, PEZ_GLOBO, ERMITANO, CUERVO,
-];
+/** Por su número, el de SHIPS (race/roster.ts). */
+const DESIGNS: Readonly<Record<number, ShipDesign>> = {
+  0: ALCOTAN, 1: MASTIN, 5: MANTA, 7: AGUIJON, 9: MARLIN, 10: CAREY, 11: ARMINO, 12: GARZA,
+  13: IBICE, 14: MANTIS, 15: GEMINIS, 16: ARMADILLO, 17: BOGAVANTE, 18: VERBENA, 19: BUNKER, 20: NOCTULA,
+  21: GUACAMAYA, 22: TINTORERA, 23: MARSOPA, 24: ESCARABAJO, 25: SALAMANDRA, 26: LECHUZA, 27: OCELOTE, 28: CORALILLO,
+  29: HIPOPOTAMO, 30: CARDENAL, 31: AJOLOTE, 32: BARRACUDA, 33: TEJON, 34: CIERVO, 35: MARTILLO, 36: CAMALEON,
+  37: PESCADORA, 38: NARVAL, 39: ZORRO, 40: CHACAL, 41: PANTERA, 42: HAMSTER, 43: VIBORA, 44: GALLO,
+  45: ZAPATERO, 46: MARTIN_PESCADOR, 47: PEZ_GLOBO, 48: ERMITANO, 49: CUERVO, 50: TORMENTA, 51: CUANTICA, 52: ROTOR,
+  53: DESFASE, 54: PRISMA,
+};
 
 /**
  * Aspecto de una nave: diseño, pintura y, si no es el nuestro, tamaño en proporción a él. La pintura 0 es la de fábrica y las demás, las
@@ -125,10 +123,8 @@ function sourceOf(ship: number): ShipDesign {
   return design;
 }
 
-/** Las piezas del astillero se modelaron más pequeñas que las naves de serie: con esto abultan lo mismo, en el hangar y en carrera. */
-const YARD_SCALE = 1.18;
 /** De las unidades en que se modeló una nave a las de la pista. */
-export const scaleOf = ({ ship, size = 1 }: ShipLook): number => SHIP_SCALE * size * (planOf(ship) ? YARD_SCALE : 1);
+export const scaleOf = ({ size = 1 }: ShipLook): number => SHIP_SCALE * size;
 export const designOf = (look: ShipLook): ShipDesign => toScale(sourceOf(look.ship), scaleOf(look));
 export const LIVERY_NAMES: readonly string[] = ['Factory', ...LIVERIES.map((l) => l.name)];
 export const liveryOf = ({ ship, livery }: ShipLook): Paint => (livery === 0 ? sourceOf(ship).paint : LIVERIES[livery - 1]);

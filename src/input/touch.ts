@@ -1,8 +1,9 @@
 import { clamp } from '../math/vec3';
 import type { Action } from './inputManager';
+import { KnockDetector } from './knock';
 
 /** Desde dónde cuenta la palanca táctil, de 0 a 1. A lo largo pide más: subir o bajar el pulgar al girar no debe mover el morro. */
-const DEAD_X = 0.06;
+const DEAD_X = 0.1;
 const DEAD_Y = 0.34;
 /** Cerca del centro responde algo menos que en línea recta: con el pulgar sobre un cristal cuesta más afinar que con una palanca. */
 const CURVE = 1.2;
@@ -21,6 +22,9 @@ export class TouchInput {
   active = isHandheld();
   /** Lo que pone el gas solo, cuando toca: sujetar un botón toda la carrera cansa el pulgar y tapa la vista. */
   cruise = false;
+  /** Los mandos de la carrera están puestos: un golpecito en el teléfono da el turbo. */
+  driving = false;
+  readonly knock = new KnockDetector();
   private x = 0;
   private y = 0;
   private readonly held = new Set<Action>();

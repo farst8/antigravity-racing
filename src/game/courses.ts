@@ -8,11 +8,15 @@ import type { CircuitSpec } from '../track/circuitBuilder';
 import { buildCircuit } from '../track/circuitBuilder';
 import { BOX_CIRCUIT } from '../track/boxCircuit';
 import { CALDERA_CIRCUIT } from '../track/calderaCircuit';
+import { CANOPY_CIRCUIT } from '../track/canopyCircuit';
 import { CANYON_CIRCUIT } from '../track/canyonCircuit';
 import { CAUSEWAY_CIRCUIT } from '../track/causewayCircuit';
 import { EIGHT_CIRCUIT } from '../track/eightCircuit';
+import { FALLS_CIRCUIT } from '../track/fallsCircuit';
+import { FLUME_CIRCUIT } from '../track/flumeCircuit';
 import { HAND_CIRCUIT } from '../track/handCircuit';
 import { HELIX_CIRCUIT } from '../track/helixCircuit';
+import { HOLLOW_CIRCUIT } from '../track/hollowCircuit';
 import { HOURGLASS_CIRCUIT } from '../track/hourglassCircuit';
 import { LEAP_CIRCUIT } from '../track/leapCircuit';
 import { MAINFRAME_CIRCUIT } from '../track/mainframeCircuit';
@@ -20,7 +24,10 @@ import { METRO_CIRCUIT } from '../track/metroCircuit';
 import { OCEAN_CIRCUIT } from '../track/oceanCircuit';
 import { PORT_CIRCUIT } from '../track/portCircuit';
 import { RIBBON_CIRCUIT } from '../track/ribbonCircuit';
+import { TEMPLE_CIRCUIT } from '../track/templeCircuit';
 import { TEST_CIRCUIT } from '../track/testCircuit';
+import { WORLDROOT_CIRCUIT } from '../track/worldrootCircuit';
+import { CANOPY_DUSK, FALLS_NIGHT, FLUME_STORM, HOLLOW_NIGHT, ROOT_NIGHT, TEMPLE_DUSK } from '../rendering/jungle/themes';
 import type { MonumentKind } from '../rendering/monuments';
 import type { OriginalCircuit } from '../original/layout';
 import { buildOriginal } from '../original/layout';
@@ -125,13 +132,43 @@ export const COURSES: readonly HandmadeSpec[] = [
   },
   {
     id: 'helice', name: 'Twin Helix',
-    about: 'Two strands around one axis: race inside it, on edge and over the outside', neon: 0x3de0ff,
-    circuit: HELIX_CIRCUIT, theme: HELIX_NIGHT, seed: 'helice', monument: 'axis', music: 'sector', pace: 1.08, lapKey: 'mejor-vuelta.helice', raceKey: 'mejor-carrera.helice',
+    about: 'Climb the coil inside and on edge, then dive back home through its eye', neon: 0x3de0ff,
+    circuit: HELIX_CIRCUIT, theme: HELIX_NIGHT, seed: 'helice', monument: 'axis', music: 'sector', pace: 1.08, lapKey: 'mejor-vuelta.helice3', raceKey: 'mejor-carrera.helice3',
   },
   {
     id: 'caldera', name: 'Ember Caldera',
     about: 'A bobsleigh run down a crater, out through a lava tube and back up the outside', neon: 0xff5a1e,
     circuit: CALDERA_CIRCUIT, theme: CALDERA_NIGHT, seed: 'caldera', monument: 'crater', music: 'redCanyon', pace: 1.08, lapKey: 'mejor-vuelta.caldera', raceKey: 'mejor-carrera.caldera',
+  },
+  {
+    id: 'copas', name: 'Canopy Run',
+    about: 'Motocross over the treetops: clear two mounds at a time and land on the far slope', neon: 0xffb648,
+    circuit: CANOPY_CIRCUIT, theme: CANOPY_DUSK, seed: 'copas', monument: 'wreck', music: 'whiteLand', pace: 1, lapKey: 'mejor-vuelta.copas2', raceKey: 'mejor-carrera.copas2',
+  },
+  {
+    id: 'catarata', name: 'Thunder Falls',
+    about: 'Dive down the face of a giant waterfall, slip in behind it and ride a geyser back up', neon: 0x6fd3ff,
+    circuit: FALLS_CIRCUIT, theme: FALLS_NIGHT, seed: 'catarata', monument: 'falls', music: 'bigBlue', pace: 1, lapKey: 'mejor-vuelta.catarata2', raceKey: 'mejor-carrera.catarata2',
+  },
+  {
+    id: 'arbol', name: 'Worldroot',
+    about: 'Round and round a colossal tree up to its crown, then down through a hollow root', neon: 0x4dffd2,
+    circuit: WORLDROOT_CIRCUIT, theme: ROOT_NIGHT, seed: 'arbol', monument: 'tree', music: 'sector', pace: 1, lapKey: 'mejor-vuelta.arbol', raceKey: 'mejor-carrera.arbol',
+  },
+  {
+    id: 'templo', name: 'Serpent Temple',
+    about: 'Hairpins up one side of a pyramid and a flat-out dive down the steps of the other', neon: 0xff8a3c,
+    circuit: TEMPLE_CIRCUIT, theme: TEMPLE_DUSK, seed: 'templo', monument: 'temple', music: 'sandOcean', pace: 1, lapKey: 'mejor-vuelta.templo', raceKey: 'mejor-carrera.templo',
+  },
+  {
+    id: 'tronco', name: 'Firefly Hollow',
+    about: 'Swallowed by the jungle: tunnels of leaves and roots, and a leap out of a hollow log', neon: 0xc6ff4d,
+    circuit: HOLLOW_CIRCUIT, theme: HOLLOW_NIGHT, seed: 'tronco', monument: 'logs', music: 'devilsForest', pace: 1, lapKey: 'mejor-vuelta.tronco2', raceKey: 'mejor-carrera.tronco2',
+  },
+  {
+    id: 'torrente', name: 'Monsoon Flume',
+    about: 'One giant dam, every way there is: over the crest, down the spillway and along its face', neon: 0x8fa8ff,
+    circuit: FLUME_CIRCUIT, theme: FLUME_STORM, seed: 'torrente', monument: 'dam', music: 'redCanyon', pace: 1, lapKey: 'mejor-vuelta.torrente2', raceKey: 'mejor-carrera.torrente2',
   },
 ];
 /** La de Death Race: como en el original, es solo suya y no se elige (main_menu.c, COURSE_DEATH_RACE). */

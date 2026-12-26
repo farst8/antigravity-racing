@@ -35,6 +35,7 @@
   background: radial-gradient(ellipse 80% 60% at 50% 78%, color-mix(in srgb, var(--tint) 26%, transparent), transparent), #10142acc; }
 .cell canvas { display: block; width: 100%; height: 100%; opacity: 0.82; }
 .cell span { position: absolute; white-space: nowrap; left: 0.5em; bottom: 0.2em; font-size: 0.9em; text-shadow: 0 0 0.4em #04050f, 0 1px 2px #04050f; }
+.cell span.long { font-size: 0.78em; }
 .cell:is(.p1, .p2) { z-index: 1; color: #fff; background: radial-gradient(ellipse 90% 70% at 50% 78%, color-mix(in srgb, var(--tint) 62%, transparent), transparent), #1d2647; }
 .cell:is(.p1, .p2) canvas { opacity: 1; transform: scale(1.12); }
 .cell::before, .cell::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; }

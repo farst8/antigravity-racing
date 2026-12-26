@@ -40,9 +40,15 @@ const isTwisted = (track: Track): boolean => {
   return false;
 };
 
-/** Reparte pórticos a ritmo regular por los tramos de carretera, dejando libres salida, tubos, túneles y vuelos. */
-export function placeLandmarks(track: Track): Landmark[] {
-  const f = createFrame(), twisted = isTwisted(track), out: Landmark[] = [];
+/** Un pórtico de los que se tienen de pie no se pone donde la carretera va más inclinada que esto. */
+const UPRIGHT = 0.2;
+
+/**
+ * Reparte pórticos a ritmo regular por los tramos de carretera, dejando libres salida, tubos, túneles y vuelos.
+ * @param hoops si donde la carretera se pone de canto los pórticos son aros; si no, ahí no hay ninguno
+ */
+export function placeLandmarks(track: Track, hoops = true): Landmark[] {
+  const f = createFrame(), onEdge = isTwisted(track), twisted = onEdge && hoops, out: Landmark[] = [];
   for (const { start, length } of track.zones.tunnels) out.push({ s: start, kind: 'portal' }, { s: track.wrap(start + length), kind: 'portal' });
   for (const { start, length } of track.zones.loops) {
     const ribs = Math.round(length / RIB_SPACING);
@@ -62,6 +68,7 @@ export function placeLandmarks(track: Track): Landmark[] {
     const s = (i * track.length) / count;
     if (s < START_CLEARANCE || track.length - s < START_CLEARANCE) continue;
     if (Math.abs(track.sample(s, f).bend) > 0.001 || track.isCovered(s) || track.isLoop(s)) continue;
+    if (onEdge && !hoops && Math.abs(f.basis.left.y) > UPRIGHT) continue;
     if (track.zones.jumps.some((jump) => overJump(jump, s)) || overCrest(s)) continue;
     if (track.zones.leaps.some(({ start, landing }) => track.wrap(s - start) < LEAP_FLIGHT || (landing && Math.min(track.wrap(s - landing.s), track.wrap(landing.s - s)) < LEAP_LANDING))) continue;
     if (track.zones.gaps.some(({ start, length }) => track.wrap(s - start + GAP_RUN_UP) < GAP_RUN_UP + length + LEAP_FLIGHT)) continue;

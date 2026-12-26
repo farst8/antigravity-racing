@@ -1,81 +1,82 @@
-import { clamp } from '../../math/vec3';
 import type { Vec3 } from '../../math/vec3';
+import { clamp } from '../../math/vec3';
 import { SIZE_FACTORS } from '../../shipyard/catalogue';
+import { slats } from '../ships/decals';
 import { slab } from '../ships/forms';
-import type { Panel } from '../ships/parts';
-import { blade, patch } from '../ships/parts';
+import { patch } from '../ships/parts';
 import { v } from '../ships/shipBuilder';
-import type { Tail, Wings } from './airfoil';
-import { fin } from './airfoil';
+import type { Tail, Tip } from './airfoil';
+import { dressed, fin, plate } from './airfoil';
 import type { Works } from './frame';
-import { COAL, LIFT, metal, metalDark } from './frame';
-import { LEGEND_FINS } from './legends/fins';
-import { WARPLANE_FINS } from './warplanes/surfaces';
+import { COAL, LIFT, metalDark } from './frame';
+
+/** Lo ancha que es la popa, contando los dos cascos si los hay. */
+const beam = ({ frame: { offset, stern } }: Tail): number => offset + stern.w;
 
 export const FINS: ReadonlyArray<(tail: Tail) => void> = [
   () => undefined,
   // Una.
   (t) => {
-    const { b, k, z } = t, face = fin(t, { x: 0, z: z - 17 * k, high: 13 * k, root: 16 * k, tip: 7 * k, sweep: 12 * k });
+    const { b, k, z } = t, face = fin(t, { x: 0, z: z - 20 * k, high: 12 * k, root: 18 * k, tip: 9 * k, sweep: 11 * k, thick: 2 });
     b.lamp(0, face[2].y - 0.6, face[2].z + 0.3, 0.8, 0.9, 0.6, 0xff5038);
   },
   // Dos.
   (t) => {
-    const { b, k, z, frame } = t, face = fin(t, { x: Math.max(3.6, frame.offset + frame.stern.w * 0.66), z: z - 15 * k, high: 10.5 * k, root: 14 * k, tip: 7 * k, sweep: 9 * k });
-    b.lamp(face[2].x - 0.5, face[2].y - 0.8, face[2].z + 0.3, 0.8, 0.9, 0.6, 0xff5038);
+    const { b, k, z } = t, face = fin(t, { x: beam(t) * 0.6, z: z - 17 * k, high: 10 * k, root: 16 * k, tip: 8 * k, sweep: 9 * k });
+    b.lamp(face[2].x - 0.6, face[2].y - 0.8, face[2].z + 0.3, 0.8, 0.9, 0.6, 0xff5038);
   },
-  // Dos inclinadas.
-  (t) => { const { k, z, frame } = t; fin(t, { x: Math.max(3, frame.offset + frame.stern.w * 0.54), z: z - 15 * k, high: 9.5 * k, lean: 0.62, root: 14 * k, tip: 6.4 * k, sweep: 9.5 * k }); },
+  // Dos inclinadas hacia fuera.
+  (t) => { const { k, z } = t; fin(t, { x: beam(t) * 0.5, z: z - 18 * k, high: 9.4 * k, lean: 0.6, root: 17 * k, tip: 7.4 * k, sweep: 11 * k }); },
+  // Arco: dos patas y un travesaño.
+  (t) => {
+    const { b, k, z, hues, deck } = t, foot = clamp(beam(t) * 0.72, 7, 20), head = foot * 0.62, y = deck(0, z - 6) + 9 * k, base = deck(foot, z - 8) - 0.8, from = z - 13 * k, to = z - 1;
+    slab(b, [v(foot, base, from), v(foot, base, to), v(head, y, to + 3 * k), v(head, y, from + 5 * k)], v(-2.2, 0, 0), [hues.hull, hues.deep, hues.trim]);
+    slab(b, [v(0, y + 0.8, from + 5 * k), v(head + 0.2, y, from + 5 * k), v(head + 0.2, y, to + 3 * k), v(0, y + 0.8, to + 3 * k)], v(0, -1.8, 0), [hues.second, hues.low, hues.trim]);
+    b.lamp(head * 0.4, y - 0.6, to + 3 * k + 0.2, head * 0.6, 0.8, 0.4, 0xff5038);
+  },
+  // Alerón.
+  (t) => {
+    const { b, k, z, hues, deck } = t, wide = clamp(beam(t) * 1.02 * k, 10, 24), y = deck(0, z - 5) + 7.4 * k, post = beam(t) * 0.42;
+    slab(b, [v(post, deck(post, z - 11) - 0.8, z - 11), v(post, deck(post, z - 2) - 0.8, z - 2), v(post, y - 0.4, z + 3), v(post, y - 0.4, z - 5)], v(-1.4, 0, 0), [hues.deep, hues.deep, metalDark]);
+    slab(b, [v(0, y + 0.2, z - 7), v(wide, y + 0.2, z - 5), v(wide, y + 1.6, z + 5), v(0, y + 1.6, z + 5)], v(0, -1.4, 0), [hues.hull, hues.low, hues.trim]);
+    patch(b, [v(0, y + 0.2, z - 7), v(0, y + 1.6, z + 5), v(wide, y + 1.6, z + 5), v(wide, y + 0.2, z - 5)], [0.5, 0, 0.8, 0.94], hues.second, LIFT.line);
+    plate(b, { ...hues, hull: hues.trim }, [v(wide + 0.8, y - 3, z - 6), v(wide + 0.8, y - 3, z + 5), v(wide + 0.8, y + 3.4, z + 7), v(wide + 0.8, y + 3.4, z - 2)], 1.2);
+  },
   // En T.
   (t) => {
-    const { b, k, z, hues } = t, face = fin(t, { x: 0, z: z - 15 * k, high: 11.5 * k, root: 14 * k, tip: 8 * k, sweep: 9 * k, thick: 1.4 }), y = face[2].y;
-    blade(b, { root: [v(0, y, face[3].z - 1), v(0, y, face[2].z)], tip: [v(11 * k, y + 0.5, face[3].z + 5 * k), v(11 * k, y + 0.5, face[2].z + 1.4 * k)], thick: [1.4, 0.6], bands: [[0.5, hues.lit], [0.6, hues.second], [1, hues.trim]], under: hues.low });
-    b.lamp(0, y + 0.8, face[2].z - 1, 0.9, 0.6, 1.4, 0xff5038);
+    const { b, k, z, hues } = t, face = fin(t, { x: 0, z: z - 18 * k, high: 10.4 * k, root: 17 * k, tip: 10 * k, sweep: 9 * k, thick: 2 }), y = face[2].y, wide = 12 * k, [front, back] = [face[3].z - 1, face[2].z];
+    slab(b, [v(0, y + 1.2, front), v(wide, y + 1.2, front + 5 * k), v(wide, y + 1.2, back + 2 * k), v(0, y + 1.2, back)], v(0, -1.6, 0), [hues.lit, hues.low, hues.trim]);
+    patch(b, [v(0, y + 1.2, front), v(0, y + 1.2, back), v(wide, y + 1.2, back + 2 * k), v(wide, y + 1.2, front + 5 * k)], [0, 0.62, 1, 0.84], hues.second, LIFT.line);
+    b.lamp(0, y + 1.6, back - 1, 0.9, 0.6, 1.4, 0xff5038);
+  },
+  // Tres: la de en medio, más alta.
+  (t) => {
+    const { k, z } = t;
+    fin(t, { x: 0, z: z - 21 * k, high: 11 * k, root: 18 * k, tip: 8 * k, sweep: 11 * k, thick: 2 });
+    fin(t, { x: beam(t) * 0.66, z: z - 13 * k, high: 6.4 * k, lean: 0.2, root: 12.6 * k, tip: 6 * k, sweep: 7 * k });
+  },
+  // Torre: un bloque sobre la popa, abierto por delante.
+  (t) => {
+    const { b, k, z, hues, deck } = t, half = 5.4 * k, front = z - 19 * k, y = deck(0, z - 4) + 7.6 * k, low = (dz: number): number => deck(half, dz) - 0.8;
+    const face = [v(half, low(front), front), v(half, low(z), z), v(half * 0.7, y - 1.4, z + 3 * k), v(half * 0.74, y, front + 5 * k)] as const, mirror = (p: Vec3): Vec3 => v(-p.x, p.y, p.z);
+    b.both(...face, hues.hull);
+    b.quad(mirror(face[3]), face[3], face[2], mirror(face[2]), hues.lit);
+    b.quad(mirror(face[0]), face[0], face[3], mirror(face[3]), COAL);
+    b.quad(mirror(face[1]), mirror(face[2]), face[2], face[1], COAL);
+    patch(b, [...face], [0.1, 0.5, 0.9, 0.8], hues.second, LIFT.line);
+    slats(b, [v(0, face[3].y, face[3].z), v(0, face[0].y, face[0].z), face[0], face[3]], [0.12, 0, 0.9, 0.84], 4);
+    b.lamp(0, y - 3, z + 3 * k + 0.3, half, 1, 0.4, 0xff3a2a);
   },
   // En las puntas de las alas; sin alas, en los costados.
   (t) => {
-    const { b, k, hues, wings, frame, z } = t, flank = frame.flank(z - 12), { front, back } = wings.tip ?? { front: flank, back: v(flank.x, flank.y, z - 1) };
-    const mid = (front.z + back.z) / 2, half = Math.max(3.2, (back.z - front.z) / 2), x = front.x, y = front.y, high = 8.4 * k;
-    slab(b, [v(x + 0.55, y - 3 * k, mid - half * 0.2), v(x + 0.55, y - 3 * k, mid + half), v(x + 0.55, y + high, mid + half + 4), v(x + 0.55, y + high, mid + half - 1), v(x + 0.55, y, mid - half - 1)], v(-1.1, 0, 0), [hues.hull, hues.deep, hues.trim]);
-    const face: Panel = [v(x + 0.55, y, mid - half * 0.4), v(x + 0.55, y, mid + half), v(x + 0.55, y + high * 0.96, mid + half + 3.6), v(x + 0.55, y + high * 0.96, mid + half - 0.6)];
-    for (const [from, to, color] of [[0.62, 0.72, hues.trim], [0.76, 0.98, hues.second]] as const) { patch(b, face, [0.03, from, 0.97, to], color, LIFT.line); patch(b, face, [0.03, from, 0.97, to], color, -1.1 - LIFT.line); }
+    const { b, k, hues, tip, frame, z } = t, flank = frame.flank(z - 12), { front, back } = tip ?? { front: flank, back: v(flank.x, flank.y, z - 1) };
+    const mid = (front.z + back.z) / 2, half = Math.max(5, (back.z - front.z) / 2), x = front.x + 0.8, y = front.y, high = 8 * k;
+    plate(b, hues, [v(x, y - 1, mid - half * 1.2), v(x, y - 1, mid + half), v(x, y + high, mid + half + 5), v(x, y + high, mid + half - 3)]);
+    dressed(b, hues, [v(x, y, mid - half * 0.7), v(x, y, mid + half), v(x, y + high * 0.98, mid + half + 4.8), v(x, y + high * 0.98, mid + half - 2.6)]);
   },
-  // Aleta de tiburón.
-  (t) => {
-    const { b, k, z, hues, deck } = t, base = z - 20 * k, y = deck(0, base + 8) - 0.8, high = 12 * k, at = (u: number, h: number): Vec3 => v(0.8, y + h * high, base + u * 18 * k);
-    slab(b, [at(0, 0), at(0.24, 0.42), at(0.54, 0.8), at(0.86, 1), at(0.98, 0.98), at(0.88, 0.62), at(0.84, 0.3), at(0.88, 0)], v(-1.6, 0, 0), [hues.hull, hues.hull, hues.trim], true);
-    const face: Panel = [at(0.1, 0.02), at(0.84, 0.02), at(0.9, 0.9), at(0.72, 0.9)];
-    patch(b, face, [0.02, 0.1, 0.98, 0.3], hues.second, LIFT.line);
-    for (let i = 0; i < 3; i++) patch(b, face, [0.3 + i * 0.16, 0.4, 0.36 + i * 0.16, 0.72], COAL, LIFT.line);
-  },
-  // Alerón trasero.
-  (t) => {
-    const { b, k, z, hues, frame, deck } = t, wide = clamp((frame.offset + frame.stern.w) * 1.15 * k, 9, 21), y = deck(0, z - 5) + 8.4 * k, post = Math.min(wide * 0.55, frame.offset + frame.stern.w * 0.6), back = z + 1;
-    for (const dz of [-8, -3]) b.beam(v(post, deck(post, z + dz) - 0.6, z + dz), v(post, y, z + dz + 3), 1, 1.8, metalDark, metal);
-    for (const [dy, dz, color] of [[0, 0, hues.hull], [2.4, 4, hues.second]] as const) {
-      blade(b, { root: [v(0, y + dy, back - 8 + dz), v(0, y + dy + 0.7, back - 1 + dz)], tip: [v(wide, y + dy, back - 7 + dz), v(wide, y + dy + 0.7, back - 1 + dz)], thick: [1.1, 0.9], bands: [[0.7, color], [0.78, hues.trim], [1, color]], under: hues.low });
-    }
-    slab(b, [v(wide + 0.5, y - 2, back - 9), v(wide + 0.5, y - 2, back + 3), v(wide + 0.5, y + 4.2, back + 5), v(wide + 0.5, y + 3.4, back - 6)], v(-0.8, 0, 0), [hues.trim, hues.deep, metalDark]);
-  },
-  // Colas de coche de los cincuenta.
-  (t) => {
-    const { b, k, z, hues, frame, deck } = t, x = Math.max(4, frame.offset + frame.stern.w * 0.72), high = 8 * k, from = z - 26 * k, foot = (dz: number): Vec3 => v(x + 0.7, deck(x, z + dz) - 1, z + dz), top = deck(x, z) + high;
-    slab(b, [foot(from - z), foot(0), v(x + 1.6, top - high * 0.36, z + 6 * k), v(x + 1.8, top, z + 4 * k)], v(-1.6, 0, 0), [hues.hull, hues.deep, hues.trim]);
-    const face: Panel = [foot(from - z + 8), foot(-1), v(x + 1.6, top - high * 0.5, z + 4 * k), v(x + 1.3, top - high * 0.42, z - 4 * k)];
-    patch(b, face, [0.1, 0.36, 0.98, 0.56], hues.second, LIFT.line);
-    for (const h of [0.5, 0.2]) {
-      const y = deck(x, z) + high * h;
-      b.turned(x + 0.6, y, [[z - 1, 0.9], [z + 1 + h * 9 * k, 1.3], [z + 2 + h * 9 * k, 1.3], [z + 2 + h * 9 * k, 0.05]], 8, () => metal);
-      b.lamp(x + 0.6, y, z + 2.2 + h * 9 * k, 1.5, 1.5, 0.5, 0xff3020);
-    }
-  },
-  // Cresta: tres hojas en fila.
-  (t) => { const { k, z } = t; for (const [i, high] of [12, 9.4, 7].entries()) fin(t, { x: 0, z: z - (9 + i * 9) * k, high: high * k, root: 7.4 * k, tip: 2.6 * k, sweep: 7.6 * k, thick: 0.9 }); },
-  ...LEGEND_FINS,
-  ...WARPLANE_FINS,
 ];
 
-export function buildFins(works: Works, wings: Wings): void {
+export function buildFins(works: Works, tip: Tip | undefined): void {
   const { frame, plan } = works;
-  FINS[plan.fins]({ ...works, k: SIZE_FACTORS[plan.finSize], wings, z: frame.stern.z - 1, deck: (x, z) => frame.deck(x, z) });
+  FINS[plan.fins]({ ...works, k: SIZE_FACTORS[plan.finSize], tip, z: frame.stern.z - 1, deck: (x, z) => frame.deck(x, z) });
 }

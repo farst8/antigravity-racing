@@ -15,6 +15,7 @@ interface Crest {
 const CRESTS: Readonly<Record<CupKind, Crest>> = {
   titan: { file: 'titan-cup', title: 'TITAN', field: ['#f0962c', '#6b2f04'] },
   spade: { file: 'spade-cup', title: 'SPADE', field: ['#e0327f', '#74103a'] },
+  jade: { file: 'jade-cup', title: 'JADE', field: ['#21b89a', '#063f3c'] },
   jack: { file: 'jack-cup', title: 'JACK', field: ['#3fa95a', '#0f4513'] },
   queen: { file: 'queen-cup', title: 'QUEEN', field: ['#2f5fa5', '#0e2148'] },
   king: { file: 'king-cup', title: 'KING', field: ['#8c48a0', '#341044'] },

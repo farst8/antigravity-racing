@@ -62,7 +62,7 @@ const FINISH_LOOK = `
       gleam = 3.0;
     } else if ( coat == 4 ) {
       // Nácar: de canto se va hacia el color de al lado.
-      float shift = pow( 1.0 - facing, 1.4 );
+      float shift = pow( max( 0.0, 1.0 - facing ), 1.4 );
       diffuseColor.rgb = mix( paint, mix( paint.brg, vec3( 0.55, 0.7, 1.0 ), 0.3 ), 0.85 * shift ) + 0.05 * shift;
       mirror = mix( vec3( 1.0 ), vec3( 0.8, 1.0, 1.3 ), shift );
       gleam = 1.7;

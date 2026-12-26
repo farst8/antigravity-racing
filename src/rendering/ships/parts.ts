@@ -209,11 +209,22 @@ export function onPanel(panel: Panel, u: number, w: number, lift = 0): Vec3 {
 /** Zona de una plancha, de 0 a 1 en cada sentido. */
 export type Area = readonly [u0: number, w0: number, u1: number, w1: number];
 
+/** Planchas cuya piel se hizo a trozos (`bent`): lo que se pinta en ellas también va a trozos, para que siga la curva. */
+const bending = new WeakSet<Panel>();
+export const bent = (panel: Panel): Panel => { bending.add(panel); return panel; };
+/** Lo que se tuerce una plancha: lo que se separan sus dos diagonales. */
+const twist = ([a, p, c, d]: Panel): number => Math.hypot(a.x + c.x - p.x - d.x, a.y + c.y - p.y - d.y, a.z + c.z - p.z - d.z) / 4;
+/** En cuántos trozos de lado hay que partir esa parte de una plancha torcida para que cada uno quede casi plano. */
+const pieces = (panel: Panel, share: number): number => Math.min(6, Math.max(1, Math.ceil(Math.sqrt((twist(panel) * share) / 0.05))));
+
 /** Recuadro pintado sobre una plancha. */
 export function patch(b: ShipBuilder, panel: Panel, [u0, w0, u1, w1]: Area, color: number, lift = 0.14, single = false): void {
-  const face = [onPanel(panel, u0, w0, lift), onPanel(panel, u1, w0, lift), onPanel(panel, u1, w1, lift), onPanel(panel, u0, w1, lift)] as const;
-  if (single) b.quad(...face, color);
-  else b.both(...face, color);
+  const n = bending.has(panel) ? pieces(panel, Math.abs((u1 - u0) * (w1 - w0))) : 1, at = (i: number, k: number): Vec3 => onPanel(panel, u0 + ((u1 - u0) * i) / n, w0 + ((w1 - w0) * k) / n, lift);
+  for (let i = 0; i < n; i++) for (let k = 0; k < n; k++) {
+    const face = [at(i, k), at(i + 1, k), at(i + 1, k + 1), at(i, k + 1)] as const;
+    if (single) b.quad(...face, color);
+    else b.both(...face, color);
+  }
 }
 
 /** Junta: el contorno de un recuadro, con líneas de `width` unidades. */
@@ -250,6 +261,11 @@ export function skin(b: ShipBuilder, rows: ReadonlyArray<readonly Vec3[]>, color
   for (let i = 0; i < rows.length - 1; i++) for (let k = 0; k < rows[i].length - 1; k++) {
     b.both(rows[i][k], rows[i + 1][k], rows[i + 1][k + 1], rows[i][k + 1], color(i, k));
   }
+}
+
+/** Como `skin`, pero las planchas torcidas van a trozos: si no, se doblan por una diagonal y se comen lo que lleven pintado. */
+export function bentSkin(b: ShipBuilder, rows: ReadonlyArray<readonly Vec3[]>, color: (row: number, strip: number) => number): void {
+  for (let i = 0; i < rows.length - 1; i++) for (let k = 0; k < rows[i].length - 1; k++) patch(b, bent([rows[i][k], rows[i + 1][k], rows[i + 1][k + 1], rows[i][k + 1]]), [0, 0, 1, 1], color(i, k), 0);
 }
 
 /** Aleta de plancha: cuatro esquinas de su cara de fuera y grosor hacia dentro. */

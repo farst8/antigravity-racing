@@ -133,7 +133,7 @@ export class Particles {
       const age = clamp(1 - (p.life + 1 - t) / p.span, 0, 1);
       const at = age * (p.ramp.length - 1), k = Math.min(p.ramp.length - 2, Math.floor(at));
       for (let c = 0; c < 3; c++) this.color[c] = lerp(p.ramp[k][c], p.ramp[k + 1][c], at - k);
-      if (p.kind >= SPRITE.blaze) {
+      if (p.kind === SPRITE.blaze || p.kind === SPRITE.billow) {
         // Se infla deprisa y luego despacio; el fuego se enfría antes de que el humo se deshaga.
         const swell = 1 - (1 - age) ** 2.4, left = Math.min(1, 0.45 + age * 7) * (1 - age ** 1.7);
         this.head.copy(p.pos).addScaled(p.vel, t - 1).addScaled(p.wind, t - 1);

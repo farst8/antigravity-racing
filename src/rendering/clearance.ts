@@ -2,6 +2,22 @@ import { Vec3 } from '../math/vec3';
 import type { Track, TrackFrame } from '../track/track';
 import { createFrame } from '../track/track';
 
+/** Semiancho de calzada que ya tiene en cuenta la separación normal de lo que se planta a los lados. */
+export const ROOMY = 430;
+const LINE_STEP = 250;
+/** Punto del trazado en planta, con su altura; `extra` es lo que la pista se ensancha ahí por encima de lo normal, y `dip`, lo que cuelga su borde de abajo si además va inclinada. */
+export type LinePoint = readonly [x: number, z: number, y: number, extra: number, dip: number];
+
+/** El trazado visto por lo que se construye alrededor. */
+export function lineOf(track: Track): LinePoint[] {
+  const f = createFrame(), line: LinePoint[] = [];
+  for (let s = 0; s < track.length; s += LINE_STEP) {
+    const { pos: { x, y, z }, halfWidth, bend, basis: { left } } = track.sample(s, f), extra = bend === 0 ? Math.max(0, halfWidth - ROOMY) : 0;
+    line.push([x, z, y, extra, extra ? halfWidth * Math.abs(left.y) : 0]);
+  }
+  return line;
+}
+
 const STEP = 80;
 const CELL = 900;
 /** Gálibo: lo que se deja libre a cada lado del asfalto, por debajo y por encima. */

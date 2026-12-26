@@ -1,3 +1,5 @@
+import type { WoodTone } from './jungle/woodRoad';
+
 /** Colores comunes: borde izquierdo amarillo y derecho cian en todas las pistas. */
 export const PALETTE = {
   roadDash: 0xe9edf5,
@@ -40,7 +42,7 @@ export interface DuskSky {
 
 export interface Theme {
   /** Lo que rodea la pista. */
-  readonly place: 'desert' | 'city' | 'district' | 'ocean' | 'clouds' | 'canyon' | 'abyss' | 'glacier' | 'arena' | 'port' | 'classic';
+  readonly place: 'desert' | 'city' | 'district' | 'ocean' | 'clouds' | 'canyon' | 'abyss' | 'glacier' | 'arena' | 'port' | 'jungle' | 'classic';
   readonly skyTop: number;
   readonly skyHorizon: number;
   /** Suelo y sus líneas; en el océano, el agua y sus crestas. */
@@ -49,6 +51,8 @@ export interface Theme {
   readonly road: number;
   /** Las dos pinturas del mosaico que cubre el asfalto: lo que se ve correr bajo la nave. */
   readonly mosaic: readonly [number, number];
+  /** Los tubos y cilindros son troncos: se corre por la madera. */
+  readonly timber?: WoodTone;
   readonly slab: number;
   readonly pillar: number;
   readonly buildings: readonly number[];
@@ -66,12 +70,16 @@ export interface Theme {
   readonly sun: number;
   /** Niebla nocturna iluminada por las calles, según el barrio; de día no hay. */
   readonly smog: { readonly warm: number; readonly cold: number } | null;
+  /** Hasta dónde sube esa niebla, si no es lo normal. */
+  readonly smogHeight?: number;
   /** Desde dónde y hasta dónde funde la bruma, si no es lo normal. */
   readonly air?: readonly [number, number];
   /** Atardecer: dónde queda el sol y el color de la bruma a su alrededor. `haze` es la del lado contrario. */
   readonly dusk?: { readonly sun: readonly [number, number, number]; readonly glow: number; readonly sky?: DuskSky };
   /** Fondo de un cañón por el que no corre agua. */
   readonly floor?: 'lava' | 'sand';
+  /** Noche despejada: estrellas en vez de nubes alumbradas desde abajo. */
+  readonly stars?: boolean;
   /** Temporal: rayos en el horizonte. */
   readonly storm?: boolean;
   /** Los cuatro colores por los que pasan los túneles de luz, si no son los de siempre. */

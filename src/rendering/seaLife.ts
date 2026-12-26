@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { seededRandom } from '../math/random';
 import { Vec3 } from '../math/vec3';
-import type { LinePoint } from './city';
+import type { LinePoint } from './clearance';
 import type { Blinkers } from './cityLife';
 import { createBeacons, createBlinkers, createFlames } from './cityLife';
 import { standBox, strut } from './islands';
@@ -68,7 +68,7 @@ function createLighthouses(spots: SeaPlan['lighthouses'], sea: number, solid: Me
       varying float vAlong; varying vec3 vNormalView; varying vec3 vToEye;
       void main() {
         float facing = abs( dot( normalize( vNormalView ), normalize( vToEye ) ) );
-        gl_FragColor = vec4( vec3( 1.0, 0.93, 0.74 ) * pow( facing, 1.8 ) * pow( 1.0 - vAlong, 2.2 ) * 0.3, 1.0 );
+        gl_FragColor = vec4( vec3( 1.0, 0.93, 0.74 ) * pow( facing, 1.8 ) * pow( max( 0.0, 1.0 - vAlong ), 2.2 ) * 0.3, 1.0 );
         #include <colorspace_fragment>
       }`,
   });
@@ -329,7 +329,7 @@ function createWhale({ x, z, radius, height }: SeaPlan['whale'], sea: number): B
         float eye = smoothstep( 46.0, 18.0, distance( vBody.xy, vec2( 930.0, -40.0 ) ) );
         float glitch = step( 0.988, fract( sin( floor( time * 6.0 ) * 12.9 ) * 437.5 ) );
         vec3 tone = mix( vec3( 0.10, 0.42, 0.95 ), vec3( 0.42, 0.95, 1.0 ), rim );
-        float light = 0.05 + 0.5 * pow( rim, 1.7 ) + 0.16 * ring + 0.12 * throat;
+        float light = 0.05 + 0.5 * pow( max( 0.0, rim ), 1.7 ) + 0.16 * ring + 0.12 * throat;
         gl_FragColor = vec4( ( tone * light * scan + vec3( 0.8, 1.0, 1.0 ) * eye * 0.7 ) * ( 0.85 - 0.5 * glitch ) * exp( -length( vToEye ) * 0.00006 ), 1.0 );
       }`,
   });

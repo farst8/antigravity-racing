@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Theme } from './palette';
 import { lightFrom } from './sky';
-import { SUNWARD_POWER } from './sunset';
+import { SUNWARD_POWER } from './tones';
 
 const glsl = (color: number): string => {
   // La niebla se mezcla después de pasar a sRGB, así que los colores van tal cual se ven.
@@ -41,7 +41,7 @@ export function installAtmosphere(theme: Theme, ground: number): void {
   varying vec3 vFogPos;
 #endif`;
   const smog = theme.smog ? `
-  float low = clamp( 1.0 - ( vFogPos.y - ${float(ground)} ) / ${float(SMOG_HEIGHT)}, 0.0, 1.0 );
+  float low = clamp( 1.0 - ( vFogPos.y - ${float(ground)} ) / ${float(theme.smogHeight ?? SMOG_HEIGHT)}, 0.0, 1.0 );
   float smog = low * low * ( 1.0 - exp( - fogDistance * ${float(SMOG_DENSITY)} ) );
   float district = 0.5 + 0.5 * sin( vFogPos.x * 0.00043 + 1.2 ) * cos( vFogPos.z * 0.00039 );
   gl_FragColor.rgb = mix( gl_FragColor.rgb, mix( ${glsl(theme.smog.warm)}, ${glsl(theme.smog.cold)}, district ), smog * 0.88 );` : '';
@@ -52,7 +52,7 @@ export function installAtmosphere(theme: Theme, ground: number): void {
   const sun = lightFrom(theme), length = Math.hypot(sun.x, sun.z);
   const air = theme.dusk ? `
   vec2 airward = normalize( vFogPos.xz - cameraPosition.xz + vec2( 0.001 ) );
-  vec3 air = mix( ${glsl(theme.haze)}, ${glsl(theme.dusk.glow)}, pow( 0.5 + 0.5 * dot( airward, vec2( ${float(sun.x / length)}, ${float(sun.z / length)} ) ), ${float(SUNWARD_POWER)} ) );` : `
+  vec3 air = mix( ${glsl(theme.haze)}, ${glsl(theme.dusk.glow)}, pow( max( 0.0, 0.5 + 0.5 * dot( airward, vec2( ${float(sun.x / length)}, ${float(sun.z / length)} ) ) ), ${float(SUNWARD_POWER)} ) );` : `
   vec3 air = fogColor;`;
   ShaderChunk.fog_fragment = `
 #ifdef USE_FOG
